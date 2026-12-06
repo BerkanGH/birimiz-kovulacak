@@ -73,7 +73,8 @@ namespace BirimizKovulacak.Game
             }
         }
 
-        /// <summary>Where a seat's card lies: beside the ballot spot (the folder and the paper keep their places).</summary>
+        /// <summary>Where a seat's card lies: on the ballot spot, beside the folder on the side toward the middle of the table
+        /// (the ballot paper only lies there during a vote, never during a task).</summary>
         bool CardPose(int slot, out Vector3 pos, out Quaternion rot)
         {
             pos = Vector3.zero; rot = Quaternion.identity;
@@ -81,9 +82,8 @@ namespace BirimizKovulacak.Game
             if (s < 0 || s >= Seats.Length || Seats[s].Anchor == null) return false;
             var a = Seats[s].Anchor;
             Vector3 fwd = Vector3.ProjectOnPlane(a.forward, Vector3.up).normalized;
-            Vector3 right = Vector3.Cross(Vector3.up, fwd);
             Vector3 spot = Seats[s].BallotSpot != null ? Seats[s].BallotSpot.position : a.position + fwd * 0.62f + Vector3.up * 0.755f;
-            pos = spot + right * 0.2f + fwd * 0.04f + Vector3.up * (CardThick * 0.5f + 0.002f);
+            pos = spot + fwd * 0.02f + Vector3.up * (CardThick * 0.5f + 0.002f);
             float tilt = ((slot * 37) % 15) - 7f;
             rot = Quaternion.LookRotation(fwd, Vector3.up) * Quaternion.Euler(0f, tilt, 0f);
             return true;

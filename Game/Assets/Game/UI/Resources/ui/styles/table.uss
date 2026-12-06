@@ -3,13 +3,13 @@
    Panel units: 1920 x 1080 (scaled to the screen); readable at 1600 wide. Navy ink, cream paper, the office's yellow. */
 
 /* ---------------------------------------------------------------- the hand */
-.tb-hand { position: absolute; left: 50%; bottom: 0; translate: -50% 128px; align-items: center; min-width: 1000px;
+.tb-hand { position: absolute; left: 50%; bottom: 0; translate: -50% 140px; align-items: center; min-width: 1000px;
     transition-property: translate; transition-duration: 0.2s; transition-timing-function: ease-out-cubic; }
 .tb-hand-up { translate: -50% -10px; }
 .tb-hint { font-size: 17px; color: rgb(244, 239, 227); background-color: rgba(23, 31, 52, 0.84); border-radius: 12px; padding: 4px 16px;
-    margin-bottom: 8px; white-space: normal; max-width: 900px; -unity-text-align: middle-center; }
+    margin-bottom: 46px; white-space: normal; max-width: 900px; -unity-text-align: middle-center; }
 .tb-row { flex-direction: row; align-items: flex-end; }
-.tb-card { width: 172px; height: 256px; margin: 0 7px; background-color: rgb(252, 248, 238); border-radius: 14px; border-width: 3px;
+.tb-card { width: 184px; height: 278px; margin: 0 7px; background-color: rgb(252, 248, 238); border-radius: 14px; border-width: 3px;
     border-bottom-width: 7px; border-color: rgb(31, 42, 68); padding: 8px 10px 8px 10px; overflow: hidden;
     transition-property: translate, border-color; transition-duration: 0.16s; }
 .tb-hand-up .tb-card-hover { translate: 0 -12px; }
@@ -22,7 +22,7 @@
 .tb-card-key { height: 24px; min-width: 24px; font-size: 14px; margin-right: 7px; }
 .tb-card-kicker { font-size: 13px; color: rgb(86, 94, 116); letter-spacing: 1px; margin: 0; }
 .tb-card-file .tb-card-kicker, .tb-card-bad .tb-card-kicker { color: rgb(190, 44, 36); }
-.tb-card-art { width: 60px; height: 60px; flex-shrink: 0; align-self: center; margin: 4px 0 3px 0; -unity-background-scale-mode: scale-to-fit; }
+.tb-card-art { width: 52px; height: 52px; flex-shrink: 0; align-self: center; margin: 4px 0 3px 0; -unity-background-scale-mode: scale-to-fit; }
 .tb-card-title { font-size: 20px; flex-shrink: 0; color: rgb(31, 42, 68); white-space: normal; -unity-text-align: middle-center; margin: 0; }
 .tb-card-rule { font-size: 13px; overflow: hidden; color: rgb(64, 70, 92); white-space: normal; -unity-text-align: upper-center; margin: 3px 0 0 0; flex-grow: 1; flex-shrink: 1; }
 .tb-card-num { font-size: 27px; flex-shrink: 0; color: rgb(36, 120, 74); -unity-text-align: middle-center; margin: 0; }
@@ -36,7 +36,7 @@
 .tb-card-acts { flex-direction: row; justify-content: space-between; margin-top: 4px; }
 .tb-card-acts .pl-btn { flex-grow: 1; margin: 0 2px; }
 .tb-confirm { background-color: rgb(252, 248, 238); border-width: 4px; border-bottom-width: 8px; border-color: rgb(200, 52, 44); border-radius: 14px;
-    padding: 10px 20px 10px 20px; margin-bottom: 44px; max-width: 780px; align-items: center; }
+    padding: 10px 20px 10px 20px; margin-bottom: 14px; max-width: 780px; align-items: center; }
 .tb-confirm-shred { border-color: rgb(31, 42, 68); }
 .tb-confirm-text { font-size: 21px; color: rgb(31, 42, 68); white-space: normal; -unity-text-align: middle-center; }
 .tb-confirm-row { flex-direction: row; margin-top: 8px; }
