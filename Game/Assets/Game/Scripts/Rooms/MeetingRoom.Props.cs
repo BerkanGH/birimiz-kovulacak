@@ -598,6 +598,7 @@ namespace BirimizKovulacak.Game
             TickFlyers(now);
             TickBox(now, dt);
             TickPayouts(now, dt);
+            TickCards(now);
             TickPranks(cam != null ? cam.transform.position : _eye, dt);
         }
 

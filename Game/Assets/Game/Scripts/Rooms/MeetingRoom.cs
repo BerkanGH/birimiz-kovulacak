@@ -175,6 +175,7 @@ namespace BirimizKovulacak.Game
             ClearGaze();
             ResetStand();
             ClearPayouts();
+            ClearTableCards();
             SeatsChanged();
         }
 
@@ -225,6 +226,13 @@ namespace BirimizKovulacak.Game
         }
 
         public void SetManagerTalking(bool talking) { _managerTalking = talking; }
+
+        /// <summary>Card table: a colleague on a call holds the handset at the ear (public: the line board).</summary>
+        public void SetOnPhone(int slot, bool on)
+        {
+            var b = BeanOf(slot);
+            if (b != null) b.SetOnPhone(on);
+        }
 
         readonly float[] _gazeYaw = new float[MaxSlots], _gazePitch = new float[MaxSlots], _gazeUntil = new float[MaxSlots];
 

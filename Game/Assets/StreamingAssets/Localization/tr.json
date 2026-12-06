@@ -636,5 +636,11 @@
   "ctl.v5.menu": "geri / menü",
   "input.computer": "Bilgisayar",
   "input.record": "Görüşmeyi kaydet (kasetçalar)",
-  "input.use": "Baktığını kullan"
+  "input.use": "Baktığını kullan",
+  "howto.table.1.title": "Masada oyun: iki hamle",
+  "howto.table.1.text": "• Bütün maç toplantı masasında oturarak oynanır; iki hamlen var.\n• Her görevde iki kartın var, birini kapalı oyna (1 / 2, Enter). Açıklanana kadar değiştirebilirsin.\n• Bir arkadaşına tıklayarak (ya da bakıp E) ara, prim gönder ya da mesaj at.\n• Kırmızı kart = dosya: aç ya da yırt.\n• Sıra: Görev 1 ve 2 (ikili gruplar), Toplantı, Görev 3 (herkes), Kriz, Final.\n• Her haftanın gündemi farklı: bir görevin ödülü küçük, birininki orta, birininki büyük.",
+  "howto.table.7.title": "Telefon, kayıt ve sızıntı",
+  "howto.table.7.text": "• Görev ve molada masadakiler birbirini duymaz: bir arkadaşına tıkla, Ara. Sadece ikiniz duyarsınız.\n• Görüşenler herkesin önünde telefonu kulağına götürür; projektör kimin kiminle konuştuğunu gösterir, ne konuştuğunu değil.\n• Kayıt kartı: görüşmedeyken oyna, görüşme gizlice kaydedilir (maçta {0} kez); karşı taraf bilmez.\n• Toplantıda kayıt kartını oynarsan {1} saniyesi herkese dinletilir.",
+  "howto.table.11.title": "Yaramazlıklar",
+  "howto.table.11.text": "• Toplantıda {6} ile hızlı çark: kahve, kâğıt uçak, post-it, telefon çaldırma, çay höpürdetme, ayağa kalkma, müdüre yağ çekme.\n• Bazıları bedava, bazıları prim ister (kahve {2}, telefon {3}); harcanan prim yanar, kimseye gitmez.\n• Her yaramazlık müdürün sabrını tüketir. Sabır {0} olunca son yapan tutanak yer (+{1} suç). Telefonda tutanağı hedef yer; kimin çaldırdığı Sonuç'ta açılır.\n• Savunmada sabır ×{5} gider; yağ çekmek sabrı {4} rahatlatır.\n• Mühürlü adaylar prim harcayamaz; kovulanlar Sonuç'u bekler. Sonuç'ta herkes pasta atabilir.\n• Hiçbir yaramazlık oyu, sesi ya da savunmayı engellemez."
 }

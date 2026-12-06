@@ -31,9 +31,10 @@ namespace BirimizKovulacak.Game
             {
                 case LinePhase.MeetingDossier:
                 case LinePhase.MeetingDiscussion:
-                    if (mt != null && mt.FailedTasks.Count == 0) return F("meeting.now.clean", q);
-                    if (PlayBlocks.HeldFiles(v, lc.MySlot) > 0) { todo = true; return F("meeting.now.discuss_files", q, PlayBlocks.HeldFiles(v, lc.MySlot)); }
-                    return F(PlayBlocks.LeakableCount(v) > 0 ? "meeting.now.discuss_actions" : "meeting.now.discuss", q, tab);
+                    // (card table: the files and the leaks are cards in the hand, transfers by clicking a colleague: TableText.Pick)
+                    if (mt != null && mt.FailedTasks.Count == 0) return F(TableText.Pick("meeting.now.clean"), q);
+                    if (PlayBlocks.HeldFiles(v, lc.MySlot) > 0) { todo = true; return F(TableText.Pick("meeting.now.discuss_files"), q, PlayBlocks.HeldFiles(v, lc.MySlot)); }
+                    return F(TableText.Pick(PlayBlocks.LeakableCount(v) > 0 ? "meeting.now.discuss_actions" : "meeting.now.discuss"), q, tab);
                 case LinePhase.MeetingVote:
                 case LinePhase.CrisisVote:
                 case LinePhase.FinalVote:
@@ -54,8 +55,8 @@ namespace BirimizKovulacak.Game
                 case LinePhase.FinalDiscussion:
                     if (v.Features.DeclareOpen) { todo = true; return F("meeting.now.declare", Clock(lc, fv)); }
                     if (meP != null && meP.Candidate) { todo = true; return T("meeting.now.final_me"); }
-                    if (fv != null && fv.DeclareUntil > 0 && !fv.DeclarationsRevealed) return F("meeting.now.final_declaring", Clock(lc, fv), q);
-                    return F("meeting.now.final", q);
+                    if (fv != null && fv.DeclareUntil > 0 && !fv.DeclarationsRevealed) return F(TableText.Pick("meeting.now.final_declaring"), Clock(lc, fv), q);
+                    return F(TableText.Pick("meeting.now.final"), q);
                 case LinePhase.FinalDefense:
                     if (fv != null && fv.Defender == lc.MySlot) { todo = true; return T("meeting.now.defend_me"); }
                     return fv != null && fv.Defender >= 0 ? F("meeting.now.defend", PlayText.Name(fv.Defender), tab) : PlayText.Hint(v.Phase);
@@ -98,6 +99,8 @@ namespace BirimizKovulacak.Game
             else if (p.Candidate) sb.Append(" · ").Append(T("players.candidate"));
             if (p.IsBot) sb.Append(" · ").Append(T("players.bot"));
             if (!p.Connected) sb.Append(" · ").Append(T("players.offline"));
+            // card table: on the phone (public: the line board)
+            if (LaunchArgs.Table && PlayKit.InCall(v, p.Id)) sb.Append(" · ").Append(T("table.name.on_phone"));
             // v5 step 3b: a paper in the box (a blank one in the final too), never what is on it
             if (v.Features.VoteOpen && !p.Fired) sb.Append(" · ").Append(T(BallotDrops.InBox(v, p) ? "meeting.name.voted" : "meeting.name.voting"));
             return sb.ToString();

@@ -35,6 +35,11 @@ namespace BirimizKovulacak.Game
         readonly MeetingSubtitles _subs;
         readonly MeetingPranks _pranks;
         readonly MeetingDeclare _declare;
+        // card table (docs/V6_CARD_TABLE.md): the hand, the task card and the people menu with the call HUD
+        readonly TableHand _hand;
+        readonly TableTask _task;
+        readonly TablePeople _people;
+        readonly TableSeats _seats;
         readonly PlayState _st = new PlayState();
         bool _bound, _dirty = true, _boardZoom, _projZoom, _projAuto;
         int _week = int.MinValue;
@@ -54,15 +59,18 @@ namespace BirimizKovulacak.Game
         public MeetingSubtitles Subs => _subs;
         public MeetingPranks Pranks => _pranks;
         public MeetingDeclare Declare => _declare;
+        public TableHand Hand => _hand;
+        public TablePeople People => _people;
         /// <summary>The folder, the ballot paper or the results bar is up: the cursor is free (no mouse-look).</summary>
-        public bool WantsCursor => !_pranks.Aiming && (_folder.IsOpen || _ballot.IsOpen || _slide.WantsCursor || _pranks.WantsCursor || _declare.WantsCursor);
+        public bool WantsCursor => !_pranks.Aiming && (_folder.IsOpen || _ballot.IsOpen || _slide.WantsCursor || _pranks.WantsCursor || _declare.WantsCursor
+                                                       || _hand.Raised || _people.WantsCursor);
         /// <summary>UI mocks / automated runs: the desk opening and the results do not move the camera by themselves.</summary>
         public static bool NoAutoCamera;
 
         public MeetingUi(VisualElement parent) : base(parent, "mt-screen")
         {
             I = this;
-            foreach (var n in new[] { "ui/styles/play", "ui/styles/office", "ui/styles/meeting" })
+            foreach (var n in new[] { "ui/styles/play", "ui/styles/office", "ui/styles/meeting", "ui/styles/table" })
             {
                 var sheet = Resources.Load<StyleSheet>(n);
                 if (sheet != null) Root.styleSheets.Add(sheet);
@@ -124,6 +132,11 @@ namespace BirimizKovulacak.Game
             _pranks = new MeetingPranks(this, Root);
             // v5.2: a candidate's prim declaration card (and its chip)
             _declare = new MeetingDeclare(Root);
+            // card table: the task card (left), the hand (bottom), the people menu and the call HUD (over everything else)
+            _seats = new TableSeats(Root);
+            _task = new TableTask(Root);
+            _hand = new TableHand(this, Root);
+            _people = new TablePeople(this, Root);
         }
 
         public void Toast(string text, string kind = null, float seconds = 5f) { _toasts.Show(text, kind, seconds); }
@@ -136,6 +149,9 @@ namespace BirimizKovulacak.Game
         {
             CloseAll(false);
             _declare.Close();
+            _people.Close();
+            _people.StopLoops();
+            _hand.Raise(false);
             _prompt.Show(false);
             _nameTag.Show(false);
             _pjHint.Show(false);
@@ -230,6 +246,7 @@ namespace BirimizKovulacak.Game
                 return;
             }
             if (!Visible) return;
+            if (LaunchArgs.Table) _people.OnEvent(e, me);
             switch (e.Type)
             {
                 case LineEventType.Prank:
@@ -282,6 +299,10 @@ namespace BirimizKovulacak.Game
                 CloseAll(false);
                 _pranks.Close();
                 _declare.Close();
+                _people.Close();
+                _people.StopLoops();
+                _hand.ResetWeek();
+                _task.ResetWeek();
                 _pendingPhaseToast = null;
                 _toasts.Clear();
                 _subs.Clear();
@@ -293,7 +314,9 @@ namespace BirimizKovulacak.Game
             }
             var lc = LineClient.I;
             var v = lc != null ? lc.View : null;
-            if (v == null || !(LineClient.IsMeetingPhase(to) || to == LinePhase.Results)) return;
+            // (card table: the office phases are at the table too; the intro has the manager's agenda instead)
+            bool table = LaunchArgs.Table && LineClient.IsCallsPhase(to) && to != LinePhase.Intro && from != to;
+            if (v == null || !(LineClient.IsMeetingPhase(to) || to == LinePhase.Results || table)) return;
             // a vote starts or ends: the board / projector zoom goes back to the table (the paper is in front of you)
             if ((_boardZoom || (_projZoom && !_projAuto)) && (to == LinePhase.MeetingVote || to == LinePhase.CrisisVote || to == LinePhase.FinalVote)) CloseAll();
             _pendingPhaseToast = PlayText.PhaseTitle(v);
@@ -326,6 +349,8 @@ namespace BirimizKovulacak.Game
             // v5 Yaramazlıklar: aiming a prank (the armed prank goes at whoever I clicked)
             if (_pranks.SeatClicked(slot)) return;
             if (MeetingBallot.Available(v)) { _ballot.MarkFromLook(slot); return; }
+            // card table: the people menu (call, send prim, text)
+            if (LaunchArgs.Table) { _hand.Raise(false); _people.OpenFor(slot); return; }
             if (v.Features.TextsOpen)
             {
                 _st.MsgTarget = slot;
@@ -401,6 +426,7 @@ namespace BirimizKovulacak.Game
         {
             var rooms = RoomsPresenter.Instance;
             bool folder = _folder.IsOpen;
+            _people.Close();
             _folder.Close();
             _ballot.Close();
             if (rooms != null && rooms.Meeting != null) rooms.Meeting.SetFolderHeld(false);
@@ -419,6 +445,9 @@ namespace BirimizKovulacak.Game
             if (Visible && _pranks.Close()) return true;
             // v5.2: Esc puts the declaration card away (its chip stays; Enter brings it back)
             if (Visible && _declare.Minimise()) return true;
+            // card table: the menu by a colleague, then a question on a card, then the raised hand
+            if (Visible && _people.Back()) return true;
+            if (Visible && !_folder.IsOpen && !_ballot.IsOpen && _hand.Escape()) return true;
             if (!Visible || !(_folder.IsOpen || _ballot.IsOpen || _boardZoom || _projZoom)) return false;
             CloseAll();
             return true;
@@ -440,8 +469,14 @@ namespace BirimizKovulacak.Game
                 _folder.ResetWeek();
                 _ballot.ResetWeek();
                 _slide.ResetWeek();
+                _hand.ResetWeek();
+                _task.ResetWeek();
+                _people.ResetWeek();
                 _projector.MarkDirty();
                 _dirty = true;
+                // card table: the manager announces the week's agenda as the match opens (the office did it at the desk)
+                string agenda = LaunchArgs.Table && v.Phase == LinePhase.Intro ? PlayText.Agenda(v.Stakes) : null;
+                if (agenda != null) _pendingPhaseToast = F("stakes.manager", agenda);
             }
             double now = lc.Now;
             float dt = Time.unscaledDeltaTime;
@@ -480,14 +515,42 @@ namespace BirimizKovulacak.Game
             _toasts.Host.EnableInClassList("mt-toasts-zoom", _projZoom);
             if (_pendingPhaseToast != null && ScreenFade.Alpha < 0.5f)
             {
-                if (!_projZoom) Toast(_pendingPhaseToast, "of-toast-phase", 4f);
+                if (!_projZoom) Toast(_pendingPhaseToast, "of-toast-phase", v.Phase == LinePhase.Intro ? 12f : 4f);
                 Sfx.Play("phase", 0.5f);
                 _pendingPhaseToast = null;
             }
             _toasts.Tick();
+            TickTable(lc, v, now);
             _subs.Tick(v, Root, _folder.IsOpen || _ballot.IsOpen || _boardZoom || _projZoom || _pranks.WantsCursor);
             _declare.Tick(lc, v, now, _folder.IsOpen || _ballot.IsOpen || _boardZoom || _projZoom || _pranks.WantsCursor || _pranks.Aiming);
             _pranks.Tick(lc, v, now, UIRoot.I == null || (!UIRoot.I.TextInputFocused && !UIRoot.I.OverlayOpen));
+        }
+
+        /// <summary>Card table: the hand, the task card, the people menu and the call HUD (hidden while something else is
+        /// in front of you: the folder, the ballot, a zoom, the prank wheel, the declaration card).</summary>
+        void TickTable(LineClient lc, LineView v, double now)
+        {
+            bool on = LaunchArgs.Table;
+            bool busy = _folder.IsOpen || _ballot.IsOpen || _boardZoom || _projZoom || _pranks.WantsCursor || _pranks.Aiming || _declare.WantsCursor;
+            _seats.Tick(lc, v, Root, !on || busy || v.Phase == LinePhase.Results);
+            _task.Tick(lc, v, now, !on || busy);
+            _hand.Tick(lc, v, now, !on || busy || _people.Open);
+            _people.Tick(lc, v, now, !on || _folder.IsOpen || _ballot.IsOpen || _boardZoom || _projZoom);
+        }
+
+        /// <summary>The "Kayıt" card or R during a connected call: the existing recording.</summary>
+        public void Record()
+        {
+            var lc = LineClient.I;
+            var v = lc != null ? lc.View : null;
+            if (v == null) return;
+            Sfx.Play("rec_clunk", 0.7f);
+            var m = v.Mine;
+            if (!v.Features.RecordingsEnabled) { Toast(T("office.rec_disabled"), "of-toast-warn"); return; }
+            if (m.Phone.Status != CallStatus.Connected) { Toast(T("office.rec_not_in_call"), "of-toast-warn"); Sfx.Play("deny", 0.5f); return; }
+            if (PlayBlocks.RecordingCurrentCall(v)) { Toast(T("office.rec_already"), null, 3f); return; }
+            if (m.RecorderUsesLeft <= 0) { Toast(T("office.rec_empty"), "of-toast-warn"); Sfx.Play("deny", 0.5f); return; }
+            Send(LineVerb.Record);
         }
 
         void HandleKeys(LineClient lc, LineView v)
@@ -530,6 +593,19 @@ namespace BirimizKovulacak.Game
                     return;
                 }
             }
+            bool table = LaunchArgs.Table;
+            var mouse = UnityEngine.InputSystem.Mouse.current;
+            if (table && _people.Open)
+            {
+                // the menu by a colleague: 1 / 2 / 3 (amounts, Enter, Backspace); E or a right click closes it
+                if (_people.Keys(lc, v)) { Consume(); return; }
+                if (e || (mouse != null && mouse.rightButton.wasPressedThisFrame)) { _people.Close(); Consume(); return; }
+            }
+            if (table)
+            {
+                _people.CallKeys(lc, v);
+                if (Pressed(GameInput.Record) && LineClient.IsCallsPhase(v.Phase)) Record();
+            }
             if (_folder.IsOpen)
             {
                 if (e || q) { CloseAll(); Consume(); }
@@ -548,12 +624,30 @@ namespace BirimizKovulacak.Game
                 else if (q) { OpenFolder(); Consume(); }
                 return;
             }
+            if (table)
+            {
+                // a bot on my call takes 1 / 2 / 3 (its questions); the hand takes the other digits, Enter, Backspace, Delete
+                bool bot = BotCallCard.BotInCall(lc, v) >= 0;
+                var kb = UnityEngine.InputSystem.Keyboard.current;
+                if (bot && kb != null)
+                {
+                    if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) { BotCallCard.AskKey(lc, v, 0); Consume(); return; }
+                    if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) { BotCallCard.AskKey(lc, v, 1); Consume(); return; }
+                    if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) { BotCallCard.AskKey(lc, v, 2); Consume(); return; }
+                }
+                if (_hand.Keys(!bot)) { Consume(); return; }
+                if (mouse != null && mouse.rightButton.wasPressedThisFrame && _hand.HasPlayable) { _hand.Raise(!_hand.Raised); Consume(); return; }
+                // E with the hand up puts it down
+                if (e && _hand.Raised) { _hand.Raise(false); Consume(); return; }
+            }
             if (tab) { OpenProjector(); Consume(); return; }
             if (q) { OpenFolder(); Consume(); return; }
-            // E with nothing under the crosshair: the paper during a vote, else the folder (nothing is more than a key away)
+            // E with nothing under the crosshair: the paper during a vote, else the folder (nothing is more than a key away);
+            // card table: the hand comes up when it has something to play
             if (e && Rooms.HoveredMeeting == MeetingTarget.None && Rooms.HoveredSeat < 0)
             {
                 if (MeetingBallot.Available(v) && !(RoomsPresenter.Instance != null && RoomsPresenter.Instance.Meeting.BallotDropping)) OpenBallot();
+                else if (table && _hand.HasPlayable) _hand.Raise(true);
                 else OpenFolder();
                 Consume();
             }
@@ -617,7 +711,8 @@ namespace BirimizKovulacak.Game
             _timer.EnableInClassList("of-timer-low", left < 10 && left > 0 && v.Features.VoteOpen);
             _prim.SetText(F("header.my_prim", v.Mine.Prim));
             bool todo;
-            _now.SetText(MeetingText.Now(lc, v, _ballot.Cast(v), out todo));
+            // card table: the office phases have their own line (cards and colleagues instead of the computer and the phone)
+            _now.SetText(LaunchArgs.Table && LineClient.IsCallsPhase(v.Phase) ? TableText.Now(lc, v, out todo) : MeetingText.Now(lc, v, _ballot.Cast(v), out todo));
             _strip.EnableInClassList("of-strip-todo", todo);
         }
 
@@ -635,14 +730,15 @@ namespace BirimizKovulacak.Game
         {
             var rooms = RoomsPresenter.Instance;
             bool looking = rooms != null && rooms.Mode == PovMode.Meeting && !_folder.IsOpen && !_ballot.IsOpen && !_boardZoom && !_projZoom && !_pranks.WantsCursor
-                           && !_declare.WantsCursor;
+                           && !_declare.WantsCursor && !_people.Open && !_hand.Raised;
             int seat = looking ? Rooms.HoveredSeat : -1;
             var target = looking ? Rooms.HoveredMeeting : MeetingTarget.None;
             // a colleague: name tag (name in their colour, suç and tags, what E does)
             var p = seat >= 0 ? lc.Player(seat) : null;
             if (p != null)
             {
-                string sig = "n" + seat + p.Name + p.Blame + p.Candidate + p.Fired + BallotDrops.InBox(v, p) + v.Features.VoteOpen + Loc.Language + (int)_pranks.Armed + _pranks.Aiming;
+                string sig = "n" + seat + p.Name + p.Blame + p.Candidate + p.Fired + BallotDrops.InBox(v, p) + v.Features.VoteOpen + Loc.Language + (int)_pranks.Armed + _pranks.Aiming
+                             + (LaunchArgs.Table ? TableText.Status(v, p.Id, 0, out _) : "");
                 if (sig != _promptSig || !_nameTag.IsShown())
                 {
                     if (!_nameTag.IsShown()) UiMotion.FadeIn(_nameTag, 0.12f);
@@ -652,7 +748,9 @@ namespace BirimizKovulacak.Game
                     _nameInfo.SetText(MeetingText.NameInfo(v, p));
                     bool vote = MeetingBallot.Available(v);
                     string act = _pranks.Aiming ? F("prank.name_act", OfficeText.Key(GameInput.Interact), T("prank." + LinePranks.Id(_pranks.Armed) + ".name"))
-                        : vote ? F("meeting.name.act_vote", OfficeText.Key(GameInput.Interact)) : v.Features.TextsOpen ? F("meeting.name.act_text", OfficeText.Key(GameInput.Interact)) : "";
+                        : vote ? F("meeting.name.act_vote", OfficeText.Key(GameInput.Interact))
+                        : LaunchArgs.Table ? F("table.name.act", OfficeText.Key(GameInput.Interact))
+                        : v.Features.TextsOpen ? F("meeting.name.act_text", OfficeText.Key(GameInput.Interact)) : "";
                     _nameTag.EnableInClassList("mt-name-aim", _pranks.Aiming);
                     _nameAct.SetText(act);
                     _nameAct.Show(act.Length > 0);

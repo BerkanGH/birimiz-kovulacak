@@ -363,8 +363,17 @@ UiSettings.SetFloat(Rooms.PrefSensitivity, v), v => v.ToString("0.00") + "×");
         }
 
         /// <summary>Page title / text with the rules' numbers (the office computer's Kurallar app reads the same pages).</summary>
-        public static string PageTitle(int page) { return Loc.T("howto." + Mathf.Clamp(page, 0, Pages - 1) + ".title"); }
-        public static string PageBody(int page) { page = Mathf.Clamp(page, 0, Pages - 1); return Loc.F("howto." + page + ".text", Args(page)); }
+        public static string PageTitle(int page) { return Loc.T(PageKey(page) + ".title"); }
+        public static string PageBody(int page) { page = Mathf.Clamp(page, 0, Pages - 1); return Loc.F(PageKey(page) + ".text", Args(page)); }
+
+        /// <summary>Card table (docs/V6_CARD_TABLE.md): the pages that explained the office have a table version
+        /// ("howto.table.N"; the flow page starts with the two moves, the calls page has no desk phone); -office keeps the old ones.</summary>
+        static string PageKey(int page)
+        {
+            page = Mathf.Clamp(page, 0, Pages - 1);
+            string table = "howto.table." + page;
+            return LaunchArgs.Table && Loc.Has(table + ".title") ? table : "howto." + page;
+        }
 
         readonly VisualElement _card, _pic, _text, _dots;
         readonly Label _title, _body, _pageLabel, _kicker;
@@ -430,8 +439,8 @@ UiSettings.SetFloat(Rooms.PrefSensitivity, v), v => v.ToString("0.00") + "×");
             int old = _page;
             _page = Mathf.Clamp(page, 0, Pages - 1);
             _kicker.text = Loc.F("howto.kicker", _page + 1, Pages);
-            _title.text = Loc.T("howto." + _page + ".title");
-            _body.text = Loc.F("howto." + _page + ".text", Args(_page));
+            _title.text = PageTitle(_page);
+            _body.text = PageBody(_page);
             _pageLabel.text = (_page + 1) + " / " + Pages;
             _pic.Clear();
             _pic.style.backgroundImage = StyleKeyword.Null;

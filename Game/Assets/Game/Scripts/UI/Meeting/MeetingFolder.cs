@@ -110,6 +110,7 @@ namespace BirimizKovulacak.Game
 
         public void SetTab(Tab tab)
         {
+            if (Hidden(tab)) tab = Tab.Chat;
             bool changed = tab != _tab;
             _tab = tab;
             for (int i = 0; i < _tabs.Length; i++) _tabs[i].EnableInClassList("mt-tab-on", i == (int)tab);
@@ -122,7 +123,11 @@ namespace BirimizKovulacak.Game
 
         public void FocusField() { if (_tab == Tab.Chat) _field.Focus(); }
         public void MarkDirty() { _dirty = true; }
-        public void ResetWeek() { _seenChat = 0; _rulesPage = 0; _revealTab = MeetingReveal.TabStory; SetTab(Tab.Actions); }
+        public void ResetWeek() { _seenChat = 0; _rulesPage = 0; _revealTab = MeetingReveal.TabStory; SetTab(LaunchArgs.Table ? Tab.Chat : Tab.Actions); }
+
+        /// <summary>Card table (docs/V6_CARD_TABLE.md): the folder is information only (chat, the public file, the rules and the
+        /// final reveal); the actions are cards in the hand and the people menu.</summary>
+        static bool Hidden(Tab tab) { return LaunchArgs.Table && (tab == Tab.Actions || tab == Tab.Transfer || tab == Tab.Pranks); }
 
         /// <summary>v5 step 3b: the results' full reveal on one of its tabs (<see cref="MeetingReveal"/> tab ids).</summary>
         public void ShowReveal(string tab)
@@ -135,7 +140,7 @@ namespace BirimizKovulacak.Game
         public static Tab Suggested(LineView v)
         {
             if (v.Phase == LinePhase.Results) return Tab.Dossier;
-            if (ActionsAvailable(v)) return Tab.Actions;
+            if (!LaunchArgs.Table && ActionsAvailable(v)) return Tab.Actions;
             return Tab.Chat;
         }
 
@@ -206,11 +211,13 @@ namespace BirimizKovulacak.Game
 
         void UpdateBadges(LineClient lc, LineView v)
         {
-            SetBadge(Tab.Actions, ActionsAvailable(v) ? "!" : null);
+            SetBadge(Tab.Actions, !LaunchArgs.Table && ActionsAvailable(v) ? "!" : null);
+            foreach (var hide in new[] { Tab.Actions, Tab.Transfer })
+                if (_tabs[(int)hide].IsShown() == Hidden(hide)) _tabs[(int)hide].Show(!Hidden(hide));
             int unread = Unread(lc);
             SetBadge(Tab.Chat, unread > 0 && !(_open && _tab == Tab.Chat) ? unread.ToString() : null);
             // v5 Yaramazlıklar: the tab only when the lobby turned them on
-            bool pranks = v.Features.PranksEnabled && v.Pranks != null;
+            bool pranks = v.Features.PranksEnabled && v.Pranks != null && !Hidden(Tab.Pranks);
             if (_tabs[(int)Tab.Pranks].IsShown() != pranks) _tabs[(int)Tab.Pranks].Show(pranks);
             if (!pranks && _tab == Tab.Pranks && _open) SetTab(Tab.Actions);
         }

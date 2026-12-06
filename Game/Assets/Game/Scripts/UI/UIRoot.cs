@@ -210,7 +210,9 @@ namespace BirimizKovulacak.Game
             UnityEngine.Cursor.lockState = wantLock ? CursorLockMode.Locked : CursorLockMode.None;
             UnityEngine.Cursor.visible = !wantLock;
             PointerOverUI = wantsCursor;
-            RoomsPresenter.AllowWalk = office && !overlay && !TextInputFocused;
+            // (AllowWalk also gates E / a click on what the crosshair is on: the meeting room needs it for its colleagues,
+            // the projector and the boards; walking itself only happens in the office)
+            RoomsPresenter.AllowWalk = (office || meeting) && !overlay && !TextInputFocused;
         }
     }
 }

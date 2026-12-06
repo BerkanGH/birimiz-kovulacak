@@ -241,5 +241,11 @@
   "ctl.v5.menu": "back / menu",
   "input.computer": "Computer",
   "input.record": "Record the call (recorder)",
-  "input.use": "Use what you look at"
+  "input.use": "Use what you look at",
+  "howto.table.1.title": "At the table: two moves",
+  "howto.table.1.text": "• The whole match is played seated at the meeting table; you have two moves.\n• Each task gives you two cards: play one face down (1 / 2, Enter). You can change it until the reveal.\n• Click a colleague (or look at them and press E) to call, send prim or text.\n• Red card = file: open it or shred it.\n• Order: tasks 1 and 2 (pairs), the meeting, task 3 (everyone), the Crisis, the Final.\n• Each week's agenda differs: one task pays small, one medium, one big.",
+  "howto.table.7.title": "Calls, recording and leaks",
+  "howto.table.7.text": "• During tasks and breaks nobody hears the table: click a colleague, Call. Only the two of you hear each other.\n• Callers put the phone to their ear in front of everyone; the projector shows who talks to whom, never what.\n• Record card: play it during a call and the call is recorded secretly ({0} per match); the other side does not know.\n• Play the recording card in the meeting and {1} seconds of it are played to everyone.",
+  "howto.table.11.title": "Pranks",
+  "howto.table.11.text": "• In the meeting, {6} opens the quick wheel: coffee, paper plane, post-it, ringing a phone, slurping tea, standing up, buttering up the boss.\n• Some are free, some cost prim (coffee {2}, phone {3}); prim spent is burned, nobody gets it.\n• Every prank uses up the boss's patience. At {0}, whoever did the last one is written up (+{1} suç). A phone ring's target is written up; who rang it comes out at the results.\n• During the defence patience goes ×{5}; buttering him up eases it by {4}.\n• Sealed candidates cannot spend prim; the fired wait for the results. At the results anyone may throw cake.\n• No prank ever blocks a vote, voice or the defence."
 }

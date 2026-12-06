@@ -176,9 +176,46 @@ namespace BirimizKovulacak.Game
             return new ShotSpec(delay, "computer", () => Office?.OpenComputer(OfficeComputer.App.Task));
         }
 
+        /// <summary>Card table: a colleague's people menu (the first other seat), looking at them.</summary>
+        static void PeopleMenu()
+        {
+            var lc = LineClient.I;
+            var v = lc != null ? lc.View : null;
+            if (v == null || Meeting == null) return;
+            int other = -1;
+            foreach (var p in v.Players) if (p.Id != lc.MySlot && other < 0) other = p.Id;
+            var room = World != null ? World.Meeting : null;
+            Vector3 head;
+            if (room != null && other >= 0 && room.SeatHead(other, out head)) World.AimAt(head + Vector3.down * 0.15f);
+            Meeting.People.OpenFor(other);
+        }
+
+        /// <summary>Card table (docs/V6_CARD_TABLE.md): the office phases are shot at the table: the task card announced, the
+        /// hand up, the face-down cards on the table, the flip at the reveal, the projector, a people menu.</summary>
+        static ShotSpec[] TablePlan(LinePhase phase)
+        {
+            switch (phase)
+            {
+                case LinePhase.Intro:
+                    return new[] { new ShotSpec(2.5f, "table", () => Seat(0f, 10f)), new ShotSpec(9f, "projector", ProjectorFromSeat), new ShotSpec(15f, "people", PeopleMenu) };
+                case LinePhase.TaskPlay:
+                    return new[]
+                    {
+                        new ShotSpec(1.2f, "announce", () => Seat(0f, 16f)), new ShotSpec(6f, "hand", () => { Seat(0f, 24f); Meeting?.Hand.Raise(true); }),
+                        new ShotSpec(14f, "table", () => Seat(-14f, 22f)), new ShotSpec(22f, "projector", ProjectorFromSeat),
+                    };
+                case LinePhase.TaskReveal: return new[] { new ShotSpec(1.6f, "flip", () => Seat(0f, 22f)) };
+                case LinePhase.Break: return new[] { new ShotSpec(3f, "table", () => Seat(12f, 12f)), new ShotSpec(12f, "people", PeopleMenu) };
+                case LinePhase.CrisisCalls:
+                    return new[] { new ShotSpec(6f, "calls", () => Seat(0f, 8f)), new ShotSpec(30f, "projector", ProjectorFromSeat), new ShotSpec(52f, "people", PeopleMenu) };
+                default: return null;
+            }
+        }
+
         static ShotSpec[] Plan(LinePhase phase, LineView v)
         {
             var kind = v.Task != null ? v.Task.Kind : TaskKind.None;
+            if (LaunchArgs.Table && LineClient.IsCallsPhase(phase)) return TablePlan(phase);
             switch (phase)
             {
                 case LinePhase.Intro:
@@ -211,6 +248,14 @@ namespace BirimizKovulacak.Game
                 // projector (the dossier, the defence, the desk opening and the results), the defender on their feet, the payout
                 case LinePhase.MeetingDossier: return new[] { new ShotSpec(5f, "room", () => Seat(0f, 6f)), new ShotSpec(9f, "projector", () => Meeting?.OpenProjector()) };
                 case LinePhase.MeetingDiscussion:
+                    // card table: the folder is information only; the hand (files, leaks) and a people menu instead
+                    if (LaunchArgs.Table)
+                        return new[]
+                        {
+                            new ShotSpec(4f, "room", () => Seat(-20f, 4f)), new ShotSpec(10f, "hand", () => { Seat(0f, 14f); Meeting?.Hand.Raise(true); }),
+                            new ShotSpec(16f, "board", () => Meeting?.OpenBoard()), new ShotSpec(26f, "projector", () => Meeting?.OpenProjector()),
+                            new ShotSpec(32f, "people", PeopleMenu), new ShotSpec(38f, "projector_seat", ProjectorFromSeat),
+                        };
                     return new[]
                     {
                         new ShotSpec(4f, "room", () => Seat(-20f, 4f)), new ShotSpec(10f, "folder", () => Meeting?.OpenFolder(MeetingFolder.Tab.Actions)),
@@ -334,7 +379,9 @@ namespace BirimizKovulacak.Game
                 if (ShownPlace != Place.None) { ShownPlace = Place.None; ScreenFade.To(0f, 0f); }
                 if (v == null) return;
             }
-            var want = LineClient.IsCallsPhase(v.Phase) ? Place.Office
+            // card table (docs/V6_CARD_TABLE.md): everyone sits at the meeting table from the intro to the results; -office
+            // brings back the office for the calls phases
+            var want = LineClient.IsCallsPhase(v.Phase) ? (LaunchArgs.Table ? Place.Meeting : Place.Office)
                 : LineClient.IsMeetingPhase(v.Phase) || v.Phase == LinePhase.Results ? Place.Meeting : ShownPlace;
             if (want == Place.None) return;
             if (want != ShownPlace)
@@ -406,6 +453,12 @@ namespace BirimizKovulacak.Game
         {
             int me = lc.MySlot;
             int key = v.WeekId * 100 + v.Day * 10 + (v.Phase == LinePhase.CrisisCalls ? 5 : 0);
+            // card table: the room is entered once per match (and again when somebody drops or comes back)
+            if (LaunchArgs.Table)
+            {
+                key = v.WeekId * 1000;
+                foreach (var p in v.Players) if (p.Connected && p.Id < 8) key += 1 << p.Id;
+            }
             if (_meetingKey != key)
             {
                 _meetingKey = key;
@@ -454,6 +507,7 @@ namespace BirimizKovulacak.Game
             }
             if (fired != _firedShown) { _firedShown = fired; rooms.SetFired(fired); }
             if (room != null) Payouts(room, lc, v);
+            if (room != null && LaunchArgs.Table) TableProps(room, lc, v);
             // v5 Yaramazlıklar: stains, post-its, cream and the planes on the tables as the view says; the manager's mood
             if (room != null)
             {
@@ -461,6 +515,36 @@ namespace BirimizKovulacak.Game
                 room.SetManagerMood(v.Pranks != null && v.Pranks.Session >= 0 && v.Pranks.Session < LinePranks.SessionResults ? v.Pranks.Level : 0);
             }
             rooms.SetTimeOfDay(v.Day >= 2 ? 1f : 0.9f);
+        }
+
+        /// <summary>
+        /// Card table: what everybody sees on the table. A face-down card in front of each colleague who has played this task
+        /// (public: "Submitted"); at the reveal the cards of my group turn over (Weekend Shift: everyone's, the roster is
+        /// public), the others are taken away unturned; the break clears the table. Colleagues on a call (the public line
+        /// board) hold the handset at the ear.
+        /// </summary>
+        void TableProps(MeetingRoom room, LineClient lc, LineView v)
+        {
+            int me = lc.MySlot;
+            var t = v.Task;
+            bool play = v.Phase == LinePhase.TaskPlay && t != null;
+            bool reveal = v.Phase == LinePhase.TaskReveal && t != null && t.Revealed;
+            foreach (var p in v.Players)
+            {
+                var state = MeetingRoom.TableCard.None;
+                bool bad = false;
+                if (play && (p.Id == me ? t.Submitted : p.Submitted)) state = MeetingRoom.TableCard.Down;
+                else if (reveal)
+                {
+                    // (Choices holds my group only: a colleague of another group never has a face to show)
+                    foreach (var ch in t.Choices)
+                        if (ch.Player == p.Id) { state = MeetingRoom.TableCard.Up; bad = TableText.Bad(t.Kind, ch.Choice); }
+                }
+                room.SetTableCard(p.Id, state, bad);
+                bool phone = false;
+                foreach (var c in v.LineBoard) if (c.Status == CallStatus.Connected && (c.Caller == p.Id || c.Callee == p.Id)) phone = true;
+                room.SetOnPhone(p.Id, phone);
+            }
         }
 
         /// <summary>v5 step 3b: each firing's desk is paid out on the table once: the bundles appear at the fired colleague's

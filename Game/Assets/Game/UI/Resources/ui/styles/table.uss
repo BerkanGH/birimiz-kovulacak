@@ -1,0 +1,129 @@
+/* Card table (docs/V6_CARD_TABLE.md): the hand, the task card, the prim chips, the people menu and the call HUD at the
+   meeting table (MeetingUi + TableHand / TableTask / TablePeople), and the projector's table slide (MeetingProjector).
+   Panel units: 1920 x 1080 (scaled to the screen); readable at 1600 wide. Navy ink, cream paper, the office's yellow. */
+
+/* ---------------------------------------------------------------- the hand */
+.tb-hand { position: absolute; left: 50%; bottom: 0; translate: -50% 128px; align-items: center; min-width: 1000px;
+    transition-property: translate; transition-duration: 0.2s; transition-timing-function: ease-out-cubic; }
+.tb-hand-up { translate: -50% -10px; }
+.tb-hint { font-size: 17px; color: rgb(244, 239, 227); background-color: rgba(23, 31, 52, 0.84); border-radius: 12px; padding: 4px 16px;
+    margin-bottom: 8px; white-space: normal; max-width: 900px; -unity-text-align: middle-center; }
+.tb-row { flex-direction: row; align-items: flex-end; }
+.tb-card { width: 172px; height: 256px; margin: 0 7px; background-color: rgb(252, 248, 238); border-radius: 14px; border-width: 3px;
+    border-bottom-width: 7px; border-color: rgb(31, 42, 68); padding: 8px 10px 8px 10px; overflow: hidden;
+    transition-property: translate, border-color; transition-duration: 0.16s; }
+.tb-hand-up .tb-card-hover { translate: 0 -12px; }
+.tb-hand-up .tb-card-sel { translate: 0 -34px; border-color: rgb(255, 176, 40); border-width: 5px; border-bottom-width: 9px; }
+.tb-card-off { opacity: 0.62; }
+.tb-card-file { background-color: rgb(253, 226, 220); border-color: rgb(170, 36, 30); }
+.tb-card-onme { background-color: rgb(226, 228, 236); border-color: rgb(120, 126, 146); }
+.tb-card-rec, .tb-card-leak { background-color: rgb(255, 240, 230); }
+.tb-card-head { flex-direction: row; align-items: center; height: 26px; }
+.tb-card-key { height: 24px; min-width: 24px; font-size: 14px; margin-right: 7px; }
+.tb-card-kicker { font-size: 13px; color: rgb(86, 94, 116); letter-spacing: 1px; margin: 0; }
+.tb-card-file .tb-card-kicker, .tb-card-bad .tb-card-kicker { color: rgb(190, 44, 36); }
+.tb-card-art { width: 60px; height: 60px; flex-shrink: 0; align-self: center; margin: 4px 0 3px 0; -unity-background-scale-mode: scale-to-fit; }
+.tb-card-title { font-size: 20px; flex-shrink: 0; color: rgb(31, 42, 68); white-space: normal; -unity-text-align: middle-center; margin: 0; }
+.tb-card-rule { font-size: 13px; overflow: hidden; color: rgb(64, 70, 92); white-space: normal; -unity-text-align: upper-center; margin: 3px 0 0 0; flex-grow: 1; flex-shrink: 1; }
+.tb-card-num { font-size: 27px; flex-shrink: 0; color: rgb(36, 120, 74); -unity-text-align: middle-center; margin: 0; }
+.tb-card-bad .tb-card-num, .tb-card-file .tb-card-num { color: rgb(200, 52, 44); }
+.tb-card-back { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgb(36, 50, 90); -unity-background-scale-mode: scale-and-crop;
+    align-items: center; justify-content: center; padding: 10px; }
+.tb-card-back-text { font-size: 16px; color: rgb(255, 224, 102); letter-spacing: 1px; white-space: normal; -unity-text-align: middle-center;
+    background-color: rgba(23, 31, 52, 0.8); border-radius: 8px; padding: 2px 8px; }
+.tb-card-back-sub { font-size: 16px; color: rgb(244, 239, 227); margin-top: 6px; white-space: normal; -unity-text-align: middle-center;
+    background-color: rgba(23, 31, 52, 0.8); border-radius: 8px; padding: 2px 8px; }
+.tb-card-acts { flex-direction: row; justify-content: space-between; margin-top: 4px; }
+.tb-card-acts .pl-btn { flex-grow: 1; margin: 0 2px; }
+.tb-confirm { background-color: rgb(252, 248, 238); border-width: 4px; border-bottom-width: 8px; border-color: rgb(200, 52, 44); border-radius: 14px;
+    padding: 10px 20px 10px 20px; margin-bottom: 44px; max-width: 780px; align-items: center; }
+.tb-confirm-shred { border-color: rgb(31, 42, 68); }
+.tb-confirm-text { font-size: 21px; color: rgb(31, 42, 68); white-space: normal; -unity-text-align: middle-center; }
+.tb-confirm-row { flex-direction: row; margin-top: 8px; }
+
+/* ---------------------------------------------------------------- my prim: a chip stack (only I see it) */
+.tb-chips { position: absolute; right: 26px; bottom: 64px; align-items: center; background-color: rgba(23, 31, 52, 0.78); border-radius: 16px;
+    padding: 10px 16px 8px 16px; min-width: 96px; }
+.tb-chip-stack { width: 60px; position: relative; }
+.tb-chip { position: absolute; width: 58px; height: 20px; border-radius: 10px; background-color: rgb(222, 178, 64); border-width: 2px;
+    border-color: rgb(120, 84, 20); }
+.tb-chip-alt { background-color: rgb(240, 202, 92); }
+.tb-chip-five { background-color: rgb(210, 56, 47); border-color: rgb(120, 20, 16); }
+.tb-chip-num { font-size: 26px; color: rgb(255, 224, 102); margin-top: 6px; }
+
+/* ---------------------------------------------------------------- the task card (big in the middle when announced) */
+.tb-task { position: absolute; left: 26px; top: 150px; width: 404px; background-color: rgb(252, 248, 238); border-radius: 16px; border-width: 3px;
+    border-bottom-width: 7px; border-color: rgb(31, 42, 68); padding: 12px 16px 12px 16px;
+    transition-property: left, top, translate, scale; transition-duration: 0.45s; transition-timing-function: ease-in-out-cubic; }
+.tb-task-big { left: 50%; top: 21%; translate: -50% 0; scale: 1.3 1.3; }
+.tb-task-top { flex-direction: row; align-items: center; }
+.tb-task-art { width: 86px; height: 86px; border-radius: 10px; -unity-background-scale-mode: scale-to-fit; margin-right: 12px; flex-shrink: 0; }
+.tb-task-names { flex-grow: 1; flex-shrink: 1; }
+.tb-task-kicker { font-size: 14px; color: rgb(86, 94, 116); letter-spacing: 1px; margin: 0; }
+.tb-task-title { font-size: 30px; color: rgb(31, 42, 68); margin: 0; white-space: normal; }
+.tb-task-stake-row { flex-direction: row; align-items: center; margin-top: 4px; }
+.tb-task-stake { font-size: 34px; color: rgb(36, 120, 74); margin: 0; }
+.tb-task-level { font-size: 15px; color: rgb(255, 255, 255); background-color: rgb(31, 42, 68); border-radius: 8px; padding: 2px 10px; margin-left: 12px; letter-spacing: 1px; }
+.tb-level-big { background-color: rgb(200, 52, 44); }
+.tb-task-partner { font-size: 22px; color: rgb(196, 102, 18); margin-top: 4px; white-space: normal; }
+.tb-task-line { font-size: 17px; color: rgb(31, 42, 68); white-space: normal; margin-top: 3px; }
+.tb-task-mine { font-size: 19px; color: rgb(36, 120, 74); white-space: normal; margin-top: 4px; }
+.tb-task-warn { color: rgb(196, 102, 18); }
+.tb-task-bad { color: rgb(200, 52, 44); }
+.tb-task-dim { color: rgb(110, 116, 136); font-size: 15px; }
+.tb-task-payout { font-size: 24px; color: rgb(36, 120, 74); margin-top: 6px; }
+.tb-flips { margin-top: 6px; }
+.tb-flips-kicker { font-size: 14px; color: rgb(86, 94, 116); letter-spacing: 1px; margin: 0; }
+.tb-flips-row { flex-direction: row; flex-wrap: wrap; }
+.tb-mini { width: 112px; height: 142px; margin: 6px 10px 0 0; }
+.tb-mini-face { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 10px; border-width: 3px; border-color: rgb(31, 42, 68);
+    align-items: center; justify-content: center; padding: 6px; }
+.tb-mini-good { background-color: rgb(52, 150, 92); }
+.tb-mini-bad { background-color: rgb(206, 54, 44); }
+.tb-mini-name { font-size: 18px; color: rgb(255, 255, 255); margin: 0; }
+.tb-mini-choice { font-size: 17px; color: rgb(255, 255, 255); white-space: normal; -unity-text-align: middle-center; margin-top: 4px; }
+.tb-mini-back { position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 10px; border-width: 3px; border-color: rgb(31, 42, 68);
+    background-color: rgb(36, 50, 90); -unity-background-scale-mode: scale-and-crop; justify-content: flex-end; align-items: center; padding-bottom: 6px; }
+.tb-mini-back-name { font-size: 15px; color: rgb(244, 239, 227); background-color: rgba(23, 31, 52, 0.8); border-radius: 6px; padding: 1px 6px; }
+
+/* ---------------------------------------------------------------- the people menu (by the crosshair) */
+.tb-people { position: absolute; left: 50%; top: 56%; translate: -50% 0; width: 430px; background-color: rgba(23, 31, 52, 0.96); border-radius: 16px;
+    border-width: 3px; border-color: rgba(244, 239, 227, 0.4); padding: 10px 14px 10px 14px; }
+.tb-people-head { flex-direction: row; align-items: center; margin-bottom: 4px; }
+.tb-people-dot { width: 22px; height: 22px; border-radius: 11px; border-width: 2px; border-color: rgb(244, 239, 227); margin-right: 10px; }
+.tb-people-names { flex-grow: 1; flex-shrink: 1; }
+.tb-people-name { font-size: 28px; margin: 0; }
+.tb-people-status { font-size: 16px; color: rgb(200, 206, 222); margin: 0; white-space: normal; }
+.tb-act { flex-direction: row; align-items: center; justify-content: flex-start; margin: 6px 0 0 0; padding: 6px 12px; min-height: 46px; }
+.tb-act-key { margin-right: 12px; height: 26px; min-width: 26px; font-size: 15px; }
+.tb-act-col { flex-grow: 1; flex-shrink: 1; }
+.tb-act-text { font-size: 20px; margin: 0; }
+.tb-act-why { font-size: 13px; color: rgb(120, 126, 146); white-space: normal; margin: 0; }
+.tb-people-foot { font-size: 14px; color: rgb(170, 178, 200); margin-top: 8px; }
+.tb-people-sub { font-size: 18px; color: rgb(244, 239, 227); margin: 4px 0 2px 0; white-space: normal; }
+.tb-people-ask { font-size: 21px; color: rgb(255, 224, 102); }
+.tb-people-amounts { flex-direction: row; flex-wrap: wrap; margin-top: 6px; }
+.tb-amount { flex-direction: row; align-items: center; margin: 0 8px 6px 0; padding: 6px 12px; }
+.tb-amount-text { font-size: 22px; margin: 0; }
+
+/* ---------------------------------------------------------------- calls at the table */
+.tb-call-hint { font-size: 15px; color: rgb(214, 230, 218); margin-left: 14px; }
+.tb-ring-row { flex-direction: row; margin-top: 8px; }
+
+/* ---------------------------------------------------------------- projector: the table slide */
+.pj-tb-cols { flex-grow: 1; align-items: flex-start; }
+.pj-tb-left { flex-grow: 1; flex-shrink: 1; padding-right: 28px; }
+.pj-tb-right { width: 400px; flex-shrink: 0; padding-left: 26px; border-left-width: 4px; border-color: rgba(31, 42, 68, 0.22); min-height: 420px; }
+.pj-tb-head { font-size: 30px; color: rgb(47, 107, 79); letter-spacing: 2px; margin: 0 0 8px 0; }
+.pj-tb-call { flex-direction: row; align-items: center; margin: 6px 0; }
+.pj-tb-arrow { font-size: 36px; color: rgb(31, 42, 68); margin: 0 10px; }
+.pj-tb-time { font-size: 32px; color: rgb(31, 42, 68); margin: 0 0 0 14px; }
+.pj-tb-level { margin-left: 22px; align-self: center; }
+
+/* ---------------------------------------------------------------- name tents at the table edge (public suç) */
+.tb-seat { position: absolute; translate: -50% -100%; align-items: center; background-color: rgba(23, 31, 52, 0.74); border-radius: 10px;
+    padding: 2px 10px 3px 10px; }
+.tb-seat-name { font-size: 16px; margin: 0; }
+.tb-seat-marks { font-size: 14px; color: rgb(244, 239, 227); margin: 0; }
+.tb-seat-zero .tb-seat-marks { color: rgb(170, 178, 200); }
+.tb-seat-cand { border-width: 2px; border-color: rgb(255, 176, 40); }

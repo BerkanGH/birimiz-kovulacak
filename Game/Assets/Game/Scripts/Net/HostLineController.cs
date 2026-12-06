@@ -1053,7 +1053,9 @@ namespace BirimizKovulacak.Game
             if (now < _nextGaze) return;
             _nextGaze = now + MeetingGaze.Interval;
             var phase = _engine.Phase;
-            if (!LineClient.IsMeetingPhase(phase) && phase != LinePhase.Results) return;
+            // (card table: everyone sits at the table in the office phases too, so the gaze is shared there as well)
+            bool table = LaunchArgs.Table && LineClient.IsCallsPhase(phase);
+            if (!LineClient.IsMeetingPhase(phase) && phase != LinePhase.Results && !table) return;
             var room = RoomsPresenter.Instance != null && RoomsPresenter.Instance.InMeeting ? RoomsPresenter.Instance.Meeting : null;
             var view = LineClient.I != null ? LineClient.I.View : null;
             _gazeSlots.Clear(); _gazeY.Clear(); _gazeP.Clear();

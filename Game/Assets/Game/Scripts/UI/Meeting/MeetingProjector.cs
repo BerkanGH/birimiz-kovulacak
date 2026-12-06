@@ -29,7 +29,7 @@ namespace BirimizKovulacak.Game
     public sealed class MeetingProjector
     {
         public const int PanelW = 1280, PanelH = 720;
-        public enum Show { None, Dossier, Vote, Verdict, Crisis, Defense, Desk, Results, Tape, Abandoned, Penalty }
+        public enum Show { None, Dossier, Vote, Verdict, Crisis, Defense, Desk, Results, Tape, Abandoned, Penalty, Table }
 
         /// <summary>UI mocks: pin the results on the ranking (0) or the awards (1) slide; -1 = by the clock.</summary>
         public static int MockResultsSlide = -1;
@@ -81,7 +81,7 @@ namespace BirimizKovulacak.Game
                 _root = _panel.CreateOffscreen(like, PanelW, PanelH, new Color32(0xF4, 0xEF, 0xE3, 255), "Projector");
                 // seen at a steep angle from the far seats: keep the text sharp
                 if (_panel.Texture != null) _panel.Texture.anisoLevel = 16;
-                foreach (var n in new[] { "ui/styles/play", "ui/styles/projector" })
+                foreach (var n in new[] { "ui/styles/play", "ui/styles/projector", "ui/styles/table" })
                 {
                     var sheet = Resources.Load<StyleSheet>(n);
                     if (sheet != null) _root.styleSheets.Add(sheet);
@@ -235,6 +235,8 @@ namespace BirimizKovulacak.Game
                     if (now >= p.PlayAt - 4 && now < p.PlayAt + Math.Max(1f, p.Seconds) + 3) { pick = p; return Show.Tape; }
             // v5.2: no meeting 2: when the room gathers for the crisis vote, the unstaffed shift's penalty comes first
             if (v.Phase == LinePhase.CrisisVote && ShiftPenalty(v) != null && now - v.PhaseStartTime < PenaltySeconds(v)) return Show.Penalty;
+            // card table: the office phases are played at the table; the screen shows the public side of them
+            if (LaunchArgs.Table && LineClient.IsCallsPhase(v.Phase)) return Show.Table;
             switch (v.Phase)
             {
                 case LinePhase.FinalDefense: return Show.Defense;
@@ -298,6 +300,7 @@ namespace BirimizKovulacak.Game
                 case Show.Results: return T(ResultsSlide(v, now) == 1 ? "projector.kicker.awards" : "projector.kicker.results");
                 case Show.Penalty: return T("projector.kicker.penalty");
                 case Show.Abandoned: return T("projector.kicker.abandoned");
+                case Show.Table: return v.Phase == LinePhase.Intro ? T("table.pj.kicker.intro") : v.Phase == LinePhase.CrisisCalls ? T("table.pj.kicker.crisis") : PlayText.PhaseTitle(v);
                 default: return PlayText.PhaseTitle(v);
             }
         }
@@ -352,6 +355,26 @@ namespace BirimizKovulacak.Game
                 case Show.Penalty:
                     if (mt != null) sb.Append("|p").Append(mt.Dossier.Count).Append(':').Append(mt.Roster.Count);
                     break;
+                case Show.Table:
+                {
+                    var t = v.Task;
+                    if (t != null)
+                    {
+                        sb.Append("|t").Append(t.Number).Append(t.Kind).Append(t.Revealed).Append(t.Takers).Append(t.Needed);
+                        foreach (int r in t.Roster) sb.Append('r').Append(r);
+                    }
+                    foreach (var p in v.Players) sb.Append(p.Submitted ? 's' : '-');
+                    bool talking = false;
+                    foreach (var c in v.LineBoard) { sb.Append("|c").Append(c.Caller).Append('>').Append(c.Callee).Append(c.Status); talking |= c.Status == CallStatus.Connected; }
+                    if (talking) sb.Append("|@").Append((int)now); // (the call times tick)
+                    if (v.Files != null)
+                    {
+                        sb.Append("|f").Append(v.Files.Held).Append('/').Append(v.Files.Opened.Count);
+                        var f = FreshFile(v, now);
+                        if (f != null) sb.Append("|o").Append(f.Holder).Append(f.Target).Append(f.Task);
+                    }
+                    break;
+                }
             }
             return sb.ToString();
         }
@@ -387,11 +410,117 @@ namespace BirimizKovulacak.Game
                     L(_content, F("projector.penalty.next", lc.Config.CrisisBlame), "pj-small");
                     break;
                 }
+                case Show.Table: BuildTable(lc, v, now); break;
                 case Show.Abandoned:
                     Title(T("projector.abandoned"), "pj-title").NoPick().AddTo(_content);
                     Text(T("abandoned.text"), "pj-line").NoPick().AddTo(_content);
                     break;
             }
+        }
+
+        // ------------------------------------------------------------------ card table (docs/V6_CARD_TABLE.md)
+
+        /// <summary>A file opened in the last few seconds (its stamp holds the table slide a moment).</summary>
+        static LineFileView FreshFile(LineView v, double now)
+        {
+            if (v.Files == null || v.Files.Opened.Count == 0) return null;
+            var f = v.Files.Opened[v.Files.Opened.Count - 1];
+            return now - f.Time < 9.0 ? f : null;
+        }
+
+        /// <summary>
+        /// The office phases at the table: the week's agenda (intro), the task with its stake and who has played a card face
+        /// down (task), the public result (how many took the Client Bonus, the shift roster), the crisis; on the right the line
+        /// board ("Ayşe ↔ Mehmet · 0:40") and the anonymous count of unopened files; an opened file stamps itself in.
+        /// Public information only: never the pairs, never a choice outside the shift's roster.
+        /// </summary>
+        void BuildTable(LineClient lc, LineView v, double now)
+        {
+            var row = Bx(_content, "pj-row", "pj-tb-cols");
+            var left = Bx(row, "pj-tb-left");
+            var right = Bx(row, "pj-tb-right");
+            var t = v.Task;
+            var c = lc.Config;
+            var fresh = FreshFile(v, now);
+            if (fresh != null)
+            {
+                var stamp = Stamp(left, T("projector.kind.FileOpened"));
+                // (the slide is rebuilt every second while calls run: the stamp lands once)
+                if (now - fresh.Time < 1.2) UiMotion.Stamp(stamp, -5f, 0.22f, 0.15f, () => Sfx.Play("stamp", 0.45f));
+                B(left, PlayText.Dossier(new LineDossierEntry { Kind = DossierKind.FileOpened, Task = fresh.Task, Player = fresh.Holder, Other = fresh.Target, N1 = fresh.Blame }), "pj-big", "pj-bad");
+                var who = Bx(left, "pj-row");
+                Person(who, lc, fresh.Holder, "pj-face-s", T("projector.role.opener"));
+                Person(who, lc, fresh.Target, "pj-face-s", T(fresh.Task == TaskKind.PettyCash ? "projector.role.thief" : "projector.role.taker"));
+            }
+            else if (v.Phase == LinePhase.Intro)
+            {
+                H(left, T("stakes.title"), "pj-title");
+                bool any = false;
+                foreach (var task in new[] { TaskKind.ClientBonus, TaskKind.PettyCash, TaskKind.WeekendShift })
+                {
+                    string stake = PlayText.Stake(v.Stakes, task);
+                    if (stake == null) continue;
+                    any = true;
+                    B(left, stake, "pj-big", v.Stakes.Level(task) == LineStakes.Big ? "pj-bad" : v.Stakes.Level(task) == LineStakes.Small ? "pj-dim" : null);
+                }
+                if (!any) L(left, T("hint.Intro"), "pj-line");
+                L(left, T("stakes.note"), "pj-small");
+            }
+            else if (v.Phase == LinePhase.CrisisCalls)
+            {
+                H(left, F("table.pj.crisis", c.CrisisBlame), "pj-title", "pj-title-bad");
+                L(left, F("crisis.candidates_rule", c.CandidatesFor(v.Players.Count)), "pj-line");
+            }
+            else if (t != null)
+            {
+                H(left, PlayText.Task(t.Kind), "pj-title");
+                var stakeRow = Bx(left, "pj-row");
+                B(stakeRow, TableText.Stake(t, c), "pj-big");
+                string level = TableText.Level(v.Stakes, t.Kind);
+                if (level != null) Stamp(stakeRow, level, v.Stakes.Level(t.Kind) == LineStakes.Big ? null : "pj-stamp-navy", "pj-stamp-small", "pj-tb-level");
+                if (v.Phase == LinePhase.TaskPlay)
+                {
+                    int down = 0, all = 0;
+                    foreach (var p in v.Players) { if (p.Fired) continue; all++; if (p.Submitted) down++; }
+                    B(left, F("table.pj.down", down, all), "pj-line");
+                    var chips = Bx(left, "pj-wrap");
+                    foreach (var p in v.Players)
+                    {
+                        if (p.Fired) continue;
+                        var chip = Bx(chips, "pj-chip", p.Submitted ? "pj-chip-good" : null);
+                        Face(chip, lc, p.Id, "pj-face-xs");
+                        B(chip, p.Name + (p.Submitted ? "  ✓" : "  …"), "pj-chip-text");
+                    }
+                }
+                else if (t.Revealed)
+                {
+                    if (t.Kind == TaskKind.ClientBonus && t.Takers >= 0) B(left, F("table.pj.takers", t.Takers), "pj-big", t.Takers > 0 ? "pj-bad" : "pj-good");
+                    else if (t.Kind == TaskKind.PettyCash) B(left, T("table.pj.cash"), "pj-line");
+                    else if (t.Kind == TaskKind.WeekendShift)
+                    {
+                        int needed = t.Needed >= 0 ? t.Needed : LineConfig.ShiftNeeded(v.Players.Count);
+                        B(left, F("table.pj.roster", t.Roster.Count, needed), "pj-big", t.Roster.Count >= needed ? "pj-good" : "pj-bad");
+                        var names = Bx(left, "pj-wrap");
+                        foreach (int id in t.Roster) Person(names, lc, id, "pj-face-s");
+                        string shortShift = PlayText.ShiftShort(t, c, v.Players.Count);
+                        if (shortShift != null) L(left, shortShift, "pj-line", "pj-bad");
+                    }
+                    if (t.Kind != TaskKind.WeekendShift) L(left, T("table.pj.private"), "pj-small");
+                }
+            }
+            // ---- the line board (public: who talks with whom and how long, never what)
+            B(right, Loc.Upper(T("phone.board")), "pj-tb-head");
+            if (v.LineBoard.Count == 0) L(right, T("phone.board_empty"), "pj-small");
+            foreach (var call in v.LineBoard)
+            {
+                var line = Bx(right, "pj-tb-call");
+                Face(line, lc, call.Caller, "pj-face-xs");
+                B(line, call.Status == CallStatus.Connected ? "—" : "→", "pj-tb-arrow");
+                Face(line, lc, call.Callee, "pj-face-xs");
+                B(line, call.Status == CallStatus.Connected ? UiKit.Clock(Math.Max(0, now - call.Start)) : T("phone.board_ringing"), "pj-tb-time");
+            }
+            string counter = PlayText.FilesCounter(v);
+            if (counter != null) { Bx(right, "pj-rule"); B(right, counter, "pj-line"); }
         }
 
         // ------------------------------------------------------------------ helpers

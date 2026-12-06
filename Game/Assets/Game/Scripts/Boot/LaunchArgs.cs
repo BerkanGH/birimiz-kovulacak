@@ -41,6 +41,13 @@ namespace BirimizKovulacak.Game
         public string PlaytestGroup;
         /// <summary>-talktime short|normal|long: the host's lobby option "Konuşma süresi" (LineTalkTime) at start.</summary>
         public int TalkTime = BirimizKovulacak.Core.LineTalkTime.Normal;
+        /// <summary>-office: the v5 office presentation (walkable office, computer, phone, cash box, roster) instead of the
+        /// card table (docs/V6_CARD_TABLE.md). Presentation only: the rules engine is the same.</summary>
+        public bool Office;
+
+        /// <summary>Card table mode (the default on experiment/card-table): everyone sits at the meeting table for the
+        /// whole match and decides with cards; <c>-office</c> brings the office back for comparison.</summary>
+        public static bool Table => !Current.Office;
 
         public static LaunchArgs Current { get; private set; } = new LaunchArgs();
 
@@ -80,6 +87,7 @@ namespace BirimizKovulacak.Game
                         break;
                     case "-playtestgroup": a.PlaytestGroup = next; i++; break;
                     case "-calltest": a.CallTest = true; break;
+                    case "-office": a.Office = true; break;
                     case "-talktime":
                         a.TalkTime = (next ?? "").ToLowerInvariant() == "short" ? BirimizKovulacak.Core.LineTalkTime.Short
                             : (next ?? "").ToLowerInvariant() == "long" ? BirimizKovulacak.Core.LineTalkTime.Long : BirimizKovulacak.Core.LineTalkTime.Normal;
