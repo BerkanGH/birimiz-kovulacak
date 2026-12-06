@@ -1,5 +1,7 @@
 # v5 "Her Şey Kayıtta": tasarım taslağı
 
+> **Sunum deneyi (`experiment/card-table`):** bütün maç toplantı masasında, kararlar kartla; kurallar aynı. Bkz. `docs/V6_CARD_TABLE.md`.
+
 > **Durum: TASLAK, tartışma aşamasında.** Bu dosya henüz normatif değil. v4 kuralları
 > `docs/GAMEPLAY_REDESIGN.md` içinde geçerliliğini koruyor. Sayılar hipotezdir ve
 > kâğıt prototip ile test edilecek. Her bölüm **[KARAR]**, **[ÖNERİ]** ya da **[AÇIK]** olarak işaretli.

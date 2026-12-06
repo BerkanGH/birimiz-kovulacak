@@ -40,7 +40,8 @@ namespace BirimizKovulacak.Game
             {
                 var p = lc != null && v != null ? lc.Player(i) : null;
                 var anchor = room != null ? room.SeatAnchorOfSlot(i) : null;
-                if (hidden || p == null || i == me || anchor == null || cam == null || panel == null) { _tag[i].Show(false); continue; }
+                // (the colleague under the crosshair has the big name tag instead)
+                if (hidden || p == null || i == me || i == Rooms.HoveredSeat || anchor == null || cam == null || panel == null) { _tag[i].Show(false); continue; }
                 Vector3 fwd = Vector3.ProjectOnPlane(anchor.forward, Vector3.up).normalized;
                 var sp = cam.WorldToScreenPoint(anchor.position + fwd * 0.4f + Vector3.up * 0.88f);
                 float sw = Mathf.Max(1, Screen.width), sh = Mathf.Max(1, Screen.height);
