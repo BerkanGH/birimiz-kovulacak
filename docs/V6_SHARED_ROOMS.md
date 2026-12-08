@@ -88,6 +88,8 @@ Host'ta `Sees(gözlemci, hedef)`:
 Koni matematiği Unity'siz ve test edilebilir (`LineRoomSight.InCone`), ışın testi `CountRoom.Sees`. Host, bir tutuş
 sürdükçe 8 Hz'de her oda arkadaşını dener; cep işlemi kabul edilince gören her arkadaşı motora **host'a özel** bir
 bildirimle bildirir (`ILineEngine.ReportSeen`). Motor bu yüzden deterministik kalır: aynı girdiler aynı sonucu verir.
+Ekranlar arkadaşları 0,2 sn geriden çizdiği için cebin bitişinden sonraki **0,35 sn** içinde dönüp hırsızı gören de tanık
+sayılır (aksi halde ekranında eli cebe giderken gördüğü an host'ta "çoktan bitmiş" olurdu).
 Tutuşun işareti (el cebe gidiyor) oda arkadaşlarına da yalnızca **o an hırsızı gördükleri sürece** gönderilir: ekranda
 gördüğün, gördüğündür.
 
@@ -116,21 +118,39 @@ bakmadığından emin olur (ama tutuşa başladıktan sonra dönen başı geç f
   Tanık botlar mevcut dosya kurallarını kullanır. Odada birkaç cümle söylerler ("Sayıyorum, sayıyorum…", "Arkana bakma,
   işine bak.").
 
-## 7. Bilinen eksikler
+## 7. Doğrulama (bu dilim)
+
+- **Testler:** CoreTests 401 (eski 381 + `LineCashCountTests` 20), TelemetryTests 51, MusicTests 20, VoiceTests 109.
+- **Anahtar kapalı = eski oyun:** LineSim standart komutu (`--matches 1000`) Command ve Wall satırları dışında
+  `Tools/LineSim/v5-sim.txt` ile birebir aynı.
+- **Botlu koşular** (`-Bots -DurationScale 0.3 -VoiceTest speech -CallTest -BotPolicy rotate`, `verify_logs.py` PASS):
+  - `Builds/runs/r1_p4`: odada 6 banknot (küçük hafta), 4 tezgâhın 4'ü mühürlü, iki oda da bonus aldı; 4 cep (Açgözlü 3,
+    Karışık 1), dürüst bot onları görecek odada değildi: tanık 0, dosya 0.
+  - `Builds/runs/r1_p6`: odada 10 banknot (büyük hafta), 6/6 mühürlü, 3/3 oda bonus; 8 cep (Açgözlü 3 + 2, Karışık 1 + 2);
+    dürüst bot bir kez arkasını dönüp Açgözlü'yü gördü: 1 dosya, toplantıda açıldı.
+  - Oda sesi çalışıyor: Kasa Sayımı sırasında host'un ses istatistiklerinde oda arkadaşlarına giden yakınlık kareleri var,
+    diğer odalara giden her kare "out_of_range".
+- **Ekran görüntüleri:** `Builds/mock/r1_1920`, `Builds/mock/r1_1600` (`-uimock "v5.rooms*"`) ve koşuların
+  `shots/*count_*` dosyaları.
+
+## 8. Bilinen eksikler
 
 - Oda, toplantı odasının mimarisinden çalışma anında kuruluyor (sahne değişmedi); kendine ait bir Blender kabuğu yok.
 - Karakterlerin "cebe koyma" hareketi eldeki animasyonlardan (kurcalama) ve kodla taşınan bir banknottan oluşuyor; gerçek
   bir el-cep animasyonu yok. Kendi bedenini (eller) birinci şahısta görmüyorsun.
 - Yürüme istemci yetkili, host yalnızca oda sınırı ve hız sınırıyla doğruluyor; aynı yere iki kişi girebilir (birbirini
   itme yok).
-- Cep işleminin 1,5 sn tutuşu host'ta 8 Hz poz paketleriyle doğrulanıyor (en az %60'ı görülmüş olmalı); kötü bir ağda
-  meşru bir cep reddedilebilir.
+- Cep işleminin 1,5 sn tutuşu host'ta 8 Hz poz paketleriyle doğrulanıyor (en az yarısı görülmüş olmalı; tutuş sürerken
+  paketler tam hızda gider); kötü bir ağda meşru bir cep reddedilebilir (bot yeniden dener, insan R'yi yeniden basar).
 - Bakış, oyuncunun kamera yönü: kamerayı çevirmek bakmak demek. Göz ucuyla görme, ses ya da ayak sesiyle fark etme yok.
 - Görülen hırsız bunu görev açılışında (dosya listesinde) öğrenir; görev sırasında öğrenmez.
 - Kural kimliği değişmedi; analizde ortak odalı maçlar `SharedRooms` alanıyla ayrılmalı.
 - LineSim Kasa Sayımı'nı oynamıyor (varsayılan görevler değişmedi); sayılar yalnızca botlu koşulardan.
+- `DurationScale 0.3` koşularında görev 18 sn: botlar yürüyüp sayıp mühürlemeye ancak yetişiyor; dürüst bot zaman
+  daralınca izlemeyi bırakıyor. Gerçek sürede (60 sn) izleme daha sık olur.
+- Aynı odada telefonla da konuşulabiliyor (oda arkadaşını aramak engellenmedi); görüşme kayda girer, oda içi ses girmez.
 
-## 8. Sonraki görevler (aynı tarifle)
+## 9. Sonraki görevler (aynı tarifle)
 
 - **Müşteri Teklifi (ikili):** iki kişi aynı masada bir teklif dosyasını sayfa sayfa hazırlar; iyi teklif ikisine prim.
   Ayartma: sayfaları kendi adına imzalamak (bonusu tek başına almak) ya da rakip firmaya fotoğrafını çekmek. Kanıt: kim
