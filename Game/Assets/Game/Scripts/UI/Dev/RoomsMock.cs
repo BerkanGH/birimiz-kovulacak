@@ -48,7 +48,7 @@ namespace BirimizKovulacak.Game
                 }, true));
 
             LineMock.Register("v5.rooms_6_intro", () => new LineMockScenario()
-                .Do(0f, () => { Reset(); Partner(Station(1) + new Vector2(0.6f, 1.2f), -30f, 6f, RoomSync.FlagMoving); Show(Count(LinePhase.TaskPlay, 4, 0, 0, false, 4, false, 2)); })
+                .Do(0f, () => { Reset(); CountHud.MockNoIntro = false; Partner(Station(1) + new Vector2(0.6f, 1.2f), -30f, 6f, RoomSync.FlagMoving); Show(Count(LinePhase.TaskPlay, 4, 0, 0, false, 4, false, 2)); })
                 .Do(1.2f, () => { Stand(new Vector2(1.1f, -1.6f), -25f, 6f); }, 1.4f));
 
             LineMock.Register("v5.rooms_7_reveal", () => new LineMockScenario()
@@ -59,7 +59,8 @@ namespace BirimizKovulacak.Game
                 .Do(0f, () => { Reset(); Show(Dossier()); MeetingProjector.MockDeckIndex = 0; })
                 .Do(0.8f, () => MeetingUi.I?.OpenProjector(), true)
                 .Do(2.4f, () => MeetingProjector.MockDeckIndex = 1, 0.8f)
-                .Do(3.6f, () => MeetingProjector.MockDeckIndex = 2, 0.8f));
+                .Do(3.6f, () => MeetingProjector.MockDeckIndex = 2, 0.8f)
+                .Do(4.8f, () => MeetingProjector.MockDeckIndex = 3, 0.8f));
 
             LineMock.Register("v5.rooms_9_en", () => new LineMockScenario()
                 .Do(0f, () => { Loc.Load("en"); if (UIRoot.I != null) UIRoot.I.Rebuild(); })
@@ -85,6 +86,7 @@ namespace BirimizKovulacak.Game
             LineWorldDriver.MockSpeech = null;
             LineWorldDriver.MockShowSelf = false;
             CountHud.MockHold = -1f;
+            CountHud.MockNoIntro = true;
             MeetingProjector.MockDeckIndex = -1;
             RoomSync.Clear();
             if (World != null) { World.ClearCutscenePose(); World.SetPovMode(PovMode.Office); }

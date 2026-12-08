@@ -1,5 +1,5 @@
 {
-  "ConfigVersion": 9,
+  "ConfigVersion": 10,
   "Durations": {
     "Intro": 20.0,
     "TaskPlay": 60.0,
@@ -55,6 +55,16 @@
   "StakeSkipSmall": 1,
   "StakeSkipNormal": 2,
   "StakeSkipBig": 3,
+  "CountBillsSmall": 6,
+  "CountBillsNormal": 8,
+  "CountBillsBig": 10,
+  "CountBonus": 2,
+  "CountPocketPay": 1,
+  "CountPocketMax": 3,
+  "CountPocketHold": 1.5,
+  "CountBillSeconds": 0.6,
+  "RoomSightHalfAngle": 35.0,
+  "RoomSightRange": 9.0,
   "BlamePerVote": 1,
   "CrisisBlame": 4,
   "CandidateMinBlame": 1,

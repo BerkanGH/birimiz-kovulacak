@@ -29,6 +29,8 @@ namespace BirimizKovulacak.Game
         public bool WantsR { get; private set; }
         /// <summary>UI mocks: a hold at this fraction (0..1) without input, or -1.</summary>
         public static float MockHold = -1f;
+        /// <summary>UI mocks: no intro card (the scenario is not the room's first moment).</summary>
+        public static bool MockNoIntro;
 
         public CountHud(VisualElement root)
         {
@@ -108,7 +110,7 @@ namespace BirimizKovulacak.Game
             }
             bool play = v.Phase == LinePhase.TaskPlay;
             int key = v.WeekId * 10 + v.Task.Number;
-            if (play && _introKey != key) ShowIntro(lc, v, cv, key, now);
+            if (play && _introKey != key && !MockNoIntro) ShowIntro(lc, v, cv, key, now);
             if (_intro.IsShown() && (now > _introUntil || !play)) _intro.Show(false);
             if (_notice.IsShown() && now > _noticeUntil) _notice.Show(false);
 
@@ -149,7 +151,7 @@ namespace BirimizKovulacak.Game
             _introFacts.SetText(F(v.Task.Group.Count > 2 ? "count.intro.facts_many" : "count.intro.facts", names.ToString(), cv.StationBills, cv.RoomBills, cv.Bonus));
             _intro.Show(true);
             UiMotion.PopIn(_intro, 0.3f, 0f, 0.9f);
-            _introUntil = now + 9f;
+            _introUntil = now + 7f;
             if (OfficeUi.I != null) OfficeUi.I.Toast(F("count.manager", cv.Bonus), "of-toast-phase", 7f);
             Sfx.Play("phase", 0.5f);
         }

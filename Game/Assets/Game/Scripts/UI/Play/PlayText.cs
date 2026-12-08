@@ -34,6 +34,8 @@ namespace BirimizKovulacak.Game
         public static string PhaseTitle(LineView v)
         {
             string title = Phase(v.Phase);
+            // shared rooms: Kasa Sayımı is counted, not chosen
+            if (v.Phase == LinePhase.TaskPlay && v.Task != null && v.Task.Kind == TaskKind.CashCount) title = T("count.phase");
             if (v.Task != null && (v.Phase == LinePhase.TaskPlay || v.Phase == LinePhase.TaskReveal || v.Phase == LinePhase.Break))
                 title = F("header.task", v.Task.Number + 1, LineTasks.Count, Task(v.Task.Kind)) + " · " + title;
             // (v5.2: one meeting before the final, so the phase names say it all; the old flow's meeting 2 is numbered)

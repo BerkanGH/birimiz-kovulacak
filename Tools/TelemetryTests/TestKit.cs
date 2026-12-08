@@ -110,6 +110,7 @@ namespace BirimizKovulacak.Telemetry.Tests
         public bool MaySpeak(int player) { return true; }
         public void ReportRecording(int pickIndex, int chosenCallId, double now) { }
         public void HostContinue(double now) { }
+        public bool ReportSeen(int observer, int thief, double now) { return false; }
     }
 
     public static class Ev

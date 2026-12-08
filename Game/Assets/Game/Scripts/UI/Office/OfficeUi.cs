@@ -482,6 +482,8 @@ namespace BirimizKovulacak.Game
             double now = lc.Now;
             float dt = Time.unscaledDeltaTime;
             if (!LineClient.IsCallsPhase(v.Phase) && _focus != Focus.None) CloseFocus(false);
+            // shared rooms: the desk's objects stayed in the office
+            if (InShared && (_focus == Focus.Board || _focus == Focus.CashBox || _focus == Focus.Roster || _focus == Focus.Drawer)) CloseFocus(false);
             HandleKeys(lc, v);
             SyncCamera();
             UpdateStrip(lc, v, now);

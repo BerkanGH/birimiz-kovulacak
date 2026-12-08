@@ -1216,5 +1216,6 @@
   "v5.office.now.count": "Cash Count: look at your tray and press {0} to put a bill in the envelope. Seal the envelope once the tray is empty.",
   "v5.office.now.count_seal": "Your tray is empty: look at your envelope and press {0} to seal it.",
   "v5.office.now.count_sealed": "Your envelope is sealed. Wait for your partner (or watch them).",
-  "v5.office.now.reveal_count": "You got +{0} prim from the Cash Count. The meeting only hears the total missing."
+  "v5.office.now.reveal_count": "You got +{0} prim from the Cash Count. The meeting only hears the total missing.",
+  "v5.count.phase": "Counting"
 }

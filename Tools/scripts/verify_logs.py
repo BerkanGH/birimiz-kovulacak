@@ -322,6 +322,93 @@ def files(logs):
     return not bad
 
 
+COUNT_HOST = re.compile(r"host: count week=(\d+) rooms=on bills=(\d+) stations=(\d+) sealed=(\d+) bonus_rooms=(\d+)/(\d+) pockets=(\d+) "
+                        r"pocket_max=(\d+) files=(\d+) opened=(\d+) list=(\S+)")
+COUNT_SEEN = re.compile(r"host: count seen thief=(\d+) witness=(\d+) t=([\d.]+) accepted=(yes|no)")
+COUNT_POCKET = re.compile(r"host: count pocket thief=(\d+) seen_by=(\d+) t=([\d.]+)")
+BOT_POLICY = re.compile(r"bottalk policy seat=(\d+) policy=(\w+) week=(\d+)")
+
+
+def count(logs):
+    """Shared rooms (docs/V6_SHARED_ROOMS.md): Kasa Sayımı per match from the host's count lines. False on a broken rule."""
+    bad = []
+    policy = {}  # (week, seat) -> policy (the -bot processes say theirs)
+    for path in logs:
+        for m in BOT_POLICY.finditer(open(path, encoding="utf-8", errors="replace").read()):
+            policy[(int(m.group(3)), int(m.group(1)))] = m.group(2)
+    seen_any = False
+    totals = {"pockets": 0, "seen": 0, "files": 0, "opened": 0, "bonus_rooms": 0, "rooms": 0}
+    for path in logs:
+        text = open(path, encoding="utf-8", errors="replace").read()
+        host_files = {}
+        for m in FILES_HOST.finditer(text):
+            week = int(m.group(1))
+            host_files[week] = set()
+            for item in ([] if m.group(11) == "-" else m.group(11).split(",")):
+                task, pair, rest = item.split(":")
+                if task == "count":
+                    host_files[week].add(tuple(int(x) for x in pair.split(">")))
+        lines = text.splitlines()
+        for i, line in enumerate(lines):
+            m = COUNT_HOST.search(line)
+            if not m:
+                continue
+            seen_any = True
+            week, bills = int(m.group(1)), int(m.group(2))
+            pocket_max, files_n = int(m.group(8)), int(m.group(9))
+            per_room = {}
+            pockets = 0
+            for item in m.group(11).split(","):
+                seat, room, ck, state, bonus = item.split(":")
+                seat, room, bonus = int(seat), int(room[1:]), int(bonus)
+                counted, pocketed = (int(x) for x in ck.split("/"))
+                pockets += pocketed
+                per_room.setdefault(room, []).append((seat, counted, pocketed, state, bonus))
+                if pocketed > pocket_max:
+                    bad.append("match %d: seat %d pocketed %d (max %d)" % (week, seat, pocketed, pocket_max))
+                if counted + pocketed > bills // 2 or state == "sealed" and counted + pocketed != bills // 2:
+                    bad.append("match %d: seat %d counted %d + pocketed %d of %d (%s)" % (week, seat, counted, pocketed, bills // 2, state))
+                if policy.get((week, seat)) == "Honest" and pocketed > 0:
+                    bad.append("match %d: an Honest bot (seat %d) pocketed %d" % (week, seat, pocketed))
+            for room, rows in per_room.items():
+                all_sealed = all(r[3] == "sealed" for r in rows)
+                bonuses = {r[4] for r in rows}
+                if len(bonuses) != 1 or (list(bonuses)[0] > 0) != all_sealed:
+                    bad.append("match %d: room %d bonus %s with %s" % (week, room, sorted(bonuses), [r[3] for r in rows]))
+            # the play's own log (written at the results, right after the count line)
+            seen, pocket_lines = set(), 0
+            for later in lines[i + 1:i + 1 + 200]:
+                ms = COUNT_SEEN.search(later)
+                if ms and ms.group(4) == "yes":
+                    seen.add((int(ms.group(2)), int(ms.group(1))))
+                if COUNT_POCKET.search(later):
+                    pocket_lines += 1
+                if "host: count week=" in later:
+                    break
+            if pocket_lines != pockets:
+                bad.append("match %d: %d pockets at the stations, %d pockets logged during the play" % (week, pockets, pocket_lines))
+            if len(seen) != files_n:
+                bad.append("match %d: %d witness pairs, %d Kasa Sayımı files" % (week, len(seen), files_n))
+            if week in host_files and host_files[week] != seen:
+                bad.append("match %d: the files %s are not the witnesses %s" % (week, sorted(host_files[week]), sorted(seen)))
+            totals["pockets"] += pockets
+            totals["seen"] += len(seen)
+            totals["files"] += files_n
+            totals["opened"] += int(m.group(10))
+            totals["bonus_rooms"] += int(m.group(5))
+            totals["rooms"] += int(m.group(6))
+            print("count match %d: %d bills a room, %d stations (%d sealed), bonus in %s rooms, pockets %d, seen %d, files %d (opened %d): %s"
+                  % (week, bills, int(m.group(3)), int(m.group(4)), "%s/%s" % (m.group(5), m.group(6)), pockets, len(seen), files_n, int(m.group(10)), m.group(11)))
+    if not seen_any:
+        print("count: none logged (shared rooms off)")
+        return True
+    print("count total: pockets %d, witness pairs %d, files %d (opened %d), rooms with the bonus %d/%d"
+          % (totals["pockets"], totals["seen"], totals["files"], totals["opened"], totals["bonus_rooms"], totals["rooms"]))
+    for b in bad[:10]:
+        print("   COUNT PROBLEM:", b)
+    return not bad
+
+
 def rules(logs, meeting2):
     """v5.1 / v5.2 rules per match (host line): punishments, the shift and the candidates. False on a broken rule."""
     bad = []
@@ -640,6 +727,8 @@ def main(run):
     if not stakes(logs, weeks):
         ok = False
     if not files(logs):
+        ok = False
+    if not count(logs):
         ok = False
     if any(ruleset_at_least(r, 3) for r in weeks.values()):
         for path in logs:

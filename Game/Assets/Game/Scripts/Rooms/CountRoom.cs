@@ -54,7 +54,7 @@ namespace BirimizKovulacak.Game
         readonly Dictionary<int, Avatar> _avatars = new Dictionary<int, Avatar>();
         MeetingRoom _meeting;
         GameObject _billTemplate;
-        Material _envelopeMat, _sealMat;
+        Material _envelopeMat, _sealMat, _trayMat;
         TMP_FontAsset _font;
         static readonly int SpeedHash = Animator.StringToHash("Speed");
         static readonly int LocoHash = Animator.StringToHash("Locomotion");
@@ -124,8 +124,8 @@ namespace BirimizKovulacak.Game
             var baseMat = _billTemplate != null ? _billTemplate.GetComponentInChildren<Renderer>(true)?.sharedMaterial : null;
             _envelopeMat = Tint(baseMat, new Color(0.86f, 0.74f, 0.52f));
             _sealMat = Tint(baseMat, new Color(0.72f, 0.08f, 0.07f));
+            _trayMat = Tint(baseMat, new Color(0.16f, 0.18f, 0.22f));
             var sideboard = mt != null ? mt.Find("sideboard") : null;
-            var tray = office != null ? office.transform.Find("intray") : null;
             var cashbox = office != null ? office.transform.Find("cashbox") : null;
             for (int i = 0; i < Layout.Length; i++)
             {
@@ -149,14 +149,17 @@ namespace BirimizKovulacak.Game
                 block.transform.SetParent(st.Root, false);
                 block.center = new Vector3(0f, 0.4f, 0f);
                 block.size = new Vector3(1.5f, 0.8f, 0.5f);
-                // the tray (the office in-tray) with the bills, the company envelope, the box as decoration
-                if (tray != null) st.Tray = Instantiate(tray.gameObject, st.Root, false).transform;
-                else st.Tray = new GameObject("Tray").transform;
+                // the tray (a flat dark board) with the bills fanned out on it, the company envelope, the box as decoration
+                var trayGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                Destroy(trayGo.GetComponent<Collider>());
+                trayGo.name = "Tray";
+                trayGo.transform.SetParent(st.Root, false);
+                trayGo.transform.localPosition = new Vector3(-0.3f, 0.768f, 0.0f);
+                trayGo.transform.localScale = new Vector3(0.42f, 0.012f, 0.26f);
+                trayGo.GetComponent<Renderer>().sharedMaterial = _trayMat;
+                st.Tray = new GameObject("Bills").transform;
                 st.Tray.SetParent(st.Root, false);
-                st.Tray.localPosition = new Vector3(-0.32f, 0.77f, 0.02f);
-                st.Tray.localRotation = Quaternion.Euler(0f, 180f, 0f);
-                foreach (var c in st.Tray.GetComponentsInChildren<Collider>(true)) Destroy(c);
-                foreach (var t in st.Tray.GetComponentsInChildren<RoomTarget>(true)) Destroy(t);
+                st.Tray.localPosition = new Vector3(-0.3f, 0.776f, 0.0f);
                 if (cashbox != null)
                 {
                     var box = Instantiate(cashbox.gameObject, st.Root, false);
@@ -183,7 +186,7 @@ namespace BirimizKovulacak.Game
                 seal.GetComponent<Renderer>().sharedMaterial = _sealMat;
                 seal.SetActive(false);
                 st.Seal = seal.transform;
-                st.TrayTarget = Target(st.Root, "TrayTarget", new Vector3(-0.32f, 0.82f, 0.02f), new Vector3(0.36f, 0.16f, 0.28f));
+                st.TrayTarget = Target(st.Root, "TrayTarget", new Vector3(-0.3f, 0.8f, 0f), new Vector3(0.46f, 0.12f, 0.3f));
                 st.EnvelopeTarget = Target(st.Root, "EnvelopeTarget", new Vector3(0.15f, 0.8f, -0.02f), new Vector3(0.3f, 0.1f, 0.2f));
                 // the player stands 0.62 m in front of the counter (on the room side), facing it and the wall
                 Vector3 stand = st.Root.localPosition + st.Root.localRotation * new Vector3(0f, 0f, -0.62f);
@@ -291,9 +294,10 @@ namespace BirimizKovulacak.Game
                 {
                     var b = Instantiate(_billTemplate, st.Tray, false).transform;
                     foreach (var c in b.GetComponentsInChildren<Collider>(true)) Destroy(c);
+                    // fanned out so every bill can be counted at a glance (and from across the room)
                     int k = st.Bills.Count;
-                    b.localPosition = new Vector3(0.008f * (k % 2), 0.025f + 0.006f * k, 0.006f * ((k + 1) % 2));
-                    b.localRotation = Quaternion.Euler(0f, 4f * (k % 3) - 4f, 0f);
+                    b.localPosition = new Vector3(-0.13f + 0.065f * k, 0.002f + 0.003f * k, 0.012f * (k % 2));
+                    b.localRotation = Quaternion.Euler(0f, -14f + 7f * k, 0f);
                     b.gameObject.SetActive(true);
                     st.Bills.Add(b);
                 }

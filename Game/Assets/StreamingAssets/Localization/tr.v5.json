@@ -1216,5 +1216,6 @@
   "v5.office.now.count": "Kasa Sayımı: tepsine bak, {0} ile banknotu zarfa koy. Tepsi boşalınca zarfı mühürle.",
   "v5.office.now.count_seal": "Tepsin boş: zarfına bak ve {0} ile mühürle.",
   "v5.office.now.count_sealed": "Zarfın mühürlü. Ortağını bekle (ya da izle).",
-  "v5.office.now.reveal_count": "Kasa Sayımı'ndan +{0} prim aldın. Kimin ne koyduğu toplantıda yalnızca toplam olarak söylenir."
+  "v5.office.now.reveal_count": "Kasa Sayımı'ndan +{0} prim aldın. Kimin ne koyduğu toplantıda yalnızca toplam olarak söylenir.",
+  "v5.count.phase": "Sayım"
 }

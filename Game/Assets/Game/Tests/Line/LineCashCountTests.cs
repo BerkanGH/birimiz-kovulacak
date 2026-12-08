@@ -37,6 +37,22 @@ namespace BirimizKovulacak.Core.Tests.Line
         static void Pocket(LineTest t, int id, int n = 1) { for (int i = 0; i < n; i++) t.Ok(id, LineVerb.Count, a: LineCount.Pocket); }
 
         [Test]
+        public void SightIsAConeOfThirtyFiveDegreesAndNineMetres()
+        {
+            var c = LineConfig.CreateDefault();
+            // looking north (+z) from the origin at eye height, a torso 4 m ahead is seen; behind, beside or far away it is not
+            System.Func<double, double, double, double, bool> sees = (yaw, pitch, tx, tz) =>
+                LineRoomSight.InCone(0, 1.56, 0, yaw, pitch, tx, 1.05, tz, c.RoomSightHalfAngle, c.RoomSightRange);
+            Assert.IsTrue(sees(0, 0, 0, 4));
+            Assert.IsFalse(sees(180, 0, 0, 4), "back turned");
+            Assert.IsTrue(sees(0, 0, 2.5, 4), "32 degrees off the axis");
+            Assert.IsFalse(sees(0, 0, 3.2, 4), "39 degrees off the axis");
+            Assert.IsFalse(sees(0, 0, 0, 9.5), "beyond 9 m");
+            Assert.IsFalse(sees(0, 60, 0, 4), "looking down at the tray");
+            Assert.IsTrue(sees(LineRoomSight.YawTo(0, 0, -3, -3), 0, -3, -3), "turned toward the target");
+        }
+
+        [Test]
         public void OffByDefaultAndTheOptionPutsKasaSayimiInSlotTwo()
         {
             var off = new LineTest();

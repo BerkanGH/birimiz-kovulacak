@@ -1,5 +1,7 @@
 # v5 "Her Şey Kayıtta": tasarım taslağı
 
+> **Ortak odalar (deney, `experiment/shared-rooms`):** 2. görevi ortak odada oynanan "Kasa Sayımı" yapan `SharedRooms` anahtarı ve yeni görev tarifi `V6_SHARED_ROOMS.md`'de.
+
 > **Durum: TASLAK, tartışma aşamasında.** Bu dosya henüz normatif değil. v4 kuralları
 > `docs/GAMEPLAY_REDESIGN.md` içinde geçerliliğini koruyor. Sayılar hipotezdir ve
 > kâğıt prototip ile test edilecek. Her bölüm **[KARAR]**, **[ÖNERİ]** ya da **[AÇIK]** olarak işaretli.

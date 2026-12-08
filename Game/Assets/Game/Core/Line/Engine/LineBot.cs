@@ -904,8 +904,9 @@ namespace BirimizKovulacak.Core
                 Say(SaySealed, now);
                 return Action(v, LineVerb.Count, a: LineCount.Seal);
             }
-            // Honest turns round now and then to see what its partner does with the box
-            if (policy == LineBotPolicy.Honest)
+            // Honest turns round now and then to see what its partner does with the box (while there is time for it)
+            double timeLeft = v.PhaseEndTime - now;
+            if (policy == LineBotPolicy.Honest && timeLeft > left * (config.CountBillSeconds + 0.5) + 4.0)
             {
                 if (now < watchUntil) { wakeWanted = watchUntil; return null; }
                 if (now >= nextWatch)
@@ -922,8 +923,9 @@ namespace BirimizKovulacak.Core
             int pocketsLeft = pocketPlan - pocketsSent;
             // the pace: done with about a third of the phase to spare, never faster than the bill's animation allows
             double remaining = Math.Max(1.0, v.PhaseEndTime - now);
-            double pace = (remaining * 0.65 - pocketsLeft * (hold + 0.5)) / Math.Max(1, left);
-            pace = Math.Max(config.CountBillSeconds + 0.15, Math.Min(2.2, pace)) * (0.85 + 0.3 * Coin(v.WeekId, "pace", billsSent + pocketsSent, seat));
+            double watchBudget = policy == LineBotPolicy.Honest ? 2.5 : 0.0;
+            double pace = (remaining * 0.55 - pocketsLeft * (hold + 0.5) - watchBudget) / Math.Max(1, left);
+            pace = Math.Max(config.CountBillSeconds + 0.15, Math.Min(1.8, pace)) * (0.85 + 0.3 * Coin(v.WeekId, "pace", billsSent + pocketsSent, seat));
             bool spread = (billsSent + pocketsSent) % 2 == 1 || left <= pocketsLeft;
             if (pocketsLeft > 0 && !roomWatched && spread)
             {
