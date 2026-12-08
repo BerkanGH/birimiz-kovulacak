@@ -987,3 +987,28 @@ Shredded, expired and late-opened files are 0% in every cell (nobody pays). Mixe
 pairings. **Money:** against `--stakes fixed` (300 matches per cell, same seeds) the fired desk's mean moves by +0.03
 prim and the winner's prim by −0.18 on average over the 16 cells (single cells −0.8 .. +0.4) and the firing shares
 stay within ≈ 6 points; the six week types differ by up to ≈ 1.5 prim per seat within a cell (last column).
+
+## 24. Shared rooms: Kasa Sayımı (experiment, `experiment/shared-rooms`)
+
+Design and numbers: `V6_SHARED_ROOMS.md` (Turkish). Behind `LineSetup.SharedRooms` (engine default **off**: the match, the
+tests and LineSim are the v5.3 ones; the lobby option "Ortak odalar" is on by default on the branch).
+
+- `LineProtocol.Version` 10, `LineConfig.CurrentVersion` 10, `RulesetVersion` unchanged (`LineWeekResult.SharedRooms` marks
+  such a match). New config: `CountBillsSmall/Normal/Big` (6/8/10 per pair room, half per station), `CountBonus` 2,
+  `CountPocketPay` 1, `CountPocketMax` 3, `CountPocketHold` 1.5 s, `CountBillSeconds` 0.6 s, `RoomSightHalfAngle` 35°,
+  `RoomSightRange` 9 m.
+- `TaskKind.CashCount = 4` (pair family) takes task slot 2; it plays at the cash slot's stakes level
+  (`LineStakesView.CountBills`). Verb `LineVerb.Count = 19`, A = `LineCount.Bill / Pocket / Seal` (TaskPlay only; Pocket at
+  most `CountPocketMax`; Seal only with an empty tray; a seal is the task's submission, so everyone sealed ends the play
+  early). `SubmitTask` fails with `NotAvailable` for it.
+- Witnesses: `ILineEngine.ReportSeen(observer, thief, now)` (host only; the room's sight test during the pocket's hold:
+  `LineRoomSight.InCone` plus a raycast). Accepted in TaskPlay for roommates when the thief has pocketed, at most once per
+  pocket; event `LineEventType.CountSeen = 26` to the witness only. At the reveal each (witness, thief) pair becomes one file
+  (`TaskKind.CashCount`, `FileBlame` = `CashWhistleBlame`); opening it settles that thief (`BlameReason.Whistled`).
+- Reveal: per room, every station sealed ⇒ `CountBonus` each; payout = bonus + pocketed × `CountPocketPay`; a member's task
+  view shows only its own choice line and `LineTaskView.Count` (own station; the room's trays and seals; own witness list;
+  `RoomBonus`). Meeting 1: missing > 0 ⇒ `TaskFailed` and `DossierKind.CountMissing = 11` (N1 = total prim missing, nothing
+  else); vote-able while a thief is not settled by an opened file (`FileHeldBlocksVote` respected).
+- Results: `LineWeekResult.Counts` (every station in full); the hash adds (player, pocketed, sealed) per station only when
+  there are stations. `LineStory` gives "Kasa Faresi" to an unexposed pocketer (N1 = pocketed prim).
+- Tests: `LineCashCountTests`.

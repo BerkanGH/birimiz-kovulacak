@@ -151,7 +151,8 @@ namespace BirimizKovulacak.Game
             _introFacts.SetText(F(v.Task.Group.Count > 2 ? "count.intro.facts_many" : "count.intro.facts", names.ToString(), cv.StationBills, cv.RoomBills, cv.Bonus));
             _intro.Show(true);
             UiMotion.PopIn(_intro, 0.3f, 0f, 0.9f);
-            _introUntil = now + 7f;
+            // (7 s, less when the whole play is short: automated runs)
+            _introUntil = now + Mathf.Clamp(0.3f * (float)(v.PhaseEndTime - v.PhaseStartTime), 3f, 7f);
             if (OfficeUi.I != null) OfficeUi.I.Toast(F("count.manager", cv.Bonus), "of-toast-phase", 7f);
             Sfx.Play("phase", 0.5f);
         }

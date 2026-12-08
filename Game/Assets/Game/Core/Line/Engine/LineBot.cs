@@ -803,7 +803,8 @@ namespace BirimizKovulacak.Core
         // shows: a pocket hold (the hand-to-pocket animation) and an Honest bot turning round to watch its partner.
 
         private bool roomAtStation, roomWatched;
-        private int countKey = int.MinValue, pocketPlan, pocketsSent, billsSent, countSay = -1;
+        private int countKey = int.MinValue, pocketPlan, pocketsSent, billsSent, countSay = -1, awaitTray = -1;
+        private double awaitUntil;
         private double countNextAt, holdStart = -1, watchUntil = double.NegativeInfinity, nextWatch, sealSentAt = double.NegativeInfinity, sayUntil;
         private bool wasWatched;
 
@@ -813,7 +814,7 @@ namespace BirimizKovulacak.Core
 
         private void ResetCount()
         {
-            countKey = int.MinValue; pocketPlan = pocketsSent = billsSent = 0; holdStart = -1; countSay = -1;
+            countKey = int.MinValue; pocketPlan = pocketsSent = billsSent = 0; holdStart = -1; countSay = -1; awaitTray = -1;
             watchUntil = double.NegativeInfinity; sealSentAt = double.NegativeInfinity; wasWatched = false;
         }
 
@@ -875,8 +876,15 @@ namespace BirimizKovulacak.Core
                 watchUntil = double.NegativeInfinity;
                 sealSentAt = double.NegativeInfinity;
                 wasWatched = false;
+                awaitTray = -1;
             }
             if (cv.Sealed) { holdStart = -1; return null; }
+            // the view is the truth: after a bill or a pocket wait until the tray shows it (or a refusal is clear), then
+            // count from what the tray really holds (a refused pocket is simply tried again)
+            if (awaitTray >= 0 && cv.Tray == awaitTray && now < awaitUntil) { wakeWanted = Math.Min(awaitUntil, now + 0.25); return null; }
+            awaitTray = -1;
+            pocketsSent = cv.Pocketed;
+            billsSent = cv.Counted;
             // a thief notices the partner looking (it says so; the pocket waits)
             if (roomWatched && !wasWatched && policy != LineBotPolicy.Honest && pocketsSent < pocketPlan) Say(SayMind, now);
             wasWatched = roomWatched;
@@ -888,17 +896,17 @@ namespace BirimizKovulacak.Core
                 if (now >= holdStart + hold - 1e-9)
                 {
                     holdStart = -1;
-                    pocketsSent++;
                     countNextAt = now + 0.5;
+                    awaitTray = cv.Tray;
+                    awaitUntil = now + 1.5;
                     return Action(v, LineVerb.Count, a: LineCount.Pocket);
                 }
                 wakeWanted = holdStart + hold;
                 return null;
             }
-            int left = cv.StationBills - billsSent - pocketsSent;
-            if (cv.Tray <= 0 || left <= 0)
+            int left = cv.Tray;
+            if (left <= 0)
             {
-                if (cv.Tray > 0) { wakeWanted = now + 0.5; return null; } // my last bill has not shown in the view yet
                 if (now < sealSentAt + 2.0) { wakeWanted = sealSentAt + 2.0; return null; }
                 sealSentAt = now;
                 Say(SaySealed, now);
@@ -935,8 +943,9 @@ namespace BirimizKovulacak.Core
             }
             if (billsSent == 0 && policy != LineBotPolicy.Greedy) Say(SayCounting, now);
             if (left == 2 && remaining < 6.0) Say(SayHurry, now);
-            billsSent++;
             countNextAt = now + pace;
+            awaitTray = cv.Tray;
+            awaitUntil = now + 1.5;
             return Action(v, LineVerb.Count, a: LineCount.Bill);
         }
 

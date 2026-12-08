@@ -359,6 +359,29 @@ namespace BirimizKovulacak.Core.Tests.Line
         }
 
         [Test]
+        public void ARefusedPocketDoesNotStallTheBot()
+        {
+            var t = Rooms();
+            ToCount(t);
+            var greedy = new LineBot(0, 11, LineBotPolicy.Greedy);
+            bool refused = false;
+            for (int step = 0; step < 400 && t.Engine.Phase == LinePhase.TaskPlay; step++)
+            {
+                greedy.SetRoomSense(true, false);
+                var a = greedy.Next(t.View(0), t.Engine.Config, t.Now);
+                // the host refuses the first pocket (its hold was not seen long enough)
+                if (a != null && a.A == LineCount.Pocket && !refused) refused = true;
+                else if (a != null) t.Engine.Apply(0, Fresh(a), t.Now);
+                t.Advance(0.25);
+            }
+            Assert.IsTrue(refused);
+            t.Until(LinePhase.TaskReveal);
+            var cv = t.View(0).Task.Count;
+            Assert.IsTrue(cv.Sealed, "the bot recounts from the tray and seals");
+            Assert.AreEqual(4, cv.Counted + cv.Pocketed);
+        }
+
+        [Test]
         public void AWatchedBotKeepsItsHandsOnTheTray()
         {
             var t = Rooms();

@@ -121,7 +121,8 @@ namespace BirimizKovulacak.Game
             _next = now + Interval;
             bool same = Mathf.Abs(_local.X - _sent.X) < 0.01f && Mathf.Abs(_local.Z - _sent.Z) < 0.01f && Mathf.Abs(Mathf.DeltaAngle(_local.Yaw, _sent.Yaw)) < 1f
                         && Mathf.Abs(_local.Pitch - _sent.Pitch) < 1f && _local.Flags == _sent.Flags && _local.Say == _sent.Say;
-            if (same && now - _lastSent < 1f) return;
+            // (a pocket's hold goes out at the full rate: the host times it, and a lost packet must not shorten it)
+            if (same && now - _lastSent < 1f && (_local.Flags & FlagHold) == 0) return;
             _sent = _local;
             _lastSent = now;
             try { Transport(PackUp(_week, _local)); }

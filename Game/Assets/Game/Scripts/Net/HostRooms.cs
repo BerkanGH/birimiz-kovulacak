@@ -22,7 +22,11 @@ namespace BirimizKovulacak.Game
         readonly RoomPose[] _pose = new RoomPose[N];
         readonly bool[] _has = new bool[N];
         readonly float[] _poseAt = new float[N];
-        readonly double[] _holdSince = new double[N], _holdLast = new double[N];
+        readonly double[] _holdSince = new double[N], _holdLast = new double[N], _pocketAt = new double[N];
+        readonly HashSet<int>[] _pocketSeen = new HashSet<int>[N];
+        /// <summary>Seconds after a pocket in which a roommate who turns and sees the thief still counts: their screen shows
+        /// the colleague 0.2 s late, so the hand they see going to the pocket must not slip away on the host's clock.</summary>
+        const double PocketGrace = 0.35;
         readonly HashSet<int>[] _holdSeen = new HashSet<int>[N];
         readonly RoomBody[] _bodies = new RoomBody[N];
         readonly int[] _key = new int[N], _station = new int[N];
@@ -35,7 +39,7 @@ namespace BirimizKovulacak.Game
 
         public HostRooms()
         {
-            for (int i = 0; i < N; i++) { _holdSeen[i] = new HashSet<int>(); _key[i] = _station[i] = -1; _holdSince[i] = -1; }
+            for (int i = 0; i < N; i++) { _holdSeen[i] = new HashSet<int>(); _pocketSeen[i] = new HashSet<int>(); _key[i] = _station[i] = -1; _holdSince[i] = -1; _pocketAt[i] = double.NegativeInfinity; }
         }
 
         /// <summary>Kasa Sayımı is being played in the rooms right now.</summary>
@@ -47,7 +51,7 @@ namespace BirimizKovulacak.Game
             _active = false;
             _week = _task = -1;
             _log.Clear();
-            for (int i = 0; i < N; i++) { _has[i] = false; _key[i] = _station[i] = -1; _holdSince[i] = -1; _holdSeen[i].Clear(); _bodies[i]?.Reset(); _rooms[i] = null; }
+            for (int i = 0; i < N; i++) { _has[i] = false; _key[i] = _station[i] = -1; _holdSince[i] = -1; _holdSeen[i].Clear(); _pocketSeen[i].Clear(); _pocketAt[i] = double.NegativeInfinity; _bodies[i]?.Reset(); _rooms[i] = null; }
         }
 
         static bool CountPhase(ILineEngine e, out LineView v0)
@@ -69,7 +73,7 @@ namespace BirimizKovulacak.Game
             _config = e.Config;
             if (_active && _week == v.WeekId && _task == v.Task.Number) return;
             _week = v.WeekId; _task = v.Task.Number;
-            for (int i = 0; i < N; i++) { _key[i] = _station[i] = -1; _rooms[i] = null; _has[i] = false; _holdSince[i] = -1; _holdSeen[i].Clear(); _bodies[i]?.Reset(); }
+            for (int i = 0; i < N; i++) { _key[i] = _station[i] = -1; _rooms[i] = null; _has[i] = false; _holdSince[i] = -1; _holdSeen[i].Clear(); _pocketSeen[i].Clear(); _pocketAt[i] = double.NegativeInfinity; _bodies[i]?.Reset(); }
             foreach (var p in e.Setup.Players)
             {
                 var g = new List<int>(e.BuildView(p.Id, now).Mine.Group);
@@ -114,6 +118,8 @@ namespace BirimizKovulacak.Game
 
         void NoteHold(int slot, bool hold, double now)
         {
+            // a late pose packet of a hold that already ended in a pocket does not start a new one
+            if (hold && now - _pocketAt[slot] < PocketGrace) return;
             if (hold)
             {
                 if (_holdSince[slot] < 0) { _holdSince[slot] = now; _holdSeen[slot].Clear(); }
@@ -133,7 +139,7 @@ namespace BirimizKovulacak.Game
             if (a == null || a.Verb != LineVerb.Count || a.A != LineCount.Pocket || !_active) return true;
             if (slot < 0 || slot >= N || _holdSince[slot] < 0) return false;
             float hold = _config != null ? _config.CountPocketHold : 1.5f;
-            return now - _holdSince[slot] >= hold * 0.6 && now - _holdLast[slot] < 1.0;
+            return now - _holdSince[slot] >= hold * 0.5 && now - _holdLast[slot] < 1.0;
         }
 
         /// <summary>After any accepted action: a pocket's witnesses go to the engine; a bot's bill plays its reach.</summary>
@@ -149,8 +155,13 @@ namespace BirimizKovulacak.Game
                 _log.Add(string.Format(CultureInfo.InvariantCulture, "host: count seen thief={0} witness={1} t={2:0.0} accepted={3}", slot, w, now, ok ? "yes" : "no"));
             }
             _log.Add(string.Format(CultureInfo.InvariantCulture, "host: count pocket thief={0} seen_by={1} t={2:0.0}", slot, _holdSeen[slot].Count, now));
+            _pocketSeen[slot].Clear();
+            _pocketSeen[slot].UnionWith(_holdSeen[slot]);
+            _pocketAt[slot] = now;
             _holdSeen[slot].Clear();
             _holdSince[slot] = -1;
+            // (the hand on the colleagues' screens is still going to the pocket for a moment: no ghost hold after it)
+            _pose[slot].Flags = (byte)(_pose[slot].Flags & ~RoomSync.FlagHold);
         }
 
         // ------------------------------------------------------------------ the host's bots
@@ -172,6 +183,23 @@ namespace BirimizKovulacak.Game
             if (g == null) return false;
             foreach (int o in g) if (o != slot && _has[o] && room.Sees(_pose[o].Pos, _pose[o].Yaw, _pose[o].Pitch, _pose[slot].Pos, _config)) return true;
             return false;
+        }
+
+        void LateWitnesses(ILineEngine e, int thief, double now)
+        {
+            CountRoom room;
+            if (_key[thief] < 0 || !_has[thief] || !CountRooms.TryGet(_key[thief], out room)) return;
+            var g = _rooms[_key[thief]];
+            if (g == null) return;
+            foreach (int o in g)
+            {
+                if (o == thief || !_has[o] || _pocketSeen[thief].Contains(o)) continue;
+                if (!room.Sees(_pose[o].Pos, _pose[o].Yaw, _pose[o].Pitch, _pose[thief].Pos, _config)) continue;
+                _pocketSeen[thief].Add(o);
+                bool ok = e.ReportSeen(o, thief, now);
+                _log.Add(string.Format(CultureInfo.InvariantCulture, "host: count seen thief={0} witness={1} t={2:0.0} accepted={3}", thief, o, now, ok ? "yes" : "no"));
+                _log.Add(string.Format(CultureInfo.InvariantCulture, "host: count late thief={0} witness={1} t={2:0.0}", thief, o, now));
+            }
         }
 
         void CollectWitnesses(int thief)
@@ -211,10 +239,13 @@ namespace BirimizKovulacak.Game
                 _poseAt[s.Index] = t;
                 NoteHold(s.Index, (body.Pose.Flags & RoomSync.FlagHold) != 0, now);
             }
-            // who sees a pocket while its hold runs
+            // who sees a pocket while its hold runs, and who turns just in time to see its end (PocketGrace)
             if (play)
                 for (int i = 0; i < N; i++)
+                {
                     if (_has[i] && _holdSince[i] >= 0 && (_pose[i].Flags & RoomSync.FlagHold) != 0) CollectWitnesses(i);
+                    if (now - _pocketAt[i] < PocketGrace) LateWitnesses(e, i, now);
+                }
             if (session == null) return;
             // each person gets their roommates (a pocket's hold only when they see the thief right now)
             var ids = new List<int>();
