@@ -41,6 +41,7 @@ namespace BirimizKovulacak.Core
             stakes.BonusBoth = c.BonusPairBothTake;
             stakes.CashTake = c.CashTake;
             stakes.ShiftSkipPay = c.ShiftSkipPay;
+            // (CountBills is set once the tasks are chosen: only a match with Kasa Sayımı has it)
         }
 
         // ---- files
@@ -91,6 +92,7 @@ namespace BirimizKovulacak.Core
                 foreach (var theft in t.Thefts)
                     foreach (int witness in theft.Witnesses) AddFile(t.Kind, witness, theft.Thief, time);
             }
+            else if (t.Kind == TaskKind.CashCount) CreateCountFiles(t, time);
         }
 
         private void AddFile(TaskKind task, int holder, int target, double time)
@@ -120,7 +122,7 @@ namespace BirimizKovulacak.Core
             if (!FilesWindow) return LineFailure.WrongPhase;
             var tf = TargetFailure(id, a.Target);
             if (tf != LineFailure.None) return tf;
-            if (a.A != (int)TaskKind.ClientBonus && a.A != (int)TaskKind.PettyCash) return LineFailure.BadParam;
+            if (a.A < 0 || a.A > LineTasks.MaxKind || !LineTasks.HasFiles((TaskKind)a.A)) return LineFailure.BadParam;
             var task = (TaskKind)a.A;
             var file = files.Find(f => f.Task == task && f.Holder == id && f.Target == a.Target);
             if (file == null) return LineFailure.NotEligible;
@@ -154,6 +156,11 @@ namespace BirimizKovulacak.Core
             {
                 if (!exposed.Contains(file.Target)) exposed.Add(file.Target);
                 AddBlame(file.Target, blame, BlameReason.InvestigationGuilty, time);
+            }
+            else if (file.Task == TaskKind.CashCount)
+            {
+                ResolveCountThief(file.Target, file.Holder);
+                AddBlame(file.Target, blame, BlameReason.Whistled, time);
             }
             else
             {
@@ -236,7 +243,7 @@ namespace BirimizKovulacak.Core
             {
                 Scheme = stakes.Scheme, WeekType = stakes.WeekType, LevelBonus = stakes.LevelBonus, LevelCash = stakes.LevelCash, LevelShift = stakes.LevelShift,
                 BonusPot = stakes.BonusPot, BonusShare = stakes.BonusShare, BonusTaker = stakes.BonusTaker, BonusBoth = stakes.BonusBoth,
-                CashTake = stakes.CashTake, ShiftSkipPay = stakes.ShiftSkipPay,
+                CashTake = stakes.CashTake, ShiftSkipPay = stakes.ShiftSkipPay, CountBills = stakes.CountBills,
             };
         }
     }

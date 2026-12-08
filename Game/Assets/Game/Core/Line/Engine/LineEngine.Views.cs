@@ -84,12 +84,18 @@ namespace BirimizKovulacak.Core
                 Group = new List<int>(t.GroupFor(player)), Needed = t.Needed, Submitted = t.Submitted[player],
                 MyChoice = t.Choice[player], Revealed = t.Resolved,
             };
+            if (t.Kind == TaskKind.CashCount && count != null) v.Count = CountView(player);
             if (!t.Resolved) return v;
             foreach (int id in t.GroupFor(player))
                 v.Choices.Add(new LineChoiceView { TaskNumber = t.Number, Task = t.Kind, Player = id, Choice = t.Choice[id], Payout = id == player ? t.Payout[id] : -1 });
             v.MyPayout = t.Payout[player];
             if (t.Kind == TaskKind.ClientBonus) v.Takers = t.Takers;
             v.Roster.AddRange(t.Roster);
+            if (t.Kind == TaskKind.CashCount)
+            {
+                // the room's outcome is private: my own line only (never what a roommate pocketed)
+                v.Choices.RemoveAll(ch => ch.Player != player);
+            }
             return v;
         }
 

@@ -54,7 +54,7 @@ namespace BirimizKovulacak.Game
         public static string Stake(LineStakesView s, TaskKind task)
         {
             if (s == null || s.Scheme != LineStakes.Permutation) return null;
-            int amount = task == TaskKind.ClientBonus ? s.BonusPot : task == TaskKind.PettyCash ? s.CashTake : s.ShiftSkipPay;
+            int amount = task == TaskKind.ClientBonus ? s.BonusPot : task == TaskKind.PettyCash ? s.CashTake : task == TaskKind.CashCount ? s.CountBills : s.ShiftSkipPay;
             return F("stakes." + LineTasks.Id(task) + "." + LineStakes.Id(s.Level(task)), amount);
         }
 
@@ -69,7 +69,8 @@ namespace BirimizKovulacak.Game
                 {
                     if (s.Level(task) != level) continue;
                     if (sb.Length > 0) sb.Append(" · ");
-                    sb.Append(Stake(s, task));
+                    // shared rooms: Kasa Sayımı plays in the cash slot (bills per room)
+                    sb.Append(Stake(s, task == TaskKind.PettyCash && s.CountBills > 0 ? TaskKind.CashCount : task));
                 }
             return sb.ToString();
         }
@@ -104,6 +105,8 @@ namespace BirimizKovulacak.Game
                     return F("task.petty_cash.rules", c.CashTake, c.CashCaughtBlame, c.CashWhistleBlame);
                 case TaskKind.WeekendShift:
                     return F("task.weekend_shift.rules", t.Needed >= 0 ? t.Needed : LineConfig.ShiftNeeded(players), c.ShiftSkipPay, c.ShiftVolunteerClean, c.ShiftFailSkipBlame);
+                case TaskKind.CashCount:
+                    return F("task.cash_count.rules", c.CountBonus, c.CountPocketPay, c.CountPocketMax, c.CashWhistleBlame);
                 default:
                     return "";
             }
@@ -146,6 +149,7 @@ namespace BirimizKovulacak.Game
                 case DossierKind.Whistle: return F("dossier.file_opened", Name(e.Player), Name(e.Other), Task(TaskKind.PettyCash), e.N1);
                 case DossierKind.FileOpened: return F("dossier.file_opened", Name(e.Player), Name(e.Other), Task(e.Task), e.N1);
                 case DossierKind.CashMissing: return F("dossier.cash_missing", e.N1, e.N2);
+                case DossierKind.CountMissing: return F("dossier.count_missing", e.N1);
                 case DossierKind.ShiftRoster: return F("dossier.shift_roster", e.N1, e.N2);
                 case DossierKind.ShiftSkipBlame: return F("dossier.shift_skip_blame", e.N1, e.N2);
                 case DossierKind.Investigation:

@@ -41,6 +41,8 @@ namespace BirimizKovulacak.Game
         public string PlaytestGroup;
         /// <summary>-talktime short|normal|long: the host's lobby option "Konuşma süresi" (LineTalkTime) at start.</summary>
         public int TalkTime = BirimizKovulacak.Core.LineTalkTime.Normal;
+        /// <summary>-sharedrooms on|off: the host's lobby option "Ortak odalar" (docs/V6_SHARED_ROOMS.md) at start; on by default.</summary>
+        public bool SharedRooms = true;
 
         public static LaunchArgs Current { get; private set; } = new LaunchArgs();
 
@@ -80,6 +82,10 @@ namespace BirimizKovulacak.Game
                         break;
                     case "-playtestgroup": a.PlaytestGroup = next; i++; break;
                     case "-calltest": a.CallTest = true; break;
+                    case "-sharedrooms":
+                        a.SharedRooms = (next ?? "").ToLowerInvariant() != "off";
+                        i++;
+                        break;
                     case "-talktime":
                         a.TalkTime = (next ?? "").ToLowerInvariant() == "short" ? BirimizKovulacak.Core.LineTalkTime.Short
                             : (next ?? "").ToLowerInvariant() == "long" ? BirimizKovulacak.Core.LineTalkTime.Long : BirimizKovulacak.Core.LineTalkTime.Normal;

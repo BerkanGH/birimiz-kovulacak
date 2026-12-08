@@ -128,6 +128,8 @@ namespace BirimizKovulacak.Core
                 };
             }
             ChooseTasks();
+            // shared rooms: Kasa Sayımı plays at the cash slot's level (bills per room)
+            if (Array.IndexOf(kinds, TaskKind.CashCount) >= 0) stakes.CountBills = c.StakeCount(stakes.LevelCash);
             now = setup.StartTime;
             Enter(LinePhase.Intro, now, c.Durations.Intro);
         }
@@ -394,6 +396,7 @@ namespace BirimizKovulacak.Core
                 case LineVerb.Declare: return Declare(id, a, time);
                 case LineVerb.FileOpen:
                 case LineVerb.FileShred: return FileAction(id, a, time);
+                case LineVerb.Count: return CountAction(id, a, time);
                 default: return LineFailure.BadParam;
             }
         }

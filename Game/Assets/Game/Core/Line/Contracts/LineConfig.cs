@@ -88,9 +88,9 @@ namespace BirimizKovulacak.Core
         /// <summary>Schema version of this class (6: Yaramazlıklar added the prank numbers; 7: the v5.1 rules: free
         /// sharer-only investigation, the whistled thief keeps the cash, shift cleaning and the failed shift's automatic suç,
         /// candidates need suç; 8: v5.2: ShiftMeeting, the prim declarations, the talk-time factors; 9: v5.3: the stakes
-        /// levels, the file switches, <see cref="Legacy"/> instead of the investigation / whistle numbers). Config files of
-        /// another version are ignored.</summary>
-        public const int CurrentVersion = 9;
+        /// levels, the file switches, <see cref="Legacy"/> instead of the investigation / whistle numbers; 10: the shared
+        /// rooms' Kasa Sayımı numbers and the room sight). Config files of another version are ignored.</summary>
+        public const int CurrentVersion = 10;
         public int ConfigVersion = CurrentVersion;
         public LineDurations Durations = new LineDurations();
         /// <summary>When every connected player has submitted, TaskPlay ends this many seconds later.</summary>
@@ -171,6 +171,27 @@ namespace BirimizKovulacak.Core
         public int StakeSkipSmall = 1;
         public int StakeSkipNormal = 2;
         public int StakeSkipBig = 3;
+
+        // ---- shared rooms (docs/V6_SHARED_ROOMS.md; LineSetup.SharedRooms): "Kasa Sayımı" replaces Petty Cash in slot 2
+        /// <summary>Bills of a pair room per level of the cash slot (each station gets half; a trio room has three
+        /// stations with the same half each). One bill = <see cref="CountPocketPay"/> prim when pocketed.</summary>
+        public int CountBillsSmall = 6;
+        public int CountBillsNormal = 8;
+        public int CountBillsBig = 10;
+        /// <summary>Prim of every member of a room whose every envelope was sealed before the timer ended.</summary>
+        public int CountBonus = 2;
+        /// <summary>Prim of one pocketed bill (private, paid at the reveal).</summary>
+        public int CountPocketPay = 1;
+        /// <summary>Bills one player may pocket.</summary>
+        public int CountPocketMax = 3;
+        /// <summary>Seconds R is held on a bill to pocket it (the hand-to-pocket animation others can see).</summary>
+        public float CountPocketHold = 1.5f;
+        /// <summary>Seconds of the animation that puts one bill into the envelope.</summary>
+        public float CountBillSeconds = 0.6f;
+        /// <summary>Who saw what: the target is within the observer's view cone of this half-angle (degrees) ...</summary>
+        public float RoomSightHalfAngle = 35f;
+        /// <summary>... closer than this (m), with no wall in between.</summary>
+        public float RoomSightRange = 9f;
 
         // ---- meetings, crisis, final
         public int BlamePerVote = 1;
@@ -312,8 +333,11 @@ namespace BirimizKovulacak.Core
         /// <summary>The suç a file costs its target when opened (0 for a task without files).</summary>
         public int FileBlame(TaskKind task)
         {
-            return task == TaskKind.ClientBonus ? InvestigationGuiltyBlame : task == TaskKind.PettyCash ? CashWhistleBlame : 0;
+            return task == TaskKind.ClientBonus ? InvestigationGuiltyBlame : LineTasks.IsCash(task) ? CashWhistleBlame : 0;
         }
+
+        /// <summary>Kasa Sayımı: the bills of a pair room at a <see cref="LineStakes"/> level (the cash slot's).</summary>
+        public int StakeCount(int level) { return level == LineStakes.Small ? CountBillsSmall : level == LineStakes.Big ? CountBillsBig : CountBillsNormal; }
 
         /// <summary>The Client Bonus pot of a <see cref="LineStakes"/> level.</summary>
         public int StakeBonus(int level) { return level == LineStakes.Small ? StakeBonusSmall : level == LineStakes.Big ? StakeBonusBig : StakeBonusNormal; }

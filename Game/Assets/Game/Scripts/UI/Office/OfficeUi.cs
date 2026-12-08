@@ -30,6 +30,8 @@ namespace BirimizKovulacak.Game
         readonly OfficePhone _phone;
         readonly OfficeObjects _objects;
         readonly BotCallCard _botCard;
+        /// <summary>Shared rooms: Kasa Sayımı's panel, prompt, hold ring, notice and cards (docs/V6_SHARED_ROOMS.md).</summary>
+        readonly CountHud _count;
         readonly CorkBoard _board = new CorkBoard();
         readonly PlayState _st = new PlayState();
         readonly ToastStack _toastStack;
@@ -117,7 +119,10 @@ namespace BirimizKovulacak.Game
             _boardHint = Box("of-board-hint").NoPick().AddTo(Root);
             Bold(T("office.board_hint"), "of-board-hint-text").NoPick().AddTo(_boardHint);
             _boardHint.Show(false);
+            _count = new CountHud(Root);
         }
+
+        static bool InShared => RoomsPresenter.Instance != null && RoomsPresenter.Instance.InShared;
 
         // ------------------------------------------------------------------ lifecycle
 
@@ -196,6 +201,7 @@ namespace BirimizKovulacak.Game
             var lc = LineClient.I;
             int me = lc != null ? lc.MySlot : -1;
             if (lc != null) _objects.OnEvent(e, me, lc.Config);
+            _count.OnEvent(e, me);
             if (!Visible) return;
             switch (e.Type)
             {
@@ -252,7 +258,7 @@ namespace BirimizKovulacak.Game
             if (to == LinePhase.None)
             {
                 // the match closed: nothing of it stays on screen (v5 step 3b: also the toasts, e.g. the partner card)
-                CloseFocus(false); _pendingPhaseToast = null; _pendingPartnerToast = null; _hintTask = -1; _objects.Reset();
+                CloseFocus(false); _pendingPhaseToast = null; _pendingPartnerToast = null; _hintTask = -1; _objects.Reset(); _count.Reset();
                 _toastStack.Clear();
                 BotSpeech.ClearTranscript();
                 return;
@@ -268,7 +274,8 @@ namespace BirimizKovulacak.Game
             if (_focus == Focus.Computer) _computer.MarkDirty();
             // v5 step 3a: a pair / trio task starts: who your partner is and how to call them
             var partners = OfficeText.Partners(lc, v);
-            if (to == LinePhase.TaskPlay && partners.Count > 0)
+            // (shared rooms: the room's own intro card names the partner)
+            if (to == LinePhase.TaskPlay && partners.Count > 0 && !(v.Task != null && v.Task.Kind == TaskKind.CashCount))
             {
                 var names = new System.Text.StringBuilder();
                 foreach (int id in partners)
@@ -371,7 +378,7 @@ namespace BirimizKovulacak.Game
         public void OpenBoard()
         {
             var rooms = RoomsPresenter.Instance;
-            if (rooms == null || rooms.InMeeting) return;
+            if (rooms == null || rooms.InMeeting || rooms.InShared) return;
             _computer.Close();
             _phone.Close();
             _focus = Focus.Board;
@@ -384,7 +391,7 @@ namespace BirimizKovulacak.Game
         {
             var rooms = RoomsPresenter.Instance;
             if (rooms == null || rooms.InMeeting) return;
-            if (f != Focus.CashBox && f != Focus.Roster && f != Focus.Drawer) return;
+            if (f != Focus.CashBox && f != Focus.Roster && f != Focus.Drawer || rooms.InShared) return;
             var lc = LineClient.I;
             var v = lc != null ? lc.View : null;
             if (f == Focus.CashBox && (rooms.Office == null || !OfficeObjects.CashTask(v))) { Toast(T("office.cash.not_here"), "of-toast-warn"); Sfx.Play("deny", 0.5f); return; }
@@ -492,6 +499,7 @@ namespace BirimizKovulacak.Game
             _botCard.SetPlace(_focus == Focus.Phone ? BotCallCard.Place.Phone : _hudOs ? BotCallCard.Place.Os : BotCallCard.Place.Hud);
             _botCard.Tick(lc, v, _focus != Focus.Board && _focus != Focus.CashBox && _focus != Focus.Roster);
             _objects.Tick(lc, v, now, dirty, live, _focus);
+            _count.Tick(lc, v, InShared, _focus != Focus.None || (UIRoot.I != null && (UIRoot.I.OverlayOpen || UIRoot.I.TextInputFocused)) || ScreenFade.Alpha > 0.5f);
             _boardHint.Show(_focus == Focus.Board);
             _strip.Show(_focus != Focus.Computer && _focus != Focus.Board);
             if (_pendingPhaseToast != null && ScreenFade.Alpha < 0.5f)
@@ -519,7 +527,7 @@ namespace BirimizKovulacak.Game
             var ph = v.Mine.Phone;
             if (Pressed(GameInput.Computer)) { if (_focus == Focus.Computer) CloseFocus(); else OpenComputer(); }
             if (Pressed(GameInput.Phone)) { if (_focus == Focus.Phone) CloseFocus(); else OpenPhone(); }
-            if (Pressed(GameInput.Record)) Record();
+            if (Pressed(GameInput.Record) && !_count.WantsR) Record();
             if (Pressed(GameInput.AnswerCall) && ph.Status == CallStatus.Ringing) lc.Send(LineVerb.Answer);
             if (Pressed(GameInput.HangUp))
             {
@@ -613,7 +621,8 @@ namespace BirimizKovulacak.Game
             }
             // the ring sound comes from the phone on the desk
             var rooms = RoomsPresenter.Instance;
-            Vector3 phonePos = rooms != null && rooms.Office != null && rooms.Office.Phone != null ? rooms.Office.Phone.position : Vector3.zero;
+            Vector3 phonePos = rooms != null && rooms.InShared && rooms.PovCamera != null ? rooms.PovCamera.transform.position
+                : rooms != null && rooms.Office != null && rooms.Office.Phone != null ? rooms.Office.Phone.position : Vector3.zero;
             if (ringing) { Sfx.LoopAt("desk_ring", "ringtone", phonePos, 0.75f, true); _ringLoop = true; }
             else if (_ringLoop) { _ringLoop = false; Sfx.StopLoop("desk_ring"); }
             bool dialing = ph.Status == CallStatus.Dialing;

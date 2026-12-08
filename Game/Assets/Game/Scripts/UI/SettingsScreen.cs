@@ -349,7 +349,11 @@ UiSettings.SetFloat(Rooms.PrefSensitivity, v), v => v.ToString("0.00") + "×");
                 // (the task pages: this match's amounts, then the three levels of the week's agenda)
                 case PageBonus: return new object[] { c.BonusPairShare, c.BonusPairTaker, c.BonusPairSharer, c.BonusPairBothTake, c.InvestigationGuiltyBlame,
                     c.StakeBonusSmall, c.StakeBonusNormal, c.StakeBonusBig };
-                case PageCash: return new object[] { c.CashTake, c.CashCaughtBlame, c.CashWhistleBlame, c.StakeCashSmall, c.StakeCashNormal, c.StakeCashBig };
+                case PageCash:
+                    // shared rooms: the cash page is Kasa Sayımı's
+                    if (RoomsOn) return new object[] { c.CountBonus, c.CountPocketPay, c.CountPocketMax, c.CashWhistleBlame, c.CountPocketHold.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture),
+                        c.CountBillsSmall, c.CountBillsNormal, c.CountBillsBig };
+                    return new object[] { c.CashTake, c.CashCaughtBlame, c.CashWhistleBlame, c.StakeCashSmall, c.StakeCashNormal, c.StakeCashBig };
                 case PageShift: return new object[] { c.ShiftSkipPay, c.ShiftVolunteerClean, c.ShiftFailSkipBlame, c.StakeSkipSmall, c.StakeSkipNormal, c.StakeSkipBig };
                 case PageBlame: return new object[] { c.BlamePerVote };
                 case PageFiles: return new object[] { c.InvestigationGuiltyBlame, c.CashWhistleBlame };
@@ -363,8 +367,23 @@ UiSettings.SetFloat(Rooms.PrefSensitivity, v), v => v.ToString("0.00") + "×");
         }
 
         /// <summary>Page title / text with the rules' numbers (the office computer's Kurallar app reads the same pages).</summary>
-        public static string PageTitle(int page) { return Loc.T("howto." + Mathf.Clamp(page, 0, Pages - 1) + ".title"); }
-        public static string PageBody(int page) { page = Mathf.Clamp(page, 0, Pages - 1); return Loc.F("howto." + page + ".text", Args(page)); }
+        public static string PageTitle(int page) { return Loc.T("howto." + Key(Mathf.Clamp(page, 0, Pages - 1)) + ".title"); }
+        public static string PageBody(int page) { page = Mathf.Clamp(page, 0, Pages - 1); return Loc.F("howto." + Key(page) + ".text", Args(page)); }
+
+        /// <summary>Shared rooms (docs/V6_SHARED_ROOMS.md): the lobby option (or the match) plays Kasa Sayımı in slot 2.</summary>
+        static bool RoomsOn
+        {
+            get
+            {
+                var lc = LineClient.I;
+                if (lc != null && lc.View != null && lc.View.Stakes != null && lc.View.Stakes.CountBills > 0) return true;
+                if (lc != null && lc.Lobby != null) return lc.Lobby.SharedRooms;
+                return LaunchArgs.Current.SharedRooms;
+            }
+        }
+
+        /// <summary>The localisation id of a page ("3r": the cash page with the shared rooms).</summary>
+        static string Key(int page) { return page == PageCash && RoomsOn ? "3r" : page.ToString(); }
 
         readonly VisualElement _card, _pic, _text, _dots;
         readonly Label _title, _body, _pageLabel, _kicker;
@@ -430,8 +449,8 @@ UiSettings.SetFloat(Rooms.PrefSensitivity, v), v => v.ToString("0.00") + "×");
             int old = _page;
             _page = Mathf.Clamp(page, 0, Pages - 1);
             _kicker.text = Loc.F("howto.kicker", _page + 1, Pages);
-            _title.text = Loc.T("howto." + _page + ".title");
-            _body.text = Loc.F("howto." + _page + ".text", Args(_page));
+            _title.text = PageTitle(_page);
+            _body.text = PageBody(_page);
             _pageLabel.text = (_page + 1) + " / " + Pages;
             _pic.Clear();
             _pic.style.backgroundImage = StyleKeyword.Null;

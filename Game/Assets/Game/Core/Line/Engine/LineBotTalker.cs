@@ -219,11 +219,15 @@ namespace BirimizKovulacak.Core
         /// One step (call it a few times a second with the bot's fresh view, after <see cref="LineBot.Next"/>):
         /// <paramref name="messages"/> are this seat's messages (meeting chat, texts) for spotting accusations.
         /// </summary>
+        /// <summary>The view of the last <see cref="Tick"/> (Kasa Sayımı: the files on me name who saw me).</summary>
+        LineView lastView;
+
         public void Tick(LineView v, LineConfig c, double now, IReadOnlyList<LineMessage> messages, BotTalkOutput o)
         {
             if (v == null || o == null || v.Me != Seat) return;
             if (c != null) config = c;
             if (v.WeekId != week) Reset(v.WeekId);
+            lastView = v;
             if (v.Phase == LinePhase.Results || v.Phase == LinePhase.Abandoned)
             {
                 if (!flushed) Finish(v, o);
@@ -525,7 +529,7 @@ namespace BirimizKovulacak.Core
                     foreach (int id in HushTargets(t))
                     {
                         if (hushes.Exists(h => h.Task == t.Number && h.Target == id)) continue;
-                        hushes.Add(new Hush { Target = id, Task = t.Number, Kind = t.Kind, Deadline = phaseStart + len * (t.Kind == TaskKind.PettyCash ? 0.55 : 0.85) });
+                        hushes.Add(new Hush { Target = id, Task = t.Number, Kind = t.Kind, Deadline = phaseStart + len * (LineTasks.IsCash(t.Kind) ? 0.55 : 0.85) });
                         Plan(id, phaseStart + (0.6 + 0.4 * Seat + 2.0 * i++ + U("hush:" + topic + id) * 1.0) * scale, "hush");
                     }
                     break;
@@ -613,6 +617,11 @@ namespace BirimizKovulacak.Core
                 int thief = SoleTaker(t);
                 if (thief >= 0 && thief != Seat && mine == LineChoice.Leave) { target = thief; return "witness"; }
             }
+            else if (t.Kind == TaskKind.CashCount && v.Mine.Files != null)
+            {
+                foreach (var f in v.Mine.Files)
+                    if (f != null && f.Task == TaskKind.CashCount && f.Holder == Seat && f.State == LineFileState.Held) { target = f.Target; return "witness"; }
+            }
             return null;
         }
 
@@ -632,6 +641,10 @@ namespace BirimizKovulacak.Core
             }
             else if (t.Kind == TaskKind.PettyCash && SoleTaker(t) == Seat)
                 foreach (int id in t.Group) if (id != Seat) list.Add(id);
+            // Kasa Sayımı: the roommates who hold a file on my pockets (they saw me; I learn it at the reveal)
+            else if (t.Kind == TaskKind.CashCount && lastView != null && lastView.Mine.Files != null)
+                foreach (var f in lastView.Mine.Files)
+                    if (f != null && f.Task == TaskKind.CashCount && f.Target == Seat && f.State == LineFileState.Held && !list.Contains(f.Holder)) list.Add(f.Holder);
             return list;
         }
 
@@ -1044,6 +1057,20 @@ namespace BirimizKovulacak.Core
             if (v.Phase != LinePhase.Break || v.Task == null) return null;
             var t = Memo(v.Task.Number);
             if (t == null || !t.Revealed || !t.Group.Contains(other)) return null;
+            if (t.Kind == TaskKind.CashCount)
+            {
+                // shared rooms: I saw it pocket a bill (a file of mine), or it saw me (a file on me: the silence money)
+                if (bot != null && bot.CountWitness(v, other))
+                {
+                    var ask = FileAsk(v, other, true);
+                    if (ask != null) return ask;
+                    if (Policy == LineBotPolicy.Honest) return Claim(Line("bot.cash.witness.h", other), BotClaimKind.Whistle, 1, true);
+                    if (Policy == LineBotPolicy.Greedy) return Claim(Line("bot.cash.witness.g", other), BotClaimKind.Silence, 1, !PunishesPaid(v, true, other));
+                    return Line("bot.cash.witness.m", other);
+                }
+                if (PendingHush(t.Number, other) != null) return HushLine(t.Kind, t.Number, other);
+                return null;
+            }
             int mine = t.Mine, theirs;
             if (!t.Choices.TryGetValue(other, out theirs)) return null;
             if (t.Kind == TaskKind.ClientBonus)
@@ -1121,10 +1148,10 @@ namespace BirimizKovulacak.Core
             if (v.Mine.Files == null) return null;
             foreach (var f in v.Mine.Files)
             {
-                if (f == null || f.Holder != Seat || f.Target != target || task >= 0 && (int)f.Task != task) continue;
+                if (f == null || f.Holder != Seat || f.Target != target || task >= 0 && (int)f.Task != task && !(task == (int)TaskKind.PettyCash && LineTasks.IsCash(f.Task))) continue;
                 if (heldOnly && f.State != LineFileState.Held) continue;
                 if (best == null || f.State == LineFileState.Held && best.State != LineFileState.Held
-                    || (f.State == LineFileState.Held) == (best.State == LineFileState.Held) && f.Task == TaskKind.PettyCash && best.Task != TaskKind.PettyCash) best = f;
+                    || (f.State == LineFileState.Held) == (best.State == LineFileState.Held) && LineTasks.IsCash(f.Task) && !LineTasks.IsCash(best.Task)) best = f;
             }
             return best;
         }
@@ -1168,7 +1195,7 @@ namespace BirimizKovulacak.Core
                 if (f == null) return false;
                 // (no longer held: only prim that arrived before I shredded / opened it; a void or expired file is no deal)
                 if (f.State != LineFileState.Held && (tr.Time > f.Time + 1e-6 || f.State != LineFileState.Shredded && f.State != LineFileState.Opened)) return false;
-                whistle = f.Task == TaskKind.PettyCash;
+                whistle = LineTasks.IsCash(f.Task);
                 return true;
             }
             if (v.Day > 0) return false;
@@ -1967,7 +1994,7 @@ namespace BirimizKovulacak.Core
             double end = double.IsNaN(dealsEnd) ? double.MaxValue : dealsEnd;
             foreach (var h in hushes)
             {
-                bool punished = Punished(r, h.Target, Seat, h.Kind == TaskKind.PettyCash);
+                bool punished = Punished(r, h.Target, Seat, LineTasks.IsCash(h.Kind));
                 int back = 0;
                 foreach (var x in r.Transfers) if (x.From == h.Target && x.To == Seat && x.Time >= h.At - 0.01 && x.Time < end) back += x.Amount;
                 string state = "none";
@@ -1983,7 +2010,7 @@ namespace BirimizKovulacak.Core
                 foreach (var f in r.Files)
                 {
                     if (f == null || f.Holder != Seat) continue;
-                    bool cash = f.Task == TaskKind.PettyCash;
+                    bool cash = LineTasks.IsCash(f.Task);
                     var t = MemoOf(f.Task);
                     double since = t != null && !double.IsNaN(t.Start) ? t.Start : double.MinValue;
                     // silence money: what the target sent while I held the file (the transfer that made me shred it included)
@@ -2001,7 +2028,7 @@ namespace BirimizKovulacak.Core
                     bool opened = f.State == LineFileState.Opened;
                     string outcome = got == 0 ? "none" : back >= got ? "refused" : opened ? "betrayed" : f.State == LineFileState.Shredded ? "sold" : "kept";
                     Log(string.Format(CultureInfo.InvariantCulture, "file seat={0} policy={1} task={2} target={3} mode={4} paid={5} returned={6} state={7} phase={8} outcome={9} week={10}",
-                        Seat, Policy, cash ? "cash" : "bonus", f.Target, honest ? "honest" : "greedy", got, Math.Min(back, got), f.State.ToString().ToLowerInvariant(), f.Phase, outcome, r.WeekId));
+                        Seat, Policy, f.Task == TaskKind.CashCount ? "count" : cash ? "cash" : "bonus", f.Target, honest ? "honest" : "greedy", got, Math.Min(back, got), f.State.ToString().ToLowerInvariant(), f.Phase, outcome, r.WeekId));
                 }
                 return;
             }
@@ -2061,7 +2088,7 @@ namespace BirimizKovulacak.Core
             foreach (var d in r.Incidents)
             {
                 if (d.Player != by || d.Other != target) continue;
-                if (d.Kind == DossierKind.FileOpened && d.Task == (whistle ? TaskKind.PettyCash : TaskKind.ClientBonus)) return true;
+                if (d.Kind == DossierKind.FileOpened && (whistle ? LineTasks.IsCash(d.Task) : d.Task == TaskKind.ClientBonus)) return true;
                 if (whistle ? d.Kind == DossierKind.Whistle : d.Kind == DossierKind.Investigation) return true;
             }
             return false;

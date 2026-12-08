@@ -12,10 +12,15 @@ namespace BirimizKovulacak.Core.Tests
         public void VersionsAndDefaultsMatchTheSpec()
         {
             Assert.AreEqual("v5.3-kayit", LineProtocol.RulesetVersion);
-            Assert.AreEqual(9, LineProtocol.Version);
+            Assert.AreEqual(10, LineProtocol.Version);
             Assert.AreEqual(new[] { 3, 6, 4 }, new[] { LineProtocol.MinPlayers, LineProtocol.MaxPlayers, LineProtocol.LobbyMinPlayers });
             var c = LineConfig.CreateDefault();
-            Assert.AreEqual(9, c.ConfigVersion);
+            Assert.AreEqual(10, c.ConfigVersion);
+            // shared rooms (docs/V6_SHARED_ROOMS.md): Kasa Sayımı numbers, off unless the lobby asks for it
+            Assert.IsFalse(new LineSetup().SharedRooms);
+            Assert.AreEqual(new[] { 6, 8, 10, 2, 1, 3 }, new[] { c.CountBillsSmall, c.CountBillsNormal, c.CountBillsBig, c.CountBonus, c.CountPocketPay, c.CountPocketMax });
+            Assert.AreEqual(new[] { 1.5f, 0.6f, 35f, 9f }, new[] { c.CountPocketHold, c.CountBillSeconds, c.RoomSightHalfAngle, c.RoomSightRange });
+            Assert.AreEqual(3, c.FileBlame(TaskKind.CashCount));
             // v5.3: files instead of the one-shot rules, the week's agenda
             Assert.IsNull(c.Legacy);
             Assert.IsTrue(c.FilesOn());

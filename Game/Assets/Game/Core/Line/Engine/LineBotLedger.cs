@@ -60,6 +60,13 @@ namespace BirimizKovulacak.Core
         /// <summary>This match's amounts (the view's stakes; -1 = the config's).</summary>
         int stShare = -1, stTaker = -1, stCash = -1, stSkip = -1;
 
+        // Kasa Sayımı (shared rooms): my room and its bonus from my own view, the pockets I saw myself, the opened files
+        // (public) and the meeting's total missing
+        bool ccKnown;
+        readonly bool[] ccRoom = new bool[N], ccOpened = new bool[N];
+        readonly int[] ccSeen = new int[N];
+        int ccRoomBonus = -1, ccMissing = -1, ccMine = 0, ccBonus = 2, ccPay = 1;
+
         // Weekend Shift (public roster)
         bool wsKnown;
         readonly bool[] wsRoster = new bool[N];
@@ -93,8 +100,10 @@ namespace BirimizKovulacak.Core
             transfersSeen = pranksSeen = -1;
             pcMissingTime = double.NaN;
             stShare = stTaker = stCash = stSkip = -1;
+            ccKnown = false; ccRoomBonus = ccMissing = -1; ccMine = 0;
             for (int i = 0; i < N; i++)
             {
+                ccRoom[i] = ccOpened[i] = false; ccSeen[i] = 0;
                 seated[i] = fired[i] = cbGroup[i] = pcGroup[i] = pcCaught[i] = wsRoster[i] = invGuilty[i] = false;
                 cbChoice[i] = pcChoice[i] = pcWhistler[i] = invTarget[i] = -1;
                 desk[i] = transferNet[i] = prankSpent[i] = 0;
@@ -136,6 +145,16 @@ namespace BirimizKovulacak.Core
                     foreach (int id in t.Group) if (Seat(id)) pcGroup[id] = true;
                     foreach (var c in t.Choices) if (Seat(c.Player)) { pcGroup[c.Player] = true; pcChoice[c.Player] = c.Choice; }
                 }
+                else if (t.Kind == TaskKind.CashCount && t.Count != null)
+                {
+                    // what I saw is known before the reveal; the room's bonus at the reveal
+                    foreach (var sv in t.Count.Seen) if (Seat(sv.Thief)) ccSeen[sv.Thief] = Math.Max(ccSeen[sv.Thief], sv.Times);
+                    ccKnown = true;
+                    foreach (int id in t.Group) if (Seat(id)) ccRoom[id] = true;
+                    ccRoomBonus = t.Count.RoomBonus;
+                    ccMine = t.Count.Pocketed;
+                    ccBonus = t.Count.Bonus; ccPay = t.Count.PocketPay;
+                }
                 else if (t.Kind == TaskKind.WeekendShift)
                 {
                     wsKnown = true;
@@ -155,6 +174,7 @@ namespace BirimizKovulacak.Core
                         case DossierKind.CashCaught: if (Seat(d.Player)) pcCaught[d.Player] = true; sawCash = true; break;
                         case DossierKind.Whistle: if (Seat(d.Other)) pcWhistler[d.Other] = d.Player; sawCash = true; break;
                         case DossierKind.CashMissing: pcOpen = Math.Max(0, d.N2); pcMissingTime = d.Time; sawCash = true; break;
+                        case DossierKind.CountMissing: ccMissing = Math.Max(0, d.N1); break;
                         case DossierKind.ShiftRoster:
                             wsKnown = true;
                             for (int i = 0; i < N; i++) wsRoster[i] = false;
@@ -175,6 +195,7 @@ namespace BirimizKovulacak.Core
                     if (f == null || !Seat(f.Target) || !Seat(f.Holder)) continue;
                     if (f.Task == TaskKind.ClientBonus) { cbOpened[f.Target] = true; cbOpener[f.Holder] = true; }
                     else if (f.Task == TaskKind.PettyCash) { pcWhistler[f.Target] = f.Holder; pcOpenedAt[f.Target] = f.Time; }
+                    else if (f.Task == TaskKind.CashCount) ccOpened[f.Target] = true;
                 }
             if (v.Final != null)
                 foreach (var f in v.Final.Firings)
@@ -317,6 +338,26 @@ namespace BirimizKovulacak.Core
                     foreach (int id in candidates) { vw[id] = 0.5 + (hasP[id] ? pTake[id] : 0.3); sv += vw[id]; }
                     foreach (int id in candidates) est[id] += cashTake * Math.Min(1, open * vw[id] / sv);
                 }
+            }
+
+            // Kasa Sayımı: my room's bonus for my roommates; the others are assumed to have sealed theirs; the pockets I saw
+            // (at least one on a colleague an opened file names); the rest of the meeting's missing total spread over the
+            // colleagues outside my room
+            if (ccKnown && ccRoomBonus >= 0)
+            {
+                var others = new List<int>();
+                int known = ccMine;
+                for (int id = 0; id < N; id++)
+                {
+                    if (!seated[id] || id == me) continue;
+                    est[id] += ccRoom[id] ? ccRoomBonus : ccBonus;
+                    int seen = Math.Max(ccSeen[id], ccOpened[id] ? 1 : 0);
+                    est[id] += seen * ccPay;
+                    known += seen;
+                    if (!ccRoom[id]) others.Add(id);
+                }
+                int rest = ccMissing >= 0 ? ccMissing / Math.Max(1, ccPay) - known : 0;
+                if (rest > 0 && others.Count > 0) foreach (int id in others) est[id] += ccPay * (double)rest / others.Count;
             }
 
             // Weekend Shift: the skippers' pay depends on whether the roster reached ceil(N/2)

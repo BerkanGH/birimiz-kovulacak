@@ -17,6 +17,7 @@ namespace BirimizKovulacak.Game
         LineBot _bot;
         LineBotTalker _talker;
         readonly BotTalkOutput _talk = new BotTalkOutput();
+        readonly RoomBody _body = new RoomBody();
         int _week = -1;
         float _next;
 
@@ -39,14 +40,42 @@ namespace BirimizKovulacak.Game
                 _talker = new LineBotTalker(lc.MySlot, seed * 17 + 3, policy, _bot) { QuietCallPhases = LaunchArgs.Current.CallTest };
                 MatchLog.Write("bottalk policy seat=" + lc.MySlot + " policy=" + policy + " week=" + v.WeekId);
             }
+            Body(lc, v);
             if (Time.unscaledTime < _next) return;
             _next = Time.unscaledTime + 0.25f;
             if (LaunchArgs.Current.CallTest && CallTest(lc, v)) return;
             LineAction a;
             try { a = _bot.Next(v, lc.Config, lc.Now); }
             catch (System.Exception e) { Debug.LogException(e); return; }
-            if (a != null) lc.Send(a.Verb, a.Target, a.A, a.B, a.C, a.Text);
+            if (a != null)
+            {
+                lc.Send(a.Verb, a.Target, a.A, a.B, a.C, a.Text);
+                if (a.Verb == LineVerb.Count && a.A == LineCount.Bill) _body.Bill(Time.unscaledTime, lc.Config.CountBillSeconds);
+            }
             Talk(lc, v);
+        }
+
+        /// <summary>Shared rooms: the bot's body walks to its counter, turns to watch, shows its hands; the room tells the
+        /// bot whether a roommate sees it (the same sight test as the host's, on the poses this client receives).</summary>
+        void Body(LineClient lc, LineView v)
+        {
+            var world = RoomsPresenter.Instance;
+            var room = world != null ? world.Shared : null;
+            if (!LineWorldDriver.SharedTask(v) || room == null || _bot == null) { RoomsPresenter.BotPose = null; if (_bot != null) _bot.SetRoomSense(false, false); return; }
+            int me = lc.MySlot;
+            int station = LineWorldDriver.StationOf(v.Task.Group, me);
+            Vector2? partner = null;
+            bool watched = false;
+            foreach (int id in v.Task.Group)
+            {
+                RoomPose p;
+                if (id == me || !RoomSync.TryGet(id, out p)) continue;
+                if (!partner.HasValue) partner = p.Pos;
+                if (room.Sees(p.Pos, p.Yaw, p.Pitch, _body.Pose.Pos, lc.Config)) watched = true;
+            }
+            _body.Tick(room, room.Key * 100 + v.Task.Number + v.WeekId * 1000, station, _bot, lc.Now, Time.unscaledTime, Time.deltaTime, partner);
+            _bot.SetRoomSense(_body.AtStation, watched);
+            RoomsPresenter.BotPose = _body.Pose;
         }
 
         void Talk(LineClient lc, LineView v)
@@ -120,7 +149,48 @@ namespace BirimizKovulacak.Game
             public ShotSpec(float delay, string tag, System.Action setup) { Delay = delay; Tag = tag; Setup = setup; }
         }
 
-        void Start() { LineClient.I.PhaseChanged += (from, to) => StartCoroutine(Shot(to)); }
+        void Start()
+        {
+            LineClient.I.PhaseChanged += (from, to) => StartCoroutine(Shot(to));
+            LineClient.I.EventReceived += e =>
+            {
+                // shared rooms: the private notice of a pocket I saw
+                if (e != null && e.Type == LineEventType.CountSeen && e.AudiencePlayer == LineClient.I.MySlot) StartCoroutine(Single("count_seen", 0.6f));
+            };
+        }
+
+        int _pocketShotKey = -1;
+
+        /// <summary>Shared rooms: a roommate's hand going to the pocket is in my view (the host forwards the hold only
+        /// to those who see it): one shot of it per task.</summary>
+        void Update()
+        {
+            var v = LineClient.I != null ? LineClient.I.View : null;
+            if (!LineWorldDriver.SharedTask(v) || v.Phase != LinePhase.TaskPlay) return;
+            int key = v.WeekId * 10 + v.Task.Number;
+            if (_pocketShotKey == key) return;
+            foreach (int id in v.Task.Group)
+            {
+                RoomPose p;
+                if (id == LineClient.I.MySlot || !RoomSync.TryGet(id, out p) || (p.Flags & RoomSync.FlagHold) == 0) continue;
+                _pocketShotKey = key;
+                StartCoroutine(Single("count_partner_pocket", 0.5f));
+                break;
+            }
+        }
+
+        IEnumerator Single(string tag, float delay)
+        {
+            var v = LineClient.I.View;
+            if (v == null) yield break;
+            yield return new WaitForSecondsRealtime(delay);
+            string dir = Path.GetFullPath(Path.Combine(MatchLog.Directory ?? Application.persistentDataPath, "shots"));
+            Directory.CreateDirectory(dir);
+            string file = Path.Combine(dir, string.Format("slot{0}_w{1}_d{2}_{3}_t{4}_{5}.png", LineClient.I.MySlot, v.WeekId, v.Day, v.Phase, v.TaskNumber, tag));
+            yield return new WaitForEndOfFrame();
+            ScreenCapture.CaptureScreenshot(file);
+            MatchLog.Write("screenshot " + file);
+        }
 
         static OfficeUi Office => OfficeUi.I;
         static RoomsPresenter World => RoomsPresenter.Instance;
@@ -179,6 +249,10 @@ namespace BirimizKovulacak.Game
         static ShotSpec[] Plan(LinePhase phase, LineView v)
         {
             var kind = v.Task != null ? v.Task.Kind : TaskKind.None;
+            // shared rooms: what the player sees in the room (the -bot body walks, counts and turns by itself)
+            if (kind == TaskKind.CashCount && phase == LinePhase.TaskPlay)
+                return new[] { new ShotSpec(6f, "count_room", null), new ShotSpec(20f, "count_station", null), new ShotSpec(34f, "count_room2", null), new ShotSpec(48f, "count_station2", null) };
+            if (kind == TaskKind.CashCount && phase == LinePhase.TaskReveal) return new[] { new ShotSpec(1.5f, "count_reveal", null) };
             switch (phase)
             {
                 case LinePhase.Intro:
@@ -305,16 +379,34 @@ namespace BirimizKovulacak.Game
     [DefaultExecutionOrder(-100)] // before UIRoot
     public sealed class LineWorldDriver : MonoBehaviour
     {
-        public enum Place { None, Office, Meeting }
+        public enum Place { None, Office, Meeting, Shared }
+
+        /// <summary>Shared rooms (docs/V6_SHARED_ROOMS.md): Kasa Sayımı is played in the group's room (its play and reveal).</summary>
+        public static bool SharedTask(LineView v)
+        {
+            return v != null && v.Task != null && v.Task.Kind == TaskKind.CashCount && v.Task.Count != null
+                   && (v.Phase == LinePhase.TaskPlay || v.Phase == LinePhase.TaskReveal);
+        }
+
+        /// <summary>My station in the room: my place in the sorted group (pair: opposite walls; a trio's third under the windows).</summary>
+        public static int StationOf(IList<int> group, int slot)
+        {
+            var g = new List<int>(group);
+            g.Sort();
+            return g.IndexOf(slot);
+        }
 
         /// <summary>The room on screen right now (changes in the dark middle of a fade).</summary>
         public static Place ShownPlace { get; private set; }
 
-        int _officeKey = -1, _meetingKey = -1, _firedShown = -2, _paidOut;
+        int _officeKey = -1, _meetingKey = -1, _sharedKey = -1, _firedShown = -2, _paidOut;
+        readonly List<int> _roommates = new List<int>();
         bool _switching, _closed, _bound;
         double _boxRound = double.NaN;
 
-        /// <summary>UI mocks: voice level per slot instead of the voice system (talk animation in screenshots).</summary>
+        /// <summary>UI mocks: the shared room's overview shows my own character too (posed by <see cref="RoomSync.SetMock"/>).</summary>
+        public static bool MockShowSelf;
+                /// <summary>UI mocks: voice level per slot instead of the voice system (talk animation in screenshots).</summary>
         public static System.Func<int, float> MockSpeech;
         readonly List<MeetingSeatInfo> _seats = new List<MeetingSeatInfo>();
 
@@ -334,7 +426,7 @@ namespace BirimizKovulacak.Game
                 if (ShownPlace != Place.None) { ShownPlace = Place.None; ScreenFade.To(0f, 0f); }
                 if (v == null) return;
             }
-            var want = LineClient.IsCallsPhase(v.Phase) ? Place.Office
+            var want = SharedTask(v) ? Place.Shared : LineClient.IsCallsPhase(v.Phase) ? Place.Office
                 : LineClient.IsMeetingPhase(v.Phase) || v.Phase == LinePhase.Results ? Place.Meeting : ShownPlace;
             if (want == Place.None) return;
             if (want != ShownPlace)
@@ -344,6 +436,7 @@ namespace BirimizKovulacak.Game
             }
             if (_switching) return;
             if (want == Place.Office) TickOffice(rooms, lc, v);
+            else if (want == Place.Shared) TickShared(lc, v);
             else TickMeeting(rooms, lc, v);
         }
 
@@ -358,7 +451,8 @@ namespace BirimizKovulacak.Game
                 float until = Time.realtimeSinceStartup + 0.6f;
                 while (ScreenFade.Alpha < 0.99f && Time.realtimeSinceStartup < until) yield return null;
             }
-            _officeKey = _meetingKey = -1;
+            if (ShownPlace == Place.Shared && want != Place.Shared) LeaveShared();
+            _officeKey = _meetingKey = _sharedKey = -1;
             bool fresh = ShownPlace == Place.None;
             ShownPlace = want;
             _switching = false;
@@ -368,6 +462,65 @@ namespace BirimizKovulacak.Game
             yield return null;
             yield return null;
             ScreenFade.To(0f, 0.45f);
+        }
+
+        /// <summary>
+        /// Shared rooms: in the group's room for Kasa Sayımı. The roommates' characters follow their poses
+        /// (<see cref="RoomSync"/>, drawn 0.2 s behind), each counter shows its tray and seal as the view says, the
+        /// roommates' voices come from their heads, and my own pose goes to the host at 8 Hz.
+        /// </summary>
+        void TickShared(LineClient lc, LineView v)
+        {
+            var world = RoomsPresenter.Instance;
+            if (world == null) return;
+            int me = lc.MySlot;
+            var group = v.Task.Group;
+            int key = CountRooms.KeyOf(group);
+            int wk = v.WeekId * 100 + v.Task.Number * 10 + key;
+            if (_sharedKey != wk)
+            {
+                _sharedKey = wk;
+                _officeKey = _meetingKey = -1;
+                world.EnterShared(me, key, StationOf(group, me));
+                world.SetPovMode(PovMode.Office);
+            }
+            var room = world.Shared;
+            if (room == null) return;
+            _roommates.Clear();
+            foreach (int id in group) if (id != me || MockShowSelf) _roommates.Add(id);
+            room.SyncAvatars(_roommates, id => lc.ColorOf(id), id => lc.NameOf(id));
+            var cam = world.PovCamera;
+            float dt = Time.deltaTime;
+            float hold = lc.Config != null ? lc.Config.CountPocketHold : 1.5f;
+            var voice = VoiceSystem.Instance;
+            foreach (int id in _roommates)
+            {
+                RoomPose p;
+                var a = room.AvatarOf(id);
+                bool has = RoomSync.TryGet(id, out p);
+                if (a != null && a.Bean != null && a.Bean.gameObject.activeSelf != has) a.Bean.gameObject.SetActive(has);
+                if (!has) continue;
+                string say = p.Say >= 0 ? Loc.T("v5.count.say." + p.Say) : "";
+                room.Pose(id, p.Pos, p.Yaw, p.Pitch, p.Flags, p.Say, say, cam, dt, hold);
+                if (voice != null && a != null && a.Bean != null) voice.AttachEmitter(id, a.Bean.Head != null ? a.Bean.Head : a.Bean.transform);
+            }
+            var cv = v.Task.Count;
+            if (cv != null)
+                foreach (var st in cv.Stations) room.ShowStation(StationOf(group, st.Player), st.Tray, st.Sealed);
+            RoomSync.TickLocal();
+            RoomsPresenter.Instance.SetTimeOfDay(TimeOfDay(v, lc.Now));
+        }
+
+        /// <summary>Out of the room: the voices go back to 2D, nothing more is sent.</summary>
+        void LeaveShared()
+        {
+            RoomSync.StopLocal();
+            var voice = VoiceSystem.Instance;
+            if (voice != null) foreach (int id in _roommates) voice.DetachEmitter(id);
+            _roommates.Clear();
+            RoomsPresenter.LocalFlags = 0;
+            RoomsPresenter.LocalSay = -1;
+            RoomsPresenter.BotPose = null;
         }
 
         void TickOffice(IRoomPresenter rooms, LineClient lc, LineView v)

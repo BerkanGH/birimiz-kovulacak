@@ -67,6 +67,7 @@ namespace BirimizKovulacak.Core
                     var t = tasks[i];
                     if (t.Kind == TaskKind.ClientBonus) OpenClientBonus(t, time);
                     else if (t.Kind == TaskKind.PettyCash) OpenPettyCash(t, time);
+                    else if (t.Kind == TaskKind.CashCount) OpenCashCount(t, time);
                 }
                 ListOpenedFiles(); // (opened before the meeting, outside the meeting room)
             }
@@ -152,6 +153,7 @@ namespace BirimizKovulacak.Core
                             if (t.Choice[id] == LineChoice.Take && !exposed.Contains(id) && !FileBlocksVote(t.Kind, id)) { count++; break; }
                     }
                     else if (t.Kind == TaskKind.PettyCash && t.Thefts.Exists(x => !x.Resolved && !FileBlocksVote(t.Kind, x.Thief))) count++;
+                    else if (t.Kind == TaskKind.CashCount && CountUnresolved()) count++;
                 }
             }
             else if (tasks[2].Failed && ShiftFailVote) count++;

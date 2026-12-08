@@ -41,7 +41,7 @@ namespace BirimizKovulacak.Game
 
         public static RoomsPresenter Instance { get; private set; }
 
-        enum Place { Office, Meeting }
+        enum Place { Office, Meeting, Shared }
 
         Place _place = Place.Office;
         PovMode _mode = PovMode.Office;
@@ -57,6 +57,11 @@ namespace BirimizKovulacak.Game
         readonly OfficeWalker _walker = new OfficeWalker();
         float _stepNext, _bobPhase, _bobAmp;
         int _stepFoot;
+        // shared rooms
+        CountRoom _shared;
+        int _sharedStation = -1, _sharedKey = -1;
+        Vector2 _sharedPos, _sharedVel;
+        float _sharedTravel, _sharedStep;
         // cutscene pose (scripted camera)
         bool _hasCutscene;
         Vector3 _cutPos;
@@ -66,6 +71,20 @@ namespace BirimizKovulacak.Game
         public PovMode Mode => _mode;
         public Camera PovCamera => Rig != null ? Rig.Cam : null;
         public bool InMeeting => _place == Place.Meeting;
+        /// <summary>Shared rooms (docs/V6_SHARED_ROOMS.md): standing in a room shared with the task group.</summary>
+        public bool InShared => _place == Place.Shared;
+        /// <summary>The shared room on screen (null elsewhere).</summary>
+        public CountRoom Shared => _place == Place.Shared ? _shared : null;
+        /// <summary>The station in front of me (-1 none) and what the crosshair is on: 0 nothing, 1 my tray, 2 my envelope.</summary>
+        public int SharedStation => _sharedStation;
+        public int SharedHover { get; private set; }
+        /// <summary>My position (room-local x, z) and look in the shared room.</summary>
+        public Vector2 SharedPos => _sharedPos;
+        /// <summary>The body flags others see (the hold, the bill's reach) and my line, set by the UI / the -bot driver.</summary>
+        public static byte LocalFlags;
+        public static sbyte LocalSay = -1;
+        /// <summary>A -bot player: its body drives the camera (null = the keyboard and the mouse).</summary>
+        public static RoomPose? BotPose;
         /// <summary>Office: seated at the desk (false = standing / walking).</summary>
         public bool Seated => _seated;
         public OfficeWalker Walker => _walker;
@@ -99,6 +118,91 @@ namespace BirimizKovulacak.Game
             _place = p;
             if (OfficeRoot != null && OfficeRoot.activeSelf != (p == Place.Office)) OfficeRoot.SetActive(p == Place.Office);
             if (MeetingRoot != null && MeetingRoot.activeSelf != (p == Place.Meeting)) MeetingRoot.SetActive(p == Place.Meeting);
+            if (p != Place.Shared) { _sharedKey = -1; SharedHover = 0; RoomSync.StopLocal(); }
+        }
+
+        // ------------------------------------------------------------------ shared rooms (docs/V6_SHARED_ROOMS.md)
+
+        /// <summary>Into the room of my task group (key = its lowest seat) at my station's side of the door.</summary>
+        public void EnterShared(int localSlot, int key, int station)
+        {
+            _entered = true;
+            _localSlot = localSlot;
+            var room = CountRooms.Get(key);
+            if (room == null) return;
+            bool switched = _place != Place.Shared || _sharedKey != key;
+            ShowPlace(Place.Shared);
+            _shared = room;
+            _sharedKey = key;
+            _sharedStation = station;
+            if (switched)
+            {
+                _sharedPos = room.Resolve(room.Spawn + new Vector2(-0.35f * station, 0.25f * station));
+                _sharedVel = Vector2.zero;
+                Rig.SetLimits(100000f, 70f, 72f);
+                // looking into the room, toward my counter
+                Vector2 to = station >= 0 && station < room.Stations.Count ? room.Stations[station].Stand - _sharedPos : Vector2.up;
+                Rig.SetLook(Mathf.Atan2(to.x, to.y) * Mathf.Rad2Deg, 8f);
+                Rig.Snap();
+                if (Lighting != null) Lighting.RefreshProbes();
+            }
+        }
+
+        /// <summary>Mocks / screenshots: stand at a room spot looking along yaw / pitch.</summary>
+        public void StandShared(Vector2 spot, float yaw, float pitch)
+        {
+            if (_place != Place.Shared || _shared == null) return;
+            _sharedPos = _shared.Resolve(spot);
+            _sharedVel = Vector2.zero;
+            Rig.SetLook(yaw, pitch);
+            Rig.Snap();
+        }
+
+        void WalkShared(bool allowed, float dt)
+        {
+            if (_shared == null) return;
+            if (BotPose.HasValue)
+            {
+                var bp = BotPose.Value;
+                Vector2 before0 = _sharedPos;
+                _sharedPos = _shared.Resolve(bp.Pos);
+                _sharedTravel += (_sharedPos - before0).magnitude;
+                Rig.SetLook(bp.Yaw, bp.Pitch);
+                Rig.Snap();
+            }
+            else
+            {
+                Vector2 input = Vector2.zero;
+                if (allowed && (AllowWalk || ScriptedMove.HasValue))
+                {
+                    if (ScriptedMove.HasValue) input = ScriptedMove.Value;
+                    else if (GameInput.Move != null) input = GameInput.Move.ReadValue<Vector2>();
+                }
+                if (input.sqrMagnitude > 1f) input.Normalize();
+                float yaw = Rig.Yaw * Mathf.Deg2Rad;
+                var fwd = new Vector2(Mathf.Sin(yaw), Mathf.Cos(yaw));
+                var right = new Vector2(fwd.y, -fwd.x);
+                Vector2 want = (right * input.x + fwd * input.y) * _walker.Speed;
+                _sharedVel = Vector2.Lerp(_sharedVel, want, 1f - Mathf.Exp(-_walker.Response * dt));
+                if (want.sqrMagnitude < 1e-4f && _sharedVel.sqrMagnitude < 0.0004f) _sharedVel = Vector2.zero;
+                Vector2 before = _sharedPos;
+                _sharedPos = _shared.Resolve(_sharedPos + _sharedVel * dt);
+                float moved = (_sharedPos - before).magnitude;
+                _sharedTravel += moved;
+                if (dt > 0f) _sharedVel = Vector2.Lerp(_sharedVel, (_sharedPos - before) / dt, 0.5f);
+            }
+            if (_sharedTravel >= _sharedStep)
+            {
+                _sharedStep = _sharedTravel + 0.62f;
+                if (_sharedVel.magnitude > 0.4f && !BotPose.HasValue) Sfx.Play(_stepFoot++ % 2 == 0 ? "step_a" : "step_b", 0.32f);
+            }
+            // what the room sees of me (the -bot driver's body says it itself)
+            var lc = LineClient.I;
+            byte flags = LocalFlags;
+            if (_sharedVel.magnitude > 0.25f || BotPose.HasValue && (BotPose.Value.Flags & RoomSync.FlagMoving) != 0) flags |= RoomSync.FlagMoving;
+            if (BotPose.HasValue) flags |= BotPose.Value.Flags;
+            var pose = new RoomPose { X = _sharedPos.x, Z = _sharedPos.y, Yaw = Rig.Yaw, Pitch = Rig.Pitch, Flags = flags, Say = BotPose.HasValue ? BotPose.Value.Say : LocalSay };
+            RoomSync.SetLocal(lc != null && lc.View != null ? lc.View.WeekId : 0, pose);
         }
 
         // ------------------------------------------------------------------ IRoomPresenter
@@ -226,6 +330,14 @@ namespace BirimizKovulacak.Game
         public bool TryGetScreenRect(PovMode framing, out Rect rect)
         {
             rect = default;
+            if (_place == Place.Shared)
+            {
+                // the shared room has no desk: the computer opens as a tablet in the middle of the view
+                if (framing != PovMode.Monitor) return false;
+                float w = Screen.width * 0.62f, h = Screen.height * 0.7f;
+                rect = new Rect((Screen.width - w) * 0.5f, (Screen.height - h) * 0.5f, w, h);
+                return true;
+            }
             Renderer r = framing == PovMode.Monitor ? Office.Screen : framing == PovMode.Phone ? (Office.Phone != null ? Office.Phone.GetComponentInChildren<Renderer>() : null)
                 : framing == PovMode.MeetingProjector ? Meeting.Canvas : framing == PovMode.Board ? Office.CorkSurface
                 : framing == PovMode.Roster ? Office.RosterSheet : null;
@@ -265,7 +377,8 @@ namespace BirimizKovulacak.Game
         public void AimAt(Vector3 world)
         {
             Vector3 eye; float baseYaw;
-            if (_place == Place.Meeting) { eye = _meetEye; baseYaw = _meetRot.eulerAngles.y; }
+            if (_place == Place.Shared && _shared != null) { eye = _shared.World(_sharedPos, CountRoom.EyeHeight); baseYaw = _shared.transform.eulerAngles.y; }
+            else if (_place == Place.Meeting) { eye = _meetEye; baseYaw = _meetRot.eulerAngles.y; }
             else if (!_seated) { eye = Office.transform.TransformPoint(new Vector3(_walker.Position.x, Office.StandEye, _walker.Position.y)); baseYaw = 0f; }
             else { eye = Office.Eye != null ? Office.Eye.position : Vector3.up * 1.24f; baseYaw = Office.Eye != null ? Office.Eye.eulerAngles.y : 0f; }
             Vector3 d = world - eye;
@@ -313,6 +426,7 @@ namespace BirimizKovulacak.Game
             bool inputOk = LookMode && (locked || ForceLookInput);
             Rig.UpdateLook(LookMode);
             if (_place == Place.Office) Walk(inputOk && (locked || ScriptedMove.HasValue) && _mode == PovMode.Office, dt);
+            else if (_place == Place.Shared) WalkShared(inputOk && (locked || ScriptedMove.HasValue), dt);
             Vector3 pos; Quaternion rot; float fov;
             TargetPose(out pos, out rot, out fov);
             Rig.Apply(pos, rot, fov, dt);
@@ -320,6 +434,12 @@ namespace BirimizKovulacak.Game
             if (_place == Place.Office)
             {
                 Office.Tick(cam, _mode, dt);
+            }
+            else if (_place == Place.Shared)
+            {
+                // my tray and my envelope under the crosshair (within arm's reach)
+                SharedHover = cam != null && _shared != null && LookMode && !Rig.Transitioning
+                    ? _shared.Hover(cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f)), _sharedStation, 1.9f) : 0;
             }
             else
             {
@@ -329,7 +449,7 @@ namespace BirimizKovulacak.Game
             // no hover while the camera eases (also: the E that closed the board must not reopen it)
             UpdateHover(inputOk && !Rig.Transitioning);
             if (inputOk && _hover != null && (locked || ForceLookInput) && UsePressed()) Click();
-            Rig.SetCrosshair(_entered && LookMode && (ForceLookInput || !Cursor.visible), _hover != null, dt);
+            Rig.SetCrosshair(_entered && LookMode && (ForceLookInput || !Cursor.visible), _hover != null || SharedHover != 0, dt);
             if (HoverMat != null && _hover != null)
             {
                 var c = _hoverBase * (0.78f + 0.22f * Mathf.Sin(Time.time * 6f));
@@ -389,6 +509,18 @@ namespace BirimizKovulacak.Game
             var mode = _mode;
             if (_place == Place.Meeting && (mode == PovMode.Office || mode == PovMode.Monitor || mode == PovMode.Phone)) mode = PovMode.Meeting;
             if (_place == Place.Office && (mode == PovMode.Meeting || mode == PovMode.MeetingProjector || mode == PovMode.MeetingBoard)) mode = PovMode.Office;
+            if (_place == Place.Shared && mode == PovMode.Cutscene && _hasCutscene) { pos = _cutPos; rot = _cutRot; fov = _cutFov; return; }
+            if (_place == Place.Shared)
+            {
+                // the shared room: always on my feet (the computer and the phone open as panels over the room)
+                var w = _sharedPos;
+                Quaternion yawRot = Quaternion.Euler(0f, Rig.Yaw, 0f);
+                float bob = Mathf.Abs(Mathf.Sin(_sharedTravel * Mathf.PI / 0.62f)) * 0.012f * Mathf.Clamp01(_sharedVel.magnitude / 2f);
+                pos = _shared != null ? _shared.World(w, CountRoom.EyeHeight + bob) : new Vector3(w.x, CountRoom.EyeHeight, w.y);
+                pos += Breath();
+                rot = (_shared != null ? _shared.transform.rotation : Quaternion.identity) * yawRot * Quaternion.Euler(Rig.Pitch, 0f, 0f);
+                return;
+            }
             switch (mode)
             {
                 case PovMode.Monitor:

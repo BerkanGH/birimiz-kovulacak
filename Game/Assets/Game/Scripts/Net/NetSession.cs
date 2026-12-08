@@ -27,6 +27,7 @@ namespace BirimizKovulacak.Game
             LineClient.RematchTransport = want => SetRematchRpc(want);
             LineClient.TelemetryConsentTransport = (consent, id) => SetTelemetryConsentRpc(consent, id ?? "");
             MeetingGaze.Transport = (yaw, pitch) => GazeRpc(unchecked((byte)yaw), unchecked((byte)pitch));
+            RoomSync.Transport = packet => RoomPoseRpc(packet);
             BotSpeech.Transport = packet => BotTalkRpc(packet);
             LineClient.Clock = () => NetworkManager != null && NetworkManager.IsListening ? NetworkManager.ServerTime.Time : Time.realtimeSinceStartupAsDouble;
             if (IsServer)
@@ -48,6 +49,8 @@ namespace BirimizKovulacak.Game
                 LineClient.TelemetryConsentTransport = null;
                 MeetingGaze.Transport = null;
                 MeetingGaze.Clear();
+                RoomSync.Transport = null;
+                RoomSync.Clear();
                 BotSpeech.Transport = null;
             }
         }
@@ -68,6 +71,28 @@ namespace BirimizKovulacak.Game
         void GazeAllRpc(byte[] packet)
         {
             Safe(() => MeetingGaze.Apply(packet), "gaze");
+        }
+
+        // ---------------------------------------------------------------- shared rooms: walking (docs/V6_SHARED_ROOMS.md)
+
+        /// <summary>My pose in a shared room (room-local position, look, what my hands do); unreliable, 8 Hz.</summary>
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone, Delivery = RpcDelivery.Unreliable)]
+        void RoomPoseRpc(byte[] packet, RpcParams rpcParams = default)
+        {
+            LineHost?.OnRoomPose(rpcParams.Receive.SenderClientId, packet);
+        }
+
+        /// <summary>Host: one person's roommates (never the other rooms); the host's own client gets it directly.</summary>
+        public void SendRoomPoses(ulong clientId, byte[] packet)
+        {
+            if (NetworkManager != null && clientId == NetworkManager.LocalClientId) { Safe(() => RoomSync.Apply(packet), "rooms"); return; }
+            RoomPosesToRpc(packet, RpcTarget.Single(clientId, RpcTargetUse.Temp));
+        }
+
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server, Delivery = RpcDelivery.Unreliable)]
+        void RoomPosesToRpc(byte[] packet, RpcParams rpcParams)
+        {
+            Safe(() => RoomSync.Apply(packet), "rooms");
         }
 
         // ---------------------------------------------------------------- v5 bot talk (presentation only)

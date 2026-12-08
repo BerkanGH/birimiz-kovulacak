@@ -31,6 +31,13 @@ namespace BirimizKovulacak.Game
                 }
                 case LinePhase.TaskPlay:
                     if (t == null) return T("hint.TaskPlay");
+                    // shared rooms: Kasa Sayımı at my counter
+                    if (t.Kind == TaskKind.CashCount && t.Count != null)
+                    {
+                        todo = !t.Count.Sealed;
+                        if (t.Count.Sealed) return T("office.now.count_sealed");
+                        return t.Count.Tray > 0 ? F("office.now.count", Key(GameInput.Interact)) : F("office.now.count_seal", Key(GameInput.Interact));
+                    }
                     if (!t.Submitted)
                     {
                         todo = true;
@@ -46,6 +53,8 @@ namespace BirimizKovulacak.Game
                     string shortShift = PlayText.ShiftShort(t, lc.Config, v.Players.Count);
                     if (shortShift != null) return shortShift + " " + T("office.now.shift_short_roster");
                 }
+                    if (t != null && t.Kind == TaskKind.CashCount && t.Count != null && t.Count.RoomBonus >= 0)
+                        return F("office.now.reveal_count", t.MyPayout);
                     if (t != null && t.MyPayout >= 0)
                         return t.Kind == TaskKind.PettyCash ? F("office.now.reveal_payout_cash", t.MyPayout)
                             : t.Kind == TaskKind.WeekendShift ? F("office.now.reveal_payout_shift", t.MyPayout)

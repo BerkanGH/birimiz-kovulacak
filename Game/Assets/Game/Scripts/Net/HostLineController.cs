@@ -92,6 +92,12 @@ namespace BirimizKovulacak.Game
         /// <summary>Lobby option "Konuşma süresi" (v5.2, <see cref="LineTalkTime"/>): Kısa / Normal / Uzun scale the meeting
         /// discussion, the crisis calls, the final discussion and the defence (LineConfig.TalkFactor). Normal by default.</summary>
         public int TalkTime { get; private set; } = LineTalkTime.Valid(LaunchArgs.Current.TalkTime) ? LaunchArgs.Current.TalkTime : LineTalkTime.Normal;
+        /// <summary>Lobby option "Ortak odalar" (docs/V6_SHARED_ROOMS.md): Kasa Sayımı in shared rooms instead of Petty Cash.
+        /// On by default on this branch; <c>-sharedrooms off</c> for scripted runs.</summary>
+        public bool SharedRooms { get; private set; } = LaunchArgs.Current.SharedRooms;
+        readonly HostRooms _rooms = new HostRooms();
+        /// <summary>Shared rooms: poses, the bots' bodies, who saw what (host side).</summary>
+        public HostRooms Rooms => _rooms;
         public int WeeksPlayed => _history != null ? _history.WeeksPlayed : 0;
         public string ConfigJson { get; private set; }
         /// <summary>Random id of this hosting session (analytics correlation only).</summary>
@@ -404,6 +410,13 @@ namespace BirimizKovulacak.Game
             BroadcastLobby();
         }
 
+        public void SetSharedRooms(bool on)
+        {
+            if (WeekRunning || SharedRooms == on) return;
+            SharedRooms = on;
+            BroadcastLobby();
+        }
+
         public void SetTalkTime(int level)
         {
             if (WeekRunning || TalkTime == level || !LineTalkTime.Valid(level)) return;
@@ -438,7 +451,7 @@ namespace BirimizKovulacak.Game
             var lv = new LineLobbyView
             {
                 BuildId = GameConfig.BuildId, WeekRunning = WeekRunning, WeekId = _weekId,
-                RecordingsEnabled = RecordingsEnabled, PranksEnabled = PranksEnabled, TalkTime = TalkTime, WeeksPlayed = WeeksPlayed, StatusKey = reason,
+                RecordingsEnabled = RecordingsEnabled, PranksEnabled = PranksEnabled, TalkTime = TalkTime, SharedRooms = SharedRooms, WeeksPlayed = WeeksPlayed, StatusKey = reason,
                 SessionId = SessionId, GroupId = GroupId,
             };
             lv.Experiments.AddRange(CurrentExperiments());
@@ -493,6 +506,7 @@ namespace BirimizKovulacak.Game
                 RecordingsEnabled = RecordingsEnabled,
                 PranksEnabled = PranksEnabled,
                 TalkTime = TalkTime,
+                SharedRooms = SharedRooms,
                 History = _history,
             };
             for (int i = 0; i < SlotCount; i++)
@@ -551,11 +565,12 @@ namespace BirimizKovulacak.Game
             _pranksLogged = 0;
             _prankSummary = false;
             _prankLogVersion = -1;
+            _rooms.Reset();
             ResetRecordings();
             // The seed reproduces every secret of the match: it is logged only once results are public (LogResult).
             _matchSeed = setup.Seed;
             MatchLog.Write("host: week " + _weekId + " started players=" + setup.Players.Count + " ruleset=" + LineProtocol.RulesetVersion
-                + " recordings=" + RecordingsEnabled + " pranks=" + PranksEnabled + " talk=" + LineTalkTime.Id(TalkTime) + " weeksPlayed=" + WeeksPlayed);
+                + " recordings=" + RecordingsEnabled + " pranks=" + PranksEnabled + " talk=" + LineTalkTime.Id(TalkTime) + " rooms=" + (SharedRooms ? "on" : "off") + " weeksPlayed=" + WeeksPlayed);
             BroadcastLobby();
             SendViewsToAll();
             return true;
@@ -626,6 +641,7 @@ namespace BirimizKovulacak.Game
             if (r != null) MatchLog.Write("host: " + LineClient.ResultLine(r) + " seed=" + _matchSeed);
             LogRules(r);
             LogFiles(r);
+            LogCount(r);
             LogStory(r);
             LogPranks();
             // Results are public now: telemetry may flush the private-until-match-end buffer.
@@ -661,7 +677,7 @@ namespace BirimizKovulacak.Game
             foreach (var f in r.Files)
             {
                 if (list.Length > 0) list.Append(',');
-                list.Append(f.Task == TaskKind.PettyCash ? "cash" : "bonus").Append(':').Append(f.Holder).Append('>').Append(f.Target).Append(':')
+                list.Append(f.Task == TaskKind.CashCount ? "count" : f.Task == TaskKind.PettyCash ? "cash" : "bonus").Append(':').Append(f.Holder).Append('>').Append(f.Target).Append(':')
                     .Append(f.State.ToString().ToLowerInvariant()).Append('@').Append(f.Phase);
                 switch (f.State)
                 {
@@ -679,6 +695,36 @@ namespace BirimizKovulacak.Game
         }
 
         /// <summary>
+        /// Shared rooms at Results (verify_logs.py): Kasa Sayımı per station (room, counted, pocketed, sealed, the room's
+        /// bonus), the witness files, and the pockets / witnesses the room saw during the play (secret until now).
+        /// </summary>
+        void LogCount(LineWeekResult r)
+        {
+            if (r == null || _engine == null) return;
+            if (!r.SharedRooms || r.Counts.Count == 0) { MatchLog.Write("host: count week=" + r.WeekId + " rooms=" + (r.SharedRooms ? "on" : "off") + " stations=0"); return; }
+            var c = _engine.Config;
+            int pockets = 0, sealedN = 0, files = 0, opened = 0;
+            var rooms = new Dictionary<int, bool>();
+            foreach (var s in r.Counts) { if (!rooms.ContainsKey(s.Room)) rooms[s.Room] = true; if (!s.Sealed) rooms[s.Room] = false; }
+            var list = new System.Text.StringBuilder();
+            foreach (var s in r.Counts)
+            {
+                pockets += s.Pocketed;
+                if (s.Sealed) sealedN++;
+                if (list.Length > 0) list.Append(',');
+                list.Append(s.Player).Append(":r").Append(s.Room).Append(':').Append(s.Counted).Append('/').Append(s.Pocketed).Append(':')
+                    .Append(s.Sealed ? "sealed" : "open").Append(':').Append(rooms[s.Room] ? c.CountBonus : 0);
+            }
+            foreach (var f in r.Files) if (f.Task == TaskKind.CashCount) { files++; if (f.State == LineFileState.Opened) opened++; }
+            int bonusRooms = 0;
+            foreach (var kv in rooms) if (kv.Value) bonusRooms++;
+            MatchLog.Write("host: count week=" + r.WeekId + " rooms=on bills=" + r.Stakes.CountBills + " stations=" + r.Counts.Count + " sealed=" + sealedN
+                + " bonus_rooms=" + bonusRooms + "/" + rooms.Count + " pockets=" + pockets + " pocket_max=" + c.CountPocketMax + " files=" + files + " opened=" + opened
+                + " list=" + list);
+            _rooms.WriteLog(MatchLog.Write);
+        }
+
+        /// <summary>
         /// The v5.1 rules at Results (verify_logs.py): the week's punishments, the Weekend Shift (staffed or short, the
         /// volunteers' cleaning, the skippers' automatic suç) and the candidates / firings.
         /// </summary>
@@ -689,7 +735,7 @@ namespace BirimizKovulacak.Game
             foreach (var d in r.Incidents)
             {
                 // (v5.3: an opened Petty Cash / Client Bonus file counts where the whistle / the investigation did)
-                if (d.Kind == DossierKind.Whistle || d.Kind == DossierKind.FileOpened && d.Task == TaskKind.PettyCash) whistles++;
+                if (d.Kind == DossierKind.Whistle || d.Kind == DossierKind.FileOpened && LineTasks.IsCash(d.Task)) whistles++;
                 else if (d.Kind == DossierKind.Investigation || d.Kind == DossierKind.FileOpened) investigations++;
                 else if (d.Kind == DossierKind.CashCaught) caught++;
             }
@@ -804,6 +850,8 @@ namespace BirimizKovulacak.Game
             }
             PushMessages();
             TickGaze();
+            try { _rooms.Update(_engine, _slots, _session, now); }
+            catch (Exception e) { Debug.LogException(e); }
 
             bool changed = _engine.StateVersion != _lastSentVersion;
             if ((changed && now - _lastViewSend >= ViewInterval) || now - _lastHeartbeat >= HeartbeatInterval) SendViewsToAll();
@@ -833,8 +881,13 @@ namespace BirimizKovulacak.Game
                 try
                 {
                     s.BotView = _engine.BuildView(s.Index, now);
+                    _rooms.Sense(s);
                     var a = s.Bot.Next(s.BotView, _engine.Config, now);
-                    if (a != null) _engine.Apply(s.Index, BotAction(s, a), now);
+                    if (a != null)
+                    {
+                        var res = _engine.Apply(s.Index, BotAction(s, a), now);
+                        _rooms.AfterAction(_engine, s.Index, a, res, now);
+                    }
                     if (s.Talker != null) Talk(s, now, a != null);
                 }
                 catch (Exception e) { Debug.LogException(e); HostTelemetryBridge.TechnicalFailure("engine_exception", e); }
@@ -1134,6 +1187,14 @@ namespace BirimizKovulacak.Game
             _session.SendLineView(s.ClientId, LineCodec.EncodeView(view));
         }
 
+        /// <summary>Shared rooms: a person's pose in their room (checked and stored by <see cref="HostRooms"/>).</summary>
+        public void OnRoomPose(ulong clientId, byte[] packet)
+        {
+            int slot;
+            if (_engine == null || !_clientSlot.TryGetValue(clientId, out slot)) return;
+            _rooms.OnPose(slot, packet, _weekId);
+        }
+
         public void OnClientRequest(ulong clientId, byte[] payload)
         {
             int slot;
@@ -1147,7 +1208,10 @@ namespace BirimizKovulacak.Game
             {
                 try
                 {
-                    result = _engine.Apply(slot, req, Now);
+                    // shared rooms: a pocket needs the held R the room saw (the hand-to-pocket animation)
+                    if (!_rooms.AllowAction(slot, req, Now)) result = LineActionResult.Fail(req.RequestId, LineFailure.NotEligible);
+                    else result = _engine.Apply(slot, req, Now);
+                    _rooms.AfterAction(_engine, slot, req, result, Now);
                     if (result.Accepted) _lastViewSend = 0; // push promptly
                 }
                 catch (Exception e)

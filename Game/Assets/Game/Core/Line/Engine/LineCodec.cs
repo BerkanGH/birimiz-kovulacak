@@ -75,6 +75,15 @@ namespace BirimizKovulacak.Core
                         hash = (hash ^ (uint)f.Target) * 1099511628211UL;
                         hash = (hash ^ (uint)f.State) * 1099511628211UL;
                     }
+                // shared rooms: the Kasa Sayımı stations (none without the option, whose hashes stay what they were)
+                if (copy.Counts != null)
+                    foreach (var c in copy.Counts)
+                    {
+                        if (c == null) continue;
+                        hash = (hash ^ (uint)c.Player) * 1099511628211UL;
+                        hash = (hash ^ (uint)c.Pocketed) * 1099511628211UL;
+                        hash = (hash ^ (c.Sealed ? 1u : 0u)) * 1099511628211UL;
+                    }
             }
             return hash;
         }
@@ -200,30 +209,30 @@ namespace BirimizKovulacak.Core
         // ---- enums (contiguous values 0..max; anything else is rejected)
         private static LinePhase ReadLinePhase(BinaryReader r) { return (LinePhase)ReadEnum(r, 17, "LinePhase"); }
         private static void WriteLinePhase(BinaryWriter w, LinePhase v) { WriteEnum(w, (byte)v, 17, "LinePhase"); }
-        private static TaskKind ReadTaskKind(BinaryReader r) { return (TaskKind)ReadEnum(r, 3, "TaskKind"); }
-        private static void WriteTaskKind(BinaryWriter w, TaskKind v) { WriteEnum(w, (byte)v, 3, "TaskKind"); }
+        private static TaskKind ReadTaskKind(BinaryReader r) { return (TaskKind)ReadEnum(r, LineTasks.MaxKind, "TaskKind"); }
+        private static void WriteTaskKind(BinaryWriter w, TaskKind v) { WriteEnum(w, (byte)v, LineTasks.MaxKind, "TaskKind"); }
         private static TaskFamily ReadTaskFamily(BinaryReader r) { return (TaskFamily)ReadEnum(r, 2, "TaskFamily"); }
         private static void WriteTaskFamily(BinaryWriter w, TaskFamily v) { WriteEnum(w, (byte)v, 2, "TaskFamily"); }
         private static CallStatus ReadCallStatus(BinaryReader r) { return (CallStatus)ReadEnum(r, 3, "CallStatus"); }
         private static void WriteCallStatus(BinaryWriter w, CallStatus v) { WriteEnum(w, (byte)v, 3, "CallStatus"); }
         private static CallEndReason ReadCallEndReason(BinaryReader r) { return (CallEndReason)ReadEnum(r, 5, "CallEndReason"); }
         private static void WriteCallEndReason(BinaryWriter w, CallEndReason v) { WriteEnum(w, (byte)v, 5, "CallEndReason"); }
-        private static LineVerb ReadLineVerb(BinaryReader r) { return (LineVerb)ReadEnum(r, 18, "LineVerb"); }
-        private static void WriteLineVerb(BinaryWriter w, LineVerb v) { WriteEnum(w, (byte)v, 18, "LineVerb"); }
+        private static LineVerb ReadLineVerb(BinaryReader r) { return (LineVerb)ReadEnum(r, 19, "LineVerb"); }
+        private static void WriteLineVerb(BinaryWriter w, LineVerb v) { WriteEnum(w, (byte)v, 19, "LineVerb"); }
         private static LineFailure ReadLineFailure(BinaryReader r) { return (LineFailure)ReadEnum(r, 25, "LineFailure"); }
         private static void WriteLineFailure(BinaryWriter w, LineFailure v) { WriteEnum(w, (byte)v, 25, "LineFailure"); }
         private static LineAudience ReadLineAudience(BinaryReader r) { return (LineAudience)ReadEnum(r, 2, "LineAudience"); }
         private static void WriteLineAudience(BinaryWriter w, LineAudience v) { WriteEnum(w, (byte)v, 2, "LineAudience"); }
-        private static LineEventType ReadLineEventType(BinaryReader r) { return (LineEventType)ReadEnum(r, 25, "LineEventType"); }
-        private static void WriteLineEventType(BinaryWriter w, LineEventType v) { WriteEnum(w, (byte)v, 25, "LineEventType"); }
+        private static LineEventType ReadLineEventType(BinaryReader r) { return (LineEventType)ReadEnum(r, 26, "LineEventType"); }
+        private static void WriteLineEventType(BinaryWriter w, LineEventType v) { WriteEnum(w, (byte)v, 26, "LineEventType"); }
         private static BlameReason ReadBlameReason(BinaryReader r) { return (BlameReason)ReadEnum(r, 9, "BlameReason"); }
         private static void WriteBlameReason(BinaryWriter w, BlameReason v) { WriteEnum(w, (byte)v, 9, "BlameReason"); }
         private static PrimReason ReadPrimReason(BinaryReader r) { return (PrimReason)ReadEnum(r, 10, "PrimReason"); }
         private static void WritePrimReason(BinaryWriter w, PrimReason v) { WriteEnum(w, (byte)v, 10, "PrimReason"); }
         private static MessageKind ReadMessageKind(BinaryReader r) { return (MessageKind)ReadEnum(r, 3, "MessageKind"); }
         private static void WriteMessageKind(BinaryWriter w, MessageKind v) { WriteEnum(w, (byte)v, 3, "MessageKind"); }
-        private static DossierKind ReadDossierKind(BinaryReader r) { return (DossierKind)ReadEnum(r, 10, "DossierKind"); }
-        private static void WriteDossierKind(BinaryWriter w, DossierKind v) { WriteEnum(w, (byte)v, 10, "DossierKind"); }
+        private static DossierKind ReadDossierKind(BinaryReader r) { return (DossierKind)ReadEnum(r, 11, "DossierKind"); }
+        private static void WriteDossierKind(BinaryWriter w, DossierKind v) { WriteEnum(w, (byte)v, 11, "DossierKind"); }
         private static BallotKind ReadBallotKind(BinaryReader r) { return (BallotKind)ReadEnum(r, 3, "BallotKind"); }
         private static void WriteBallotKind(BinaryWriter w, BallotKind v) { WriteEnum(w, (byte)v, 3, "BallotKind"); }
         private static FiringDecision ReadFiringDecision(BinaryReader r) { return (FiringDecision)ReadEnum(r, 5, "FiringDecision"); }
@@ -339,6 +348,7 @@ namespace BirimizKovulacak.Core
             WriteLineSessionHistory(w, v.History);
             WriteList(w, v.ForceTasks, (b, x) => { WriteTaskKind(b, x); });
             w.Write(v.TalkTime);
+            w.Write(v.SharedRooms);
         }
         internal static LineSetup ReadLineSetup(BinaryReader r)
         {
@@ -354,6 +364,7 @@ namespace BirimizKovulacak.Core
             v.History = ReadLineSessionHistory(r);
             v.ForceTasks = ReadList(r, b => ReadTaskKind(b));
             v.TalkTime = r.ReadInt32();
+            v.SharedRooms = ReadBool(r);
             return v;
         }
 
@@ -391,6 +402,7 @@ namespace BirimizKovulacak.Core
             WriteString(w, v.GroupId);
             WriteList(w, v.Experiments, (b, x) => { WriteString(b, x); });
             w.Write(v.TalkTime);
+            w.Write(v.SharedRooms);
         }
         internal static LineLobbyView ReadLineLobbyView(BinaryReader r)
         {
@@ -410,6 +422,7 @@ namespace BirimizKovulacak.Core
             v.GroupId = ReadString(r);
             v.Experiments = ReadList(r, b => ReadString(b));
             v.TalkTime = r.ReadInt32();
+            v.SharedRooms = ReadBool(r);
             return v;
         }
 
@@ -621,6 +634,16 @@ namespace BirimizKovulacak.Core
             w.Write(v.StakeSkipSmall);
             w.Write(v.StakeSkipNormal);
             w.Write(v.StakeSkipBig);
+            w.Write(v.CountBillsSmall);
+            w.Write(v.CountBillsNormal);
+            w.Write(v.CountBillsBig);
+            w.Write(v.CountBonus);
+            w.Write(v.CountPocketPay);
+            w.Write(v.CountPocketMax);
+            w.Write(v.CountPocketHold);
+            w.Write(v.CountBillSeconds);
+            w.Write(v.RoomSightHalfAngle);
+            w.Write(v.RoomSightRange);
         }
         internal static LineConfig ReadLineConfig(BinaryReader r)
         {
@@ -711,6 +734,16 @@ namespace BirimizKovulacak.Core
             v.StakeSkipSmall = r.ReadInt32();
             v.StakeSkipNormal = r.ReadInt32();
             v.StakeSkipBig = r.ReadInt32();
+            v.CountBillsSmall = r.ReadInt32();
+            v.CountBillsNormal = r.ReadInt32();
+            v.CountBillsBig = r.ReadInt32();
+            v.CountBonus = r.ReadInt32();
+            v.CountPocketPay = r.ReadInt32();
+            v.CountPocketMax = r.ReadInt32();
+            v.CountPocketHold = r.ReadSingle();
+            v.CountBillSeconds = r.ReadSingle();
+            v.RoomSightHalfAngle = r.ReadSingle();
+            v.RoomSightRange = r.ReadSingle();
             return v;
         }
 
@@ -797,6 +830,7 @@ namespace BirimizKovulacak.Core
             w.Write(v.BonusBoth);
             w.Write(v.CashTake);
             w.Write(v.ShiftSkipPay);
+            w.Write(v.CountBills);
         }
         internal static LineStakesView ReadLineStakesView(BinaryReader r)
         {
@@ -813,6 +847,7 @@ namespace BirimizKovulacak.Core
             v.BonusBoth = r.ReadInt32();
             v.CashTake = r.ReadInt32();
             v.ShiftSkipPay = r.ReadInt32();
+            v.CountBills = r.ReadInt32();
             return v;
         }
 
@@ -1111,6 +1146,7 @@ namespace BirimizKovulacak.Core
             w.Write(v.MyPayout);
             w.Write(v.Takers);
             WriteList(w, v.Roster, (b, x) => { b.Write(x); });
+            WriteLineCountView(w, v.Count);
         }
         internal static LineTaskView ReadLineTaskView(BinaryReader r)
         {
@@ -1129,6 +1165,80 @@ namespace BirimizKovulacak.Core
             v.MyPayout = r.ReadInt32();
             v.Takers = r.ReadInt32();
             v.Roster = ReadList(r, b => b.ReadInt32());
+            v.Count = ReadLineCountView(r);
+            return v;
+        }
+
+        internal static void WriteLineCountView(BinaryWriter w, LineCountView v)
+        {
+            w.Write(v != null); if (v == null) return;
+            w.Write(v.RoomBills);
+            w.Write(v.StationBills);
+            w.Write(v.Tray);
+            w.Write(v.Counted);
+            w.Write(v.Pocketed);
+            w.Write(v.Sealed);
+            w.Write(v.Bonus);
+            w.Write(v.PocketPay);
+            w.Write(v.PocketMax);
+            WriteList(w, v.Stations, (b, x) => { WriteLineStationView(b, x); });
+            WriteList(w, v.Seen, (b, x) => { WriteLineSeenView(b, x); });
+            w.Write(v.RoomBonus);
+        }
+        internal static LineCountView ReadLineCountView(BinaryReader r)
+        {
+            if (!ReadBool(r)) return null;
+            var v = new LineCountView();
+            v.RoomBills = r.ReadInt32();
+            v.StationBills = r.ReadInt32();
+            v.Tray = r.ReadInt32();
+            v.Counted = r.ReadInt32();
+            v.Pocketed = r.ReadInt32();
+            v.Sealed = ReadBool(r);
+            v.Bonus = r.ReadInt32();
+            v.PocketPay = r.ReadInt32();
+            v.PocketMax = r.ReadInt32();
+            v.Stations = ReadList(r, b => ReadLineStationView(b));
+            v.Seen = ReadList(r, b => ReadLineSeenView(b));
+            v.RoomBonus = r.ReadInt32();
+            return v;
+        }
+
+        internal static void WriteLineStationView(BinaryWriter w, LineStationView v)
+        {
+            w.Write(v != null); if (v == null) return;
+            w.Write(v.Player);
+            w.Write(v.Tray);
+            w.Write(v.Sealed);
+            w.Write(v.Counted);
+            w.Write(v.Pocketed);
+            w.Write(v.Room);
+        }
+        internal static LineStationView ReadLineStationView(BinaryReader r)
+        {
+            if (!ReadBool(r)) return null;
+            var v = new LineStationView();
+            v.Player = r.ReadInt32();
+            v.Tray = r.ReadInt32();
+            v.Sealed = ReadBool(r);
+            v.Counted = r.ReadInt32();
+            v.Pocketed = r.ReadInt32();
+            v.Room = r.ReadInt32();
+            return v;
+        }
+
+        internal static void WriteLineSeenView(BinaryWriter w, LineSeenView v)
+        {
+            w.Write(v != null); if (v == null) return;
+            w.Write(v.Thief);
+            w.Write(v.Times);
+        }
+        internal static LineSeenView ReadLineSeenView(BinaryReader r)
+        {
+            if (!ReadBool(r)) return null;
+            var v = new LineSeenView();
+            v.Thief = r.ReadInt32();
+            v.Times = r.ReadInt32();
             return v;
         }
 
@@ -1416,6 +1526,8 @@ namespace BirimizKovulacak.Core
             WriteList(w, v.Groups, (b, x) => { WriteLineGroupView(b, x); });
             WriteList(w, v.Files, (b, x) => { WriteLineFileView(b, x); });
             WriteLineStakesView(w, v.Stakes);
+            WriteList(w, v.Counts, (b, x) => { WriteLineStationView(b, x); });
+            w.Write(v.SharedRooms);
         }
         internal static LineWeekResult ReadLineWeekResult(BinaryReader r)
         {
@@ -1442,6 +1554,8 @@ namespace BirimizKovulacak.Core
             v.Groups = ReadList(r, b => ReadLineGroupView(b));
             v.Files = ReadList(r, b => ReadLineFileView(b));
             v.Stakes = ReadLineStakesView(r);
+            v.Counts = ReadList(r, b => ReadLineStationView(b));
+            v.SharedRooms = ReadBool(r);
             return v;
         }
 

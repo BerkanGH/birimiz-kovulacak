@@ -64,6 +64,8 @@ namespace BirimizKovulacak.Core
             kinds[0] = TaskKind.ClientBonus;
             kinds[1] = TaskKind.PettyCash;
             kinds[2] = TaskKind.WeekendShift;
+            // the "Ortak odalar" option: Kasa Sayımı in a shared room instead of Petty Cash
+            if (setup.SharedRooms) kinds[1] = TaskKind.CashCount;
             var forced = setup.ForceTasks;
             if (forced == null) return;
             if (forced.Count > 3) throw new ArgumentException("Too many forced tasks.");
@@ -94,6 +96,7 @@ namespace BirimizKovulacak.Core
             }
             for (int g = 0; g < t.Groups.Count; g++) foreach (int id in t.Groups[g]) t.GroupOf[id] = g;
             tasks[number] = t;
+            if (t.Kind == TaskKind.CashCount) StartCount(t);
             t.PlayEnd = time + c.Durations.TaskPlay;
             Enter(LinePhase.TaskPlay, time, c.Durations.TaskPlay);
         }
@@ -148,6 +151,7 @@ namespace BirimizKovulacak.Core
         private LineFailure SubmitTask(int id, LineAction a, double time)
         {
             if (Phase != LinePhase.TaskPlay) return LineFailure.WrongPhase;
+            if (Current.Kind == TaskKind.CashCount) return LineFailure.NotAvailable; // played with LineVerb.Count
             if (a.A != 0 && a.A != 1) return LineFailure.BadParam;
             var t = Current;
             t.Choice[id] = a.A;
@@ -183,6 +187,7 @@ namespace BirimizKovulacak.Core
                 case TaskKind.ClientBonus: ResolveClientBonus(t); break;
                 case TaskKind.PettyCash: ResolvePettyCash(t); break;
                 case TaskKind.WeekendShift: ResolveWeekendShift(t); break;
+                case TaskKind.CashCount: ResolveCashCount(t); break;
             }
             if (t.Kind == TaskKind.WeekendShift)
             {

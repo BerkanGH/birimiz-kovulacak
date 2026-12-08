@@ -311,7 +311,7 @@ namespace BirimizKovulacak.Game
                 case LinePhase.TaskReveal:
                 case LinePhase.Break:
                     state = PlayBlocks.FocusReveal(card, lc, v, _ui.OpenTaskObject);
-                    if (state != Todo && v.Task != null && v.Task.Kind != TaskKind.ClientBonus && v.Task.Revealed)
+                    if (state != Todo && v.Task != null && v.Task.Kind != TaskKind.ClientBonus && v.Task.Kind != TaskKind.CashCount && v.Task.Revealed)
                     {
                         var kind = v.Task.Kind;
                         Btn(T("office.look." + LineTasks.Id(kind)), () => _ui.OpenTaskObject(kind), "pl-small").AddTo(card);

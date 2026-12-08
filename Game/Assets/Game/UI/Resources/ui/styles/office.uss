@@ -342,3 +342,34 @@
 .bc-os .bc-q { min-height: 26px; padding: 2px 8px 2px 4px; margin: 3px 4px 0 0; }
 .bc-os .bc-q-text { font-size: 13px; }
 .bc-os .bc-q-key { height: 20px; min-width: 20px; font-size: 12px; margin-right: 5px; }
+
+/* ---------------------------------------------------------------- shared rooms: Kasa Sayımı (CountHud.cs, docs/V6_SHARED_ROOMS.md) */
+.cnt-intro { position: absolute; top: 128px; left: 50%; translate: -50% 0; width: 760px; background-color: rgb(244, 239, 227); border-radius: 20px;
+    border-width: 3px; border-bottom-width: 8px; border-color: rgb(31, 42, 68); padding: 14px 26px 16px 26px; }
+.cnt-intro-kicker { font-size: 15px; color: rgb(150, 70, 60); letter-spacing: 2px; }
+.cnt-intro-title { font-size: 34px; color: rgb(31, 42, 68); margin-bottom: 4px; }
+.cnt-intro-body { font-size: 21px; color: rgb(31, 42, 68); white-space: normal; }
+.cnt-intro-facts { font-size: 18px; color: rgb(47, 107, 79); white-space: normal; margin-top: 8px; }
+.cnt-panel { position: absolute; left: 26px; bottom: 84px; min-width: 300px; background-color: rgba(23, 31, 52, 0.84); border-radius: 16px;
+    border-width: 2px; border-color: rgba(244, 239, 227, 0.16); padding: 10px 18px 12px 18px; }
+.cnt-panel-title { font-size: 15px; color: rgb(255, 224, 102); letter-spacing: 1px; }
+.cnt-panel-line { font-size: 26px; color: rgb(244, 239, 227); }
+.cnt-panel-sub { font-size: 17px; color: rgb(200, 206, 222); }
+.cnt-panel-pocket { font-size: 17px; color: rgb(255, 170, 120); margin-top: 2px; }
+.cnt-prompt { position: absolute; top: 57.5%; left: 50%; translate: -50% 0; flex-direction: row; align-items: center;
+    background-color: rgba(23, 31, 52, 0.8); border-radius: 14px; padding: 5px 16px 5px 8px; }
+.cnt-prompt-text { font-size: 20px; color: rgb(244, 239, 227); }
+.cnt-ring { position: absolute; left: 50%; top: 50%; width: 72px; height: 72px; translate: -36px -36px; }
+.cnt-ring-dot { position: absolute; width: 10px; height: 10px; border-radius: 5px; background-color: rgba(244, 239, 227, 0.35); }
+.cnt-ring-on { background-color: rgb(255, 128, 104); width: 11px; height: 11px; }
+.cnt-notice { position: absolute; top: 34%; left: 50%; translate: -50% 0; width: 640px; background-color: rgb(255, 238, 230); border-radius: 18px;
+    border-width: 3px; border-bottom-width: 8px; border-color: rgb(210, 56, 47); padding: 12px 24px 14px 24px; align-items: center; }
+.cnt-notice-kicker { font-size: 15px; color: rgb(210, 56, 47); letter-spacing: 2px; }
+.cnt-notice-text { font-size: 28px; color: rgb(31, 42, 68); white-space: normal; -unity-text-align: middle-center; }
+.cnt-notice-sub { font-size: 17px; color: rgb(90, 72, 70); white-space: normal; -unity-text-align: middle-center; margin-top: 4px; }
+.cnt-reveal { position: absolute; top: 30%; left: 50%; translate: -50% 0; width: 700px; background-color: rgb(244, 239, 227); border-radius: 20px;
+    border-width: 3px; border-bottom-width: 8px; border-color: rgb(47, 107, 79); padding: 14px 26px 16px 26px; align-items: center; }
+.cnt-reveal-kicker { font-size: 15px; color: rgb(47, 107, 79); letter-spacing: 2px; }
+.cnt-reveal-title { font-size: 36px; color: rgb(31, 42, 68); -unity-text-align: middle-center; }
+.cnt-reveal-body { font-size: 18px; color: rgb(60, 66, 84); white-space: normal; -unity-text-align: middle-center; margin-top: 4px; }
+.cnt-reveal-seen { font-size: 19px; color: rgb(210, 56, 47); white-space: normal; -unity-text-align: middle-center; margin-top: 6px; -unity-font-style: bold; }

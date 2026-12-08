@@ -82,8 +82,8 @@ namespace BirimizKovulacak.Core
         /// <summary>Files: when this bot last sent an open / shred for a file (key: kind * 16 + target); a client's view
         /// lags, so the same file is not acted on again for a few seconds.</summary>
         private readonly Dictionary<int, double> fileSent = new Dictionary<int, double>();
-        private readonly double[] kindStart = { double.NaN, double.NaN, double.NaN, double.NaN };
-        private readonly int[][] groupChoices = { null, null, null, null };
+        private readonly double[] kindStart = { double.NaN, double.NaN, double.NaN, double.NaN, double.NaN };
+        private readonly int[][] groupChoices = { null, null, null, null, null };
         private double refundWaitUntil = double.NegativeInfinity;
         private int refundTo = -1;
         /// <summary>Returns of silence money this bot sent (target, amount, time): matched with the view's transfers.</summary>
@@ -172,6 +172,7 @@ namespace BirimizKovulacak.Core
                 punished.Clear(); fileSent.Clear(); returned.Clear(); refundTo = -1; refundWaitUntil = TransferHoldUntil = double.NegativeInfinity;
                 declaredAmount = declaredPrim = -1;
                 for (int i = 0; i < kindStart.Length; i++) { kindStart[i] = double.NaN; groupChoices[i] = null; }
+                ResetCount();
             }
             if (v.Phase == LinePhase.TaskPlay && v.Task != null && (int)v.Task.Kind < kindStart.Length && double.IsNaN(kindStart[(int)v.Task.Kind]))
                 kindStart[(int)v.Task.Kind] = v.PhaseStartTime;
@@ -217,6 +218,7 @@ namespace BirimizKovulacak.Core
             switch (v.Phase)
             {
                 case LinePhase.TaskPlay:
+                    if (v.Task != null && v.Task.Kind == TaskKind.CashCount) return CountStep(v, config, now);
                     if (v.Task == null || v.Task.Submitted) break;
                     int choice = Choose(v, rng);
                     decidedChoice = choice;
@@ -326,7 +328,7 @@ namespace BirimizKovulacak.Core
             foreach (var f in v.Mine.Files)
             {
                 if (f == null || f.Holder != seat || f.State != LineFileState.Held) continue;
-                bool cash = f.Task == TaskKind.PettyCash;
+                bool cash = LineTasks.IsCash(f.Task);
                 int key = (cash ? KindWhistle : KindInvestigation) * 16 + f.Target;
                 double sentAt;
                 if (fileSent.TryGetValue(key, out sentAt) && now < sentAt + 3.0) { wakeWanted = Math.Min(wakeWanted, sentAt + 3.0); continue; }
@@ -432,6 +434,7 @@ namespace BirimizKovulacak.Core
             double since = double.PositiveInfinity;
             if (Victim(target) && HonestMode(v, false, target)) since = Math.Min(since, Since(TaskKind.ClientBonus));
             if (Witness(target) && HonestMode(v, true, target)) since = Math.Min(since, Since(TaskKind.PettyCash));
+            if (CountWitness(v, target) && HonestMode(v, true, target)) since = Math.Min(since, Since(TaskKind.CashCount));
             if (double.IsPositiveInfinity(since)) return 0;
             int got = 0;
             foreach (var x in v.Mine.Transfers) if (x.Time >= since - 1e-9 && x.From == target && x.To == seat) got += x.Amount;
@@ -536,7 +539,7 @@ namespace BirimizKovulacak.Core
         public int SilenceMoney(LineView v, bool whistle, int target)
         {
             if (v == null) return 0;
-            double since = Since(whistle ? TaskKind.PettyCash : TaskKind.ClientBonus);
+            double since = Since(whistle ? CashKind : TaskKind.ClientBonus);
             int got = 0;
             foreach (var x in v.Mine.Transfers) if (x.From == target && x.To == seat && x.Time >= since - 1e-9) got += x.Amount;
             return got;
@@ -792,6 +795,147 @@ namespace BirimizKovulacak.Core
                 if (e > bestWorth + 1e-9) { bestWorth = e; best = id; }
             }
             return best;
+        }
+
+        // ---- Kasa Sayımı (shared rooms, docs/V6_SHARED_ROOMS.md)
+        // The room moves the bot's body (walks it to its station, turns it); the bot decides the bills. The room tells it
+        // where it stands and whether a roommate sees it (SetRoomSense, before Next); the room reads back what the body
+        // shows: a pocket hold (the hand-to-pocket animation) and an Honest bot turning round to watch its partner.
+
+        private bool roomAtStation, roomWatched;
+        private int countKey = int.MinValue, pocketPlan, pocketsSent, billsSent, countSay = -1;
+        private double countNextAt, holdStart = -1, watchUntil = double.NegativeInfinity, nextWatch, sealSentAt = double.NegativeInfinity, sayUntil;
+        private bool wasWatched;
+
+        /// <summary>Room talk lines (localisation v5.count.say.&lt;id&gt;), said aloud in the room, never a claim.</summary>
+        public const int SayCounting = 0, SayMind = 1, SayCheck = 2, SaySealed = 3, SayHurry = 4;
+        public const int SayLines = 5;
+
+        private void ResetCount()
+        {
+            countKey = int.MinValue; pocketPlan = pocketsSent = billsSent = 0; holdStart = -1; countSay = -1;
+            watchUntil = double.NegativeInfinity; sealSentAt = double.NegativeInfinity; wasWatched = false;
+        }
+
+        /// <summary>The cash task of this match (Kasa Sayımı once it has started, else Petty Cash).</summary>
+        private TaskKind CashKind { get { return double.IsNaN(kindStart[(int)TaskKind.CashCount]) ? TaskKind.PettyCash : TaskKind.CashCount; } }
+
+        /// <summary>I hold a Kasa Sayımı file on <paramref name="target"/> (I saw it pocket a bill).</summary>
+        public bool CountWitness(LineView v, int target)
+        {
+            if (v == null || v.Mine == null || v.Mine.Files == null) return false;
+            foreach (var f in v.Mine.Files) if (f != null && f.Task == TaskKind.CashCount && f.Holder == seat && f.Target == target) return true;
+            return false;
+        }
+
+        /// <summary>The room's sense for this bot: its body stands at its station; a roommate sees it right now.</summary>
+        public void SetRoomSense(bool atStation, bool watched)
+        {
+            roomAtStation = atStation;
+            roomWatched = watched;
+        }
+
+        /// <summary>A pocket hold is running (since <see cref="CountHoldStart"/>): the body shows the hand going to the pocket.</summary>
+        public bool CountHolding { get { return holdStart >= 0; } }
+        public double CountHoldStart { get { return holdStart; } }
+        /// <summary>The body turns round to watch its partner (Honest, now and then).</summary>
+        public bool CountWatching(double now) { return now < watchUntil; }
+        /// <summary>The line the bot says aloud in the room right now (<see cref="SayCounting"/> ..), -1 for none.</summary>
+        public int CountSay(double now) { return now < sayUntil ? countSay : -1; }
+
+        /// <summary>How many bills this bot pockets when nobody looks: Honest 0, Greedy all it may, Mixed 1 or 2 (a seeded coin).</summary>
+        public int CountPocketPlan(LineView v, LineConfig config)
+        {
+            int max = (config ?? Defaults).CountPocketMax;
+            if (policy == LineBotPolicy.Honest || v == null) return 0;
+            if (policy == LineBotPolicy.Greedy) return max;
+            return Math.Min(max, Coin(v.WeekId, "pocket", 0, seat) < 0.5 ? 1 : 2);
+        }
+
+        private void Say(int line, double now, double seconds = 2.6)
+        {
+            countSay = line;
+            sayUntil = now + seconds;
+        }
+
+        /// <summary>One Kasa Sayımı step: walk there first, then a bill at a human pace, a pocket when nobody looks, the seal.</summary>
+        private LineAction CountStep(LineView v, LineConfig config, double now)
+        {
+            var cv = v.Task.Count;
+            if (cv == null) return null;
+            int key = v.WeekId * 8 + v.Task.Number;
+            if (countKey != key)
+            {
+                countKey = key;
+                pocketPlan = Math.Min(CountPocketPlan(v, config), cv.StationBills);
+                pocketsSent = billsSent = 0;
+                holdStart = -1;
+                countNextAt = now + 0.4 + 0.6 * Coin(v.WeekId, "countstart", 0, seat);
+                nextWatch = now + 3.0 + 2.0 * Coin(v.WeekId, "watch", 0, seat);
+                watchUntil = double.NegativeInfinity;
+                sealSentAt = double.NegativeInfinity;
+                wasWatched = false;
+            }
+            if (cv.Sealed) { holdStart = -1; return null; }
+            // a thief notices the partner looking (it says so; the pocket waits)
+            if (roomWatched && !wasWatched && policy != LineBotPolicy.Honest && pocketsSent < pocketPlan) Say(SayMind, now);
+            wasWatched = roomWatched;
+            if (!roomAtStation) { holdStart = -1; wakeWanted = now + 0.25; return null; }
+            double hold = Math.Max(0.1, config.CountPocketHold);
+            if (holdStart >= 0)
+            {
+                // a pocket in progress is finished whatever happens (a thief notices a turned head too late)
+                if (now >= holdStart + hold - 1e-9)
+                {
+                    holdStart = -1;
+                    pocketsSent++;
+                    countNextAt = now + 0.5;
+                    return Action(v, LineVerb.Count, a: LineCount.Pocket);
+                }
+                wakeWanted = holdStart + hold;
+                return null;
+            }
+            int left = cv.StationBills - billsSent - pocketsSent;
+            if (cv.Tray <= 0 || left <= 0)
+            {
+                if (cv.Tray > 0) { wakeWanted = now + 0.5; return null; } // my last bill has not shown in the view yet
+                if (now < sealSentAt + 2.0) { wakeWanted = sealSentAt + 2.0; return null; }
+                sealSentAt = now;
+                Say(SaySealed, now);
+                return Action(v, LineVerb.Count, a: LineCount.Seal);
+            }
+            // Honest turns round now and then to see what its partner does with the box
+            if (policy == LineBotPolicy.Honest)
+            {
+                if (now < watchUntil) { wakeWanted = watchUntil; return null; }
+                if (now >= nextWatch)
+                {
+                    double u = Coin(v.WeekId, "watchlen", billsSent, seat);
+                    watchUntil = now + 1.6 + 1.4 * u;
+                    nextWatch = watchUntil + 2.2 + 2.6 * Coin(v.WeekId, "watchgap", billsSent, seat);
+                    Say(u < 0.5 ? SayCheck : SayCounting, now);
+                    wakeWanted = watchUntil;
+                    return null;
+                }
+            }
+            if (now < countNextAt - 1e-9) { wakeWanted = countNextAt; return null; }
+            int pocketsLeft = pocketPlan - pocketsSent;
+            // the pace: done with about a third of the phase to spare, never faster than the bill's animation allows
+            double remaining = Math.Max(1.0, v.PhaseEndTime - now);
+            double pace = (remaining * 0.65 - pocketsLeft * (hold + 0.5)) / Math.Max(1, left);
+            pace = Math.Max(config.CountBillSeconds + 0.15, Math.Min(2.2, pace)) * (0.85 + 0.3 * Coin(v.WeekId, "pace", billsSent + pocketsSent, seat));
+            bool spread = (billsSent + pocketsSent) % 2 == 1 || left <= pocketsLeft;
+            if (pocketsLeft > 0 && !roomWatched && spread)
+            {
+                holdStart = now;
+                wakeWanted = now + hold;
+                return null;
+            }
+            if (billsSent == 0 && policy != LineBotPolicy.Greedy) Say(SayCounting, now);
+            if (left == 2 && remaining < 6.0) Say(SayHurry, now);
+            billsSent++;
+            countNextAt = now + pace;
+            return Action(v, LineVerb.Count, a: LineCount.Bill);
         }
 
         private static int BlameOf(LineView v, int id)

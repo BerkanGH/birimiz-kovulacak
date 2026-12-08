@@ -318,6 +318,7 @@ namespace BirimizKovulacak.Core
             }
             foreach (var f in files) r.Files.Add(FileView(f));
             r.Stakes = StakesView();
+            CountResults(r);
             result = LineCodec.Clone(r);
             result.ResultHash = LineCodec.HashResult(result);
         }

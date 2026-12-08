@@ -103,10 +103,13 @@ namespace BirimizKovulacak.Core
         public int CashTake;
         /// <summary>Weekend Shift: a skipper's pay when the shift is staffed.</summary>
         public int ShiftSkipPay;
+        /// <summary>Kasa Sayımı (shared rooms; it plays at the cash slot's level): the bills of a pair room; 0 when the
+        /// match has no Kasa Sayımı.</summary>
+        public int CountBills;
 
         public int Level(TaskKind task)
         {
-            return task == TaskKind.ClientBonus ? LevelBonus : task == TaskKind.PettyCash ? LevelCash : task == TaskKind.WeekendShift ? LevelShift : LineStakes.Normal;
+            return task == TaskKind.ClientBonus ? LevelBonus : LineTasks.IsCash(task) ? LevelCash : task == TaskKind.WeekendShift ? LevelShift : LineStakes.Normal;
         }
     }
 
@@ -266,6 +269,57 @@ namespace BirimizKovulacak.Core
         public int Takers = -1;
         /// <summary>Weekend Shift, after reveal: the public volunteer roster.</summary>
         public List<int> Roster = new List<int>();
+        /// <summary>Kasa Sayımı: my station and what my room can see; null for the other tasks.</summary>
+        public LineCountView Count;
+    }
+
+    /// <summary>
+    /// Kasa Sayımı (shared rooms), my side of it: my tray, envelope and pocket, the stations of my room as anyone in the
+    /// room sees them (tray left, sealed: never what a roommate pocketed), the thieves I saw myself (nobody else is told),
+    /// and after the reveal my room's outcome (bonus or not; never what the others pocketed).
+    /// </summary>
+    [Serializable]
+    public sealed class LineCountView
+    {
+        /// <summary>Bills of a pair room this match (<see cref="LineStakesView.CountBills"/>) and of my own tray at the start.</summary>
+        public int RoomBills;
+        public int StationBills;
+        public int Tray;
+        public int Counted;
+        public int Pocketed;
+        public bool Sealed;
+        /// <summary>The rules of this match (copied for the screens).</summary>
+        public int Bonus;
+        public int PocketPay;
+        public int PocketMax;
+        /// <summary>Every station of my room (me included), in group order: Counted / Pocketed are -1 for the others.</summary>
+        public List<LineStationView> Stations = new List<LineStationView>();
+        /// <summary>The roommates I saw pocket (and how many times): mine alone.</summary>
+        public List<LineSeenView> Seen = new List<LineSeenView>();
+        /// <summary>After the reveal: the bonus each member of my room got (0 = not every envelope was sealed); -1 before.</summary>
+        public int RoomBonus = -1;
+    }
+
+    [Serializable]
+    public sealed class LineStationView
+    {
+        public int Player;
+        /// <summary>Bills left in the tray (visible across the room).</summary>
+        public int Tray;
+        public bool Sealed;
+        /// <summary>Into the envelope / into the pocket: the player's own view and the results only (-1 otherwise).</summary>
+        public int Counted = -1;
+        public int Pocketed = -1;
+        /// <summary>Results: the room (group index of the task).</summary>
+        public int Room = -1;
+    }
+
+    [Serializable]
+    public sealed class LineSeenView
+    {
+        public int Thief;
+        /// <summary>Pockets of the thief I saw.</summary>
+        public int Times;
     }
 
     [Serializable]
@@ -465,6 +519,10 @@ namespace BirimizKovulacak.Core
         public List<LineFileView> Files = new List<LineFileView>();
         /// <summary>v5.3: the week's agenda the match was played at.</summary>
         public LineStakesView Stakes = new LineStakesView();
+        /// <summary>Shared rooms: every Kasa Sayımı station in full (counted, pocketed, sealed, room); empty without one.</summary>
+        public List<LineStationView> Counts = new List<LineStationView>();
+        /// <summary>Shared rooms: the match was played with <see cref="LineSetup.SharedRooms"/>.</summary>
+        public bool SharedRooms;
     }
 
     [Serializable]

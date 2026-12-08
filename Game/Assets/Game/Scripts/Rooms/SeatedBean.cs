@@ -138,6 +138,9 @@ namespace BirimizKovulacak.Game
         /// legs are shorter than the chair is high, so the standing clips would make the defender smaller; the seated upper
         /// body stays (talk gestures while heard) and the whole bean rises.</summary>
         public void SetStanding(bool standing) { _standing = standing; }
+        /// <summary>Shared rooms (docs/V6_SHARED_ROOMS.md): a walking colleague's base state (Locomotion, Placing, Fiddling)
+        /// replaces the idle and talk states; the face, blinking and lip flap carry on.</summary>
+        public void SetBodyState(int stateHash) { _idleHash = _talkHash = stateHash; }
         public bool Standing => _standing;
         /// <summary>The head turn shown right now (degrees, right +): the head bone takes 70 % of it, the body 30 %.</summary>
         public float HeadYaw => _headYaw;

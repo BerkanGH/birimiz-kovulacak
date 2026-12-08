@@ -96,7 +96,15 @@ namespace BirimizKovulacak.Game
             return s != null && s.Occupied && s.Connected && !s.Virtual;
         }
 
-        public bool TryGetPosition(int slot, out VoiceVec3 position) { position = default; return false; }
+        /// <summary>Shared rooms: where a person stands in their room (the rooms stand far apart, so a room hears only itself).</summary>
+        public bool TryGetPosition(int slot, out VoiceVec3 position)
+        {
+            position = default;
+            Vector3 p;
+            if (_host.Rooms == null || !_host.Rooms.TryWorldPosition(slot, out p)) return false;
+            position = new VoiceVec3(p.x, p.y + 1.5f, p.z);
+            return true;
+        }
 
         // ---- IVoiceCallState
         public int GetCallPartner(int slot) { var e = _host.Engine; return e != null ? e.CallPartner(slot) : -1; }
@@ -110,6 +118,8 @@ namespace BirimizKovulacak.Game
             {
                 var e = _host.Engine;
                 if (e == null) return VoiceMode.AllHear; // lobby
+                // shared rooms (Kasa Sayımı): calls as usual plus open voice within each room (proximity)
+                if (_host.Rooms != null && _host.Rooms.Active && LineClient.IsCallsPhase(e.Phase)) return VoiceMode.Office;
                 return LineClient.IsCallsPhase(e.Phase) ? VoiceMode.Calls : VoiceMode.AllHear;
             }
         }

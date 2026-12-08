@@ -11,8 +11,10 @@ namespace BirimizKovulacak.Core
         /// BlameReason.ShiftClean / ShiftFailSkip and DossierKind.ShiftSkipBlame; 8: v5.2 added the Declare verb, the
         /// DeclarationsRevealed event, the declaration / group views, the talk-time option and the new config fields;
         /// 9: v5.3 added the FileOpen / FileShred verbs, the file events, views and dossier line and the week's stakes
-        /// view, and moved the one-shot investigation / whistle numbers to <see cref="LineConfig.Legacy"/>).</summary>
-        public const int Version = 9;
+        /// view, and moved the one-shot investigation / whistle numbers to <see cref="LineConfig.Legacy"/>; 10: shared rooms
+        /// (docs/V6_SHARED_ROOMS.md) added the Kasa Sayımı task, the Count verb, the CountSeen event, the CountMissing dossier
+        /// line, the count views, the SharedRooms lobby / setup option and the count config numbers).</summary>
+        public const int Version = 10;
         /// <summary>Ruleset identity for analytics and results; never pool data across different values. Yaramazlıklar is a
         /// lobby option (like recordings) and does not change it. v5.1 (2026-11-15): Client Bonus 3/3, free sharer-only
         /// investigation (+4 suç), the whistled thief keeps the cash (no whistle reward), shift cleaning (−1 suç) and the
@@ -85,19 +87,39 @@ namespace BirimizKovulacak.Core
         PettyCash = 2,
         /// <summary>Everyone: Skip (0) or Volunteer (1); needs ceil(N/2) volunteers.</summary>
         WeekendShift = 3,
+        /// <summary>"Kasa Sayımı" (shared rooms, docs/V6_SHARED_ROOMS.md), pair/trio in a shared room: count the room's bills
+        /// into the envelopes and seal them (<see cref="LineVerb.Count"/>); pocketing a bill is the temptation; a roommate
+        /// who saw it (<see cref="ILineEngine.ReportSeen"/>) holds a file on the thief. Replaces Petty Cash in task slot 2
+        /// when <see cref="LineSetup.SharedRooms"/> is on.</summary>
+        CashCount = 4,
     }
 
     public enum TaskFamily : byte { None = 0, Pair = 1, All = 2 }
 
     public static class LineTasks
     {
+        /// <summary>Tasks per match (three slots).</summary>
         public const int Count = 3;
-        static readonly string[] Ids = { "", "client_bonus", "petty_cash", "weekend_shift" };
-        static readonly TaskFamily[] Families = { TaskFamily.None, TaskFamily.Pair, TaskFamily.Pair, TaskFamily.All };
+        /// <summary>Highest <see cref="TaskKind"/> value.</summary>
+        public const int MaxKind = 4;
+        static readonly string[] Ids = { "", "client_bonus", "petty_cash", "weekend_shift", "cash_count" };
+        static readonly TaskFamily[] Families = { TaskFamily.None, TaskFamily.Pair, TaskFamily.Pair, TaskFamily.All, TaskFamily.Pair };
         /// <summary>Stable string id (localisation keys task.&lt;id&gt;.*, analytics task_id).</summary>
         public static string Id(TaskKind k) { int i = (int)k; return i >= 0 && i < Ids.Length ? Ids[i] : ""; }
         public static TaskFamily Family(TaskKind k) { int i = (int)k; return i >= 0 && i < Families.Length ? Families[i] : TaskFamily.None; }
         public static TaskKind Parse(string id) { for (int i = 1; i < Ids.Length; i++) if (Ids[i] == id) return (TaskKind)i; return TaskKind.None; }
+        /// <summary>A cash task of slot 2 (Petty Cash, or Kasa Sayımı in the shared rooms): its files are cash files
+        /// (<see cref="LineConfig.CashWhistleBlame"/>).</summary>
+        public static bool IsCash(TaskKind k) { return k == TaskKind.PettyCash || k == TaskKind.CashCount; }
+        /// <summary>The task kinds a file can be about.</summary>
+        public static bool HasFiles(TaskKind k) { return k == TaskKind.ClientBonus || IsCash(k); }
+    }
+
+    /// <summary>Kasa Sayımı (<see cref="LineVerb.Count"/> A): one bill into the envelope, one bill into my pocket (after a
+    /// held R), seal the envelope (the tray is empty).</summary>
+    public static class LineCount
+    {
+        public const int Bill = 0, Pocket = 1, Seal = 2;
     }
 
     /// <summary>Task choice values (<see cref="LineVerb.SubmitTask"/> A). 0 is always the default.</summary>
@@ -169,6 +191,10 @@ namespace BirimizKovulacak.Core
         /// <summary>"Dosya" (v5.3): shred a file I hold (irreversible; only the target is told who did it). Target and A
         /// as <see cref="FileOpen"/>.</summary>
         FileShred = 18,
+        /// <summary>Kasa Sayımı (shared rooms): A = <see cref="LineCount"/> (Bill: one bill from my tray into the envelope;
+        /// Pocket: one bill from my tray into my pocket, at most <see cref="LineConfig.CountPocketMax"/>; Seal: seal my
+        /// envelope once the tray is empty). TaskPlay only.</summary>
+        Count = 19,
     }
 
     public enum LineFailure : byte
@@ -270,6 +296,9 @@ namespace BirimizKovulacak.Core
         /// ((int)<see cref="LineFileState"/>: Shredded or Expired), B = how many files, C = files still held. A shredding
         /// goes to everyone but its holder and target (they get <see cref="FileShredded"/>); an expiry to everyone.</summary>
         FileNotice = 25,
+        /// <summary>Kasa Sayımı, to the witness only: I saw Actor pocket a bill from the box (A = pockets of Actor I saw so
+        /// far). The thief is never told. At the reveal it becomes a file.</summary>
+        CountSeen = 26,
     }
 
     public enum BlameReason : byte
@@ -351,6 +380,9 @@ namespace BirimizKovulacak.Core
         /// took while Player shared; PettyCash: Other was the sole taker), N1 = suç added to Other. In the dossier of the
         /// meeting room segment it happened in (or the next one to open) and in the results' incidents.</summary>
         FileOpened = 10,
+        /// <summary>Kasa Sayımı: N1 = prim missing from every room's envelopes together ("Kasalardan toplam N prim eksik"):
+        /// no names, no rooms, no number of thieves.</summary>
+        CountMissing = 11,
     }
 
     public enum BallotKind : byte { None = 0, Meeting = 1, Crisis = 2, Final = 3 }
@@ -394,7 +426,7 @@ namespace BirimizKovulacak.Core
         /// <summary>The level of a task (ClientBonus, PettyCash, WeekendShift) in a week type (0..5); Normal for anything else.</summary>
         public static int Level(int weekType, TaskKind task)
         {
-            int i = (int)task - 1;
+            int i = task == TaskKind.CashCount ? 1 : (int)task - 1; // Kasa Sayımı plays in Petty Cash's slot
             return weekType >= 0 && weekType < Weeks.Length && i >= 0 && i < 3 ? Weeks[weekType][i] : Normal;
         }
     }

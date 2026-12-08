@@ -299,7 +299,7 @@ namespace BirimizKovulacak.Game
         readonly Label _count, _status, _addresses, _consent, _session, _experiments, _rules;
         readonly TextField _group;
         readonly Button _ready, _start, _addBot;
-        readonly Toggle _rec, _pranks;
+        readonly Toggle _rec, _pranks, _rooms;
         readonly List<SlotCard> _cards = new List<SlotCard>();
         int _lastHash = int.MinValue;
         float _nextStatus;
@@ -334,6 +334,9 @@ namespace BirimizKovulacak.Game
             // v5 Yaramazlıklar (on by default)
             _pranks = new Toggle(Loc.T("lobby.pranks_toggle")).Cls("toggle", "lobby-rec-toggle").AddTo(_recHost);
             _pranks.RegisterValueChangedCallback(e => HostLineController.Current?.SetPranks(e.newValue));
+            // shared rooms (docs/V6_SHARED_ROOMS.md): Kasa Sayımı in a shared room instead of Petty Cash (on by default here)
+            _rooms = new Toggle(Loc.T("lobby.rooms_toggle")).Cls("toggle", "lobby-rec-toggle").AddTo(_recHost);
+            _rooms.RegisterValueChangedCallback(e => HostLineController.Current?.SetSharedRooms(e.newValue));
             // v5.2 "Konuşma süresi": Kısa / Normal / Uzun (host only; everyone reads the choice in the note below)
             _talkRow = Box("row", "lobby-talk").AddTo(_week);
             Text(Loc.T("lobby.talk.label"), "lobby-talk-label").AddTo(_talkRow);
@@ -426,7 +429,7 @@ namespace BirimizKovulacak.Game
                 hash = hash * 31 + (s.Occupied ? 1 : 0) + (s.Ready ? 2 : 0) + (s.Connected ? 4 : 0) + (s.IsBot ? 8 : 0) + (s.IsHost ? 16 : 0) + s.Wins * 64 + (s.Name ?? "").GetHashCode();
             foreach (var s in lobby.Slots) hash = hash * 31 + (s.WantsRematch ? 1 : 0);
             hash = hash * 31 + (lobby.StatusKey ?? "").GetHashCode() + (lobby.Experiments != null ? lobby.Experiments.Count : 0) * 5;
-            hash = hash * 31 + (lobby.RecordingsEnabled ? 3 : 0) + (lobby.PranksEnabled ? 7 : 0) + lobby.WeeksPlayed * 131 + c.MySlot * 17 + (isHost ? 1 : 0) + (lobby.WeekRunning ? 5 : 0);
+            hash = hash * 31 + (lobby.RecordingsEnabled ? 3 : 0) + (lobby.PranksEnabled ? 7 : 0) + (lobby.SharedRooms ? 11 : 0) + lobby.WeeksPlayed * 131 + c.MySlot * 17 + (isHost ? 1 : 0) + (lobby.WeekRunning ? 5 : 0);
             hash = hash * 31 + lobby.TalkTime;
             if (hash != _lastHash)
             {
@@ -478,6 +481,7 @@ namespace BirimizKovulacak.Game
             _experiments.Show(_experiments.text.Length > 0);
             _rec.SetValueWithoutNotify(lobby.RecordingsEnabled);
             _pranks.SetValueWithoutNotify(lobby.PranksEnabled);
+            _rooms.SetValueWithoutNotify(lobby.SharedRooms);
             _talkRow.Show(isHost);
             for (int i = 0; i < _talk.Length; i++)
             {
@@ -488,6 +492,7 @@ namespace BirimizKovulacak.Game
             }
             _consent.text = Loc.T(lobby.RecordingsEnabled ? "lobby.recordings_consent" : "lobby.recordings_off")
                 + "\n" + Loc.T(lobby.PranksEnabled ? "lobby.pranks_on" : "lobby.pranks_off")
+                + "\n" + Loc.T(lobby.SharedRooms ? "lobby.rooms_on" : "lobby.rooms_off")
                 + "\n" + Loc.T("lobby.talk.note." + LineTalkTime.Id(LineTalkTime.Valid(lobby.TalkTime) ? lobby.TalkTime : LineTalkTime.Normal));
             _consent.EnableInClassList("lobby-consent-off", !lobby.RecordingsEnabled);
             _start.Show(isHost);

@@ -248,7 +248,7 @@ namespace BirimizKovulacak.Core
                 foreach (var d in r.Incidents)
                 {
                     if (d == null || d.Player != by || d.Other != target || !Punishment(d)) continue;
-                    if (d.Time < time) { time = d.Time; how = d.Kind == DossierKind.Whistle || d.Kind == DossierKind.FileOpened && d.Task == TaskKind.PettyCash ? BreakCashFile : BreakBonusFile; }
+                    if (d.Time < time) { time = d.Time; how = d.Kind == DossierKind.Whistle || d.Kind == DossierKind.FileOpened && LineTasks.IsCash(d.Task) ? BreakCashFile : BreakBonusFile; }
                 }
                 return how >= 0;
             }
@@ -390,6 +390,13 @@ namespace BirimizKovulacak.Core
                             if (ch == null || ch.Choice != LineChoice.Take || ch.Payout <= 0 || Whistled(id)) continue;
                             list.Add(new LineAward { Kind = kind, Player = id, N1 = ch.Payout });
                         }
+                        // shared rooms, Kasa Sayımı: pocketed bills and nobody opened a file on it (N1 = the pocketed prim)
+                        if (r.Counts != null)
+                            foreach (var st in r.Counts)
+                            {
+                                if (st == null || !Seat(st.Player) || st.Pocketed <= 0 || Whistled(st.Player)) continue;
+                                list.Add(new LineAward { Kind = kind, Player = st.Player, N1 = st.Pocketed * Math.Max(1, c.CountPocketPay) });
+                            }
                         list.Sort((a, b) => ByPrim(this, a, b));
                         break;
                     case AwardKind.Snitch:
@@ -472,7 +479,7 @@ namespace BirimizKovulacak.Core
             {
                 if (r.Incidents != null)
                     foreach (var d in r.Incidents)
-                        if (d != null && d.Other == thief && (d.Kind == DossierKind.Whistle || d.Kind == DossierKind.FileOpened && d.Task == TaskKind.PettyCash)) return true;
+                        if (d != null && d.Other == thief && (d.Kind == DossierKind.Whistle || d.Kind == DossierKind.FileOpened && LineTasks.IsCash(d.Task))) return true;
                 return false;
             }
 

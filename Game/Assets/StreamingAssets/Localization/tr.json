@@ -636,5 +636,10 @@
   "ctl.v5.menu": "geri / menü",
   "input.computer": "Bilgisayar",
   "input.record": "Görüşmeyi kaydet (kasetçalar)",
-  "input.use": "Baktığını kullan"
+  "input.use": "Baktığını kullan",
+  "lobby.rooms_toggle": "Ortak odalar",
+  "lobby.rooms_on": "Ortak odalar açık: 2. görev Kasa Sayımı, ortağınla aynı odada (yürü, bak, gör).",
+  "lobby.rooms_off": "Ortak odalar kapalı: 2. görev Küçük Kasa.",
+  "howto.3r.title": "Görev: Kasa Sayımı (ortak oda)",
+  "howto.3r.text": "• 2. görevde ortağınla aynı odadasın; tezgâhlar karşılıklı duvarlarda, sırt sırta.\n• Tepsine bakıp E ile banknotu zarfa koy; tepsin boşalınca zarfa bakıp E ile mühürle.\n• Odadaki bütün zarflar süre bitmeden mühürlenirse herkes +{0} prim alır.\n• R'yi {4} saniye basılı tutarsan banknot cebine gider: +{1} prim (en çok {2}). Elin cebine giderken bakan görür.\n• Gören hakkında dosya tutar (açarsa +{3} suç); görülen bunu görevin sonuna kadar bilmez.\n• Toplantıda müdür yalnızca toplam eksiği söyler. Haftanın gündemine göre odada {5}, {6} ya da {7} banknot olur."
 }

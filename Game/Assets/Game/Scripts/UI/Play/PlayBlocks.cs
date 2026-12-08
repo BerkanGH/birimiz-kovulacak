@@ -176,6 +176,12 @@ namespace BirimizKovulacak.Game
                 case TaskKind.ClientBonus: Big(card, F("focus.task.client_bonus", t.Group.Count >= 3 ? c.BonusTrioNone : c.BonusPairShare, c.BonusPairTaker, c.InvestigationGuiltyBlame)); break;
                 case TaskKind.PettyCash: Big(card, F("focus.task.petty_cash", c.CashTake, c.CashWhistleBlame, c.CashCaughtBlame)); break;
                 case TaskKind.WeekendShift: Big(card, PlayText.ShiftFocus(c, t.Needed >= 0 ? t.Needed : LineConfig.ShiftNeeded(v.Players.Count))); break;
+                case TaskKind.CashCount:
+                    // shared rooms: played with the hands at the counter, not from the computer
+                    Big(card, F("focus.task.cash_count", c.CountBonus, c.CountPocketPay, c.CountPocketMax, c.CashWhistleBlame));
+                    Line(card, F("task.group", PlayText.Names(t.Group.FindAll(id => id != me))));
+                    Line(card, T("office.task_where.cash_count"), "pl-where");
+                    return t.Count != null && t.Count.Sealed ? Done : Todo;
                 default: Big(card, T("hint.TaskPlay")); break;
             }
             if (t.Kind == TaskKind.WeekendShift) Line(card, F("task.everyone", t.Needed >= 0 ? t.Needed : LineConfig.ShiftNeeded(v.Players.Count)));

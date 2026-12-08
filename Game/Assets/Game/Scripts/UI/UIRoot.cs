@@ -177,7 +177,8 @@ namespace BirimizKovulacak.Game
         {
             // v5: the office layer in the player's own office, the meeting room layer at the meeting table (step 3a); the old
             // one-window play screen only without the rooms scene
-            bool office = Rooms.Presenter != null && LineWorldDriver.ShownPlace == LineWorldDriver.Place.Office;
+            // (shared rooms: the office layer stays on, over the room)
+            bool office = Rooms.Presenter != null && (LineWorldDriver.ShownPlace == LineWorldDriver.Place.Office || LineWorldDriver.ShownPlace == LineWorldDriver.Place.Shared);
             bool meeting = Rooms.Presenter != null && LineWorldDriver.ShownPlace == LineWorldDriver.Place.Meeting;
             if (GameInput.Pause != null && GameInput.Pause.WasPressedThisFrame())
             {

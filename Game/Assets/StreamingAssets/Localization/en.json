@@ -241,5 +241,10 @@
   "ctl.v5.menu": "back / menu",
   "input.computer": "Computer",
   "input.record": "Record the call (recorder)",
-  "input.use": "Use what you look at"
+  "input.use": "Use what you look at",
+  "lobby.rooms_toggle": "Shared rooms",
+  "lobby.rooms_on": "Shared rooms on: task 2 is the Cash Count, in one room with your partner (walk, look, see).",
+  "lobby.rooms_off": "Shared rooms off: task 2 is the Petty Cash.",
+  "howto.3r.title": "Task: Cash Count (shared room)",
+  "howto.3r.text": "• In task 2 you share a room with your partner; the counters stand on opposite walls, back to back.\n• Look at your tray and press E to put a bill in the envelope; once the tray is empty look at the envelope and press E to seal it.\n• If every envelope in the room is sealed before time runs out, everyone gets +{0} prim.\n• Hold R for {4} seconds and the bill goes into your pocket: +{1} prim (at most {2}). Whoever looks while your hand goes to your pocket sees it.\n• Whoever saw it holds a file on you (+{3} blame if opened); you don't know you were seen until the task ends.\n• In the meeting the manager only says the total missing. Depending on the week's agenda the room has {5}, {6} or {7} bills."
 }

@@ -90,6 +90,9 @@ namespace BirimizKovulacak.Core
         /// <summary>Lobby option "Konuşma süresi" (<see cref="LineTalkTime"/>: 0 short, 1 normal, 2 long). The engine scales
         /// the talking phases of its config by <see cref="LineConfig.TalkFactor"/> when the match starts.</summary>
         public int TalkTime = LineTalkTime.Normal;
+        /// <summary>Lobby option "Ortak odalar" (docs/V6_SHARED_ROOMS.md): task slot 2 is Kasa Sayımı, played together in a
+        /// shared room, instead of Petty Cash. Off (the engine's default): the v5.3 match exactly.</summary>
+        public bool SharedRooms;
         /// <summary>Carried across matches of one session; null for the first match.</summary>
         public LineSessionHistory History;
 
@@ -157,6 +160,13 @@ namespace BirimizKovulacak.Core
         void ReportRecording(int pickIndex, int chosenCallId, double now);
         /// <summary>Results: the host ends the match early.</summary>
         void HostContinue(double now);
+        /// <summary>
+        /// Kasa Sayımı, host only: <paramref name="observer"/> saw <paramref name="thief"/> pocket a bill (the host's room
+        /// sight test during the pocket's hold, docs/V6_SHARED_ROOMS.md). Accepted during TaskPlay when both share a room
+        /// and the thief has pocketed; the observer alone is told (<see cref="LineEventType.CountSeen"/>) and holds a file
+        /// on the thief from the reveal. Returns false when nothing was recorded.
+        /// </summary>
+        bool ReportSeen(int observer, int thief, double now);
     }
 
     // ---- lobby / connection
@@ -175,6 +185,8 @@ namespace BirimizKovulacak.Core
         public bool PranksEnabled = true;
         /// <summary>Lobby option "Konuşma süresi" (<see cref="LineTalkTime"/>).</summary>
         public int TalkTime = LineTalkTime.Normal;
+        /// <summary>Lobby option "Ortak odalar" (<see cref="LineSetup.SharedRooms"/>).</summary>
+        public bool SharedRooms;
         /// <summary>Matches finished in this session.</summary>
         public int WeeksPlayed;
         /// <summary>Message key shown when the host cannot start, e.g. "lobby.need_players", "lobby.pool_too_small".</summary>
