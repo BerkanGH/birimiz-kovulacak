@@ -106,6 +106,8 @@ namespace BirimizKovulacak.Game
             _sense.VaultOpen = st != null && st.VaultOpen;
             _sense.RoommateCarrying = mateCarrying;
             _sense.RoommateAtVault = mateAtVault;
+            _sense.AtClient = _sense.AtTerminal = _sense.FileOpen = false;
+            if (room.Kind == SharedRoom.KindClient) RoomAgent.OfferSense(room, st, me, _body.Pose, _input.Members, _input.PoseOf, lc.Config, _sense);
             _bot.SetRoomSense(_sense);
             RoomsPresenter.BotPose = _body.Pose;
         }
@@ -286,6 +288,9 @@ namespace BirimizKovulacak.Game
             if (kind == TaskKind.CashCount && phase == LinePhase.TaskPlay)
                 return new[] { new ShotSpec(6f, "count_room", null), new ShotSpec(20f, "count_mid", null), new ShotSpec(34f, "count_room2", null), new ShotSpec(48f, "count_late", null) };
             if (kind == TaskKind.CashCount && phase == LinePhase.TaskReveal) return new[] { new ShotSpec(1.5f, "count_reveal", null) };
+            if (kind == TaskKind.ClientOffer && v.Task.Offer != null && phase == LinePhase.TaskPlay)
+                return new[] { new ShotSpec(6f, "offer_room", null), new ShotSpec(18f, "offer_mid", null), new ShotSpec(30f, "offer_room2", null), new ShotSpec(44f, "offer_late", null) };
+            if (kind == TaskKind.ClientOffer && v.Task.Offer != null && phase == LinePhase.TaskReveal) return new[] { new ShotSpec(1.5f, "offer_reveal", null) };
             if (kind == TaskKind.WeekendShift && v.Task.Board != null && phase == LinePhase.TaskPlay)
                 return new[] { new ShotSpec(6f, "hall", null), new ShotSpec(20f, "hall_board", null), new ShotSpec(34f, "hall2", null), new ShotSpec(46f, "hall_lock", null) };
             if (kind == TaskKind.WeekendShift && v.Task.Board != null && phase == LinePhase.TaskReveal) return new[] { new ShotSpec(1.5f, "board_reveal", null) };
@@ -417,18 +422,23 @@ namespace BirimizKovulacak.Game
     {
         public enum Place { None, Office, Meeting, Shared }
 
-        /// <summary>Shared rooms (docs/V6_SHARED_ROOMS.md): Kasa Sayımı is played in the group's room, Nöbet Panosu (the
-        /// Weekend Shift's board) in the hall of the whole team (their play and reveal).</summary>
+        /// <summary>Shared rooms (docs/V6_SHARED_ROOMS.md): Müşteri Teklifi is played in the group's client room, Kasa
+        /// Sayımı in the group's vault room, Nöbet Panosu (the Weekend Shift's board) in the hall of the whole team (their
+        /// play and reveal).</summary>
         public static bool SharedTask(LineView v)
         {
             if (v == null || v.Task == null || (v.Phase != LinePhase.TaskPlay && v.Phase != LinePhase.TaskReveal)) return false;
-            return v.Task.Kind == TaskKind.CashCount && v.Task.Count != null || v.Task.Kind == TaskKind.WeekendShift && v.Task.Board != null;
+            return v.Task.Kind == TaskKind.CashCount && v.Task.Count != null || v.Task.Kind == TaskKind.WeekendShift && v.Task.Board != null
+                || v.Task.Kind == TaskKind.ClientOffer && v.Task.Offer != null;
         }
 
-        /// <summary>The shared room of my task: the group's room (its lowest seat) or the hall.</summary>
+        /// <summary>The shared room of my task: the group's room (its lowest seat; a client room above
+        /// <see cref="SharedRooms.ClientKey0"/>) or the hall.</summary>
         public static int SharedKey(LineView v)
         {
-            return v.Task.Kind == TaskKind.WeekendShift ? SharedRooms.HallKey : SharedRooms.KeyOf(v.Task.Group);
+            if (v.Task.Kind == TaskKind.WeekendShift) return SharedRooms.HallKey;
+            int key = SharedRooms.KeyOf(v.Task.Group);
+            return v.Task.Kind == TaskKind.ClientOffer && key >= 0 ? SharedRooms.ClientKey0 + key : key;
         }
 
         /// <summary>My place in the sorted group (where I come in, side by side with the others).</summary>
@@ -552,6 +562,7 @@ namespace BirimizKovulacak.Game
             }
             room.ShowState(RoomSync.State, v.Task.Count, me, cam, dt, lc.Now);
             if (v.Task.Board != null) room.ShowBoard(v.Task.Board, id => lc.NameOf(id), id => lc.ColorOf(id), dt);
+            if (v.Task.Offer != null) room.ShowOffer(v.Task.Offer, RoomSync.State, me, cam, dt, lc.Now, id => lc.NameOf(id), id => lc.ColorOf(id));
             RoomSync.TickLocal();
             RoomsPresenter.Instance.SetTimeOfDay(TimeOfDay(v, lc.Now));
         }

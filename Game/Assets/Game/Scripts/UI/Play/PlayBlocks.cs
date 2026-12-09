@@ -146,7 +146,7 @@ namespace BirimizKovulacak.Game
             if (s == null || s.Scheme != LineStakes.Permutation) return;
             Sub(p, T("stakes.title"));
             var row = Wrap(p);
-            foreach (var task in new[] { TaskKind.ClientBonus, TaskKind.PettyCash, TaskKind.WeekendShift }) StakeChip(row, s, task);
+            foreach (var task in new[] { TaskKind.ClientBonus, TaskKind.PettyCash, TaskKind.WeekendShift }) StakeChip(row, s, PlayText.RoomTask(s, task));
             Line(p, T("stakes.note"), "pl-dim");
         }
 
@@ -192,6 +192,13 @@ namespace BirimizKovulacak.Game
                     Line(card, F("task.group", PlayText.Names(t.Group.FindAll(id => id != me))));
                     Line(card, T("office.task_where.cash_count"), "pl-where");
                     return t.Count != null && t.Count.Sealed ? Done : Todo;
+                case TaskKind.ClientOffer:
+                    // shared rooms: played with the hands in the client room, by role
+                    Big(card, F("focus.task.client_offer", c.OfferCommission, c.OfferFileBlame));
+                    if (t.Offer != null) Line(card, T(t.Offer.Role == LineOffer.RoleAnalyst ? "focus.task.offer_analyst" : "focus.task.offer_seller"), "pl-good");
+                    Line(card, F("task.group", PlayText.Names(t.Group.FindAll(id => id != me))));
+                    Line(card, T("office.task_where.client_offer"), "pl-where");
+                    return t.Offer != null && t.Offer.Rung ? Done : Todo;
                 default: Big(card, T("hint.TaskPlay")); break;
             }
             if (t.Kind == TaskKind.WeekendShift) Line(card, F("task.everyone", t.Needed >= 0 ? t.Needed : LineConfig.ShiftNeeded(v.Players.Count)));
@@ -243,6 +250,16 @@ namespace BirimizKovulacak.Game
             else if (v.Phase == LinePhase.Break) Big(card, T(t.Number == 0 ? "break.next_task" : "break.meeting")); // breaks follow tasks 1 and 2 only
             else Big(card, T("hint.TaskReveal"));
             if (!t.Revealed) { Line(card, T("task.not_revealed"), "pl-dim"); return state; }
+            // Müşteri Teklifi: the room's outcome (who took a commission stays secret: no choice chips)
+            var ov = t.Kind == TaskKind.ClientOffer ? t.Offer : null;
+            if (ov != null && ov.RevealBudget >= 0)
+            {
+                Bold(!ov.Rung ? T("offer.reveal.no_bell") : ov.Deal ? F("offer.reveal.deal", ov.Price) : T("offer.reveal.walkout"), "pl-sub", ov.Deal ? "pl-good" : "pl-bad").AddTo(card);
+                Line(card, ov.Rung ? F("offer.reveal.budget", ov.RevealBudget, ov.RevealBellBudget, ov.Price) : F("offer.reveal.budget_no_bell", ov.RevealBudget, ov.RevealBellBudget));
+                if (ov.CommissionPaid > 0) Line(card, F("offer.reveal.paid", ov.CommissionPaid), "pl-private");
+                if (t.MyPayout >= 0) Bold(F("task.my_payout", t.MyPayout), "pl-good", "pl-sub").AddTo(card);
+                return state;
+            }
             var row = Wrap(card);
             foreach (var ch in t.Choices)
             {
@@ -318,7 +335,8 @@ namespace BirimizKovulacak.Game
                 case LinePhase.TaskReveal:
                 case LinePhase.Break:
                     if (v.Task == null) return HowToPlayScreen.PageFlow;
-                    return v.Task.Kind == TaskKind.ClientBonus ? HowToPlayScreen.PageBonus : v.Task.Kind == TaskKind.PettyCash ? HowToPlayScreen.PageCash : HowToPlayScreen.PageShift;
+                    return v.Task.Kind == TaskKind.ClientBonus || v.Task.Kind == TaskKind.ClientOffer ? HowToPlayScreen.PageBonus
+                        : v.Task.Kind == TaskKind.PettyCash || v.Task.Kind == TaskKind.CashCount ? HowToPlayScreen.PageCash : HowToPlayScreen.PageShift;
                 case LinePhase.MeetingDossier:
                 case LinePhase.MeetingDiscussion: return v.Day == 0 ? HowToPlayScreen.PageFiles : HowToPlayScreen.PageBlame;
                 case LinePhase.MeetingVote:

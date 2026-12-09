@@ -347,14 +347,20 @@ UiSettings.SetFloat(Rooms.PrefSensitivity, v), v => v.ToString("0.00") + "×");
             {
                 case PageGoal: return new object[] { c.StartPrim };
                 // (the task pages: this match's amounts, then the three levels of the week's agenda)
-                case PageBonus: return new object[] { c.BonusPairShare, c.BonusPairTaker, c.BonusPairSharer, c.BonusPairBothTake, c.InvestigationGuiltyBlame,
+                case PageBonus:
+                    // shared rooms: the bonus page is Müşteri Teklifi's
+                    if (RoomsOn) return new object[] { c.OfferCommission, c.OfferFileBlame, c.OfferPatienceSeconds.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture), c.OfferCoffee,
+                        Range(c.OfferBudgetSmallMin, c.OfferBudgetSmallMax), Range(c.OfferBudgetNormalMin, c.OfferBudgetNormalMax), Range(c.OfferBudgetBigMin, c.OfferBudgetBigMax), c.OfferGap };
+                    return new object[] { c.BonusPairShare, c.BonusPairTaker, c.BonusPairSharer, c.BonusPairBothTake, c.InvestigationGuiltyBlame,
                     c.StakeBonusSmall, c.StakeBonusNormal, c.StakeBonusBig };
                 case PageCash:
                     // shared rooms: the cash page is Kasa Sayımı's
                     if (RoomsOn) return new object[] { c.CountBonus, c.CountPocketPay, c.CountPocketMax, c.CashWhistleBlame, c.CountPocketHold.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture),
                         c.CountBillsSmall, c.CountBillsNormal, c.CountBillsBig };
                     return new object[] { c.CashTake, c.CashCaughtBlame, c.CashWhistleBlame, c.StakeCashSmall, c.StakeCashNormal, c.StakeCashBig };
-                case PageShift: return new object[] { c.ShiftSkipPay, c.ShiftVolunteerClean, c.ShiftFailSkipBlame, c.StakeSkipSmall, c.StakeSkipNormal, c.StakeSkipBig };
+                case PageShift:
+                    if (RoomsOn) return new object[] { c.ShiftSkipPay, c.ShiftVolunteerClean, c.ShiftFailSkipBlame, c.ShiftEraseMax, c.ShiftEraseBlame, c.StakeSkipSmall, c.StakeSkipNormal, c.StakeSkipBig };
+                    return new object[] { c.ShiftSkipPay, c.ShiftVolunteerClean, c.ShiftFailSkipBlame, c.StakeSkipSmall, c.StakeSkipNormal, c.StakeSkipBig };
                 case PageBlame: return new object[] { c.BlamePerVote };
                 case PageFiles: return new object[] { c.InvestigationGuiltyBlame, c.CashWhistleBlame };
                 case PageRecorder: return new object[] { c.RecorderUses, Mathf.RoundToInt(c.LeakSeconds) };
@@ -382,8 +388,14 @@ UiSettings.SetFloat(Rooms.PrefSensitivity, v), v => v.ToString("0.00") + "×");
             }
         }
 
-        /// <summary>The localisation id of a page ("3r": the cash page with the shared rooms).</summary>
-        static string Key(int page) { return page == PageCash && RoomsOn ? "3r" : page.ToString(); }
+        /// <summary>The localisation id of a page ("2r" / "3r" / "4r": the task pages with the shared rooms).</summary>
+        static string Key(int page)
+        {
+            if (RoomsOn && (page == PageBonus || page == PageCash || page == PageShift)) return page + "r";
+            return page.ToString();
+        }
+
+        static string Range(int min, int max) { return min + "–" + max; }
 
         readonly VisualElement _card, _pic, _text, _dots;
         readonly Label _title, _body, _pageLabel, _kicker;

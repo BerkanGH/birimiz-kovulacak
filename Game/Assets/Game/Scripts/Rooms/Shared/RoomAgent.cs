@@ -33,7 +33,7 @@ namespace BirimizKovulacak.Game
     /// water cooler, the chairs, the bell, coffee). The engine verbs stay the bot's own; this only moves the body, says
     /// the body's lines (the vault, a heavy bundle, a throw, the camera, coffee, a nice throw) and sends room commands.
     /// </summary>
-    public sealed class RoomAgent
+    public sealed partial class RoomAgent
     {
         public RoomPose Pose;
         int _key = int.MinValue;
@@ -99,6 +99,7 @@ namespace BirimizKovulacak.Game
                 _activity = -1;
                 _activityUntil = 0f;
                 _targetItem = -1;
+                ResetClient();
             }
             _act = RoomActs.None;
             _actTarget = 0;
@@ -109,6 +110,7 @@ namespace BirimizKovulacak.Game
             var carried = st.CarriedBy(c.Slot);
             bool play = v.Phase == LinePhase.TaskPlay;
             if (room.Kind == SharedRoom.KindVault) Kasa(c, st, carried, play, ref goal, ref face, ref watch);
+            else if (room.Kind == SharedRoom.KindClient) Client(c, st, carried, play, ref goal, ref face);
             else Hall(c, st, carried, play, ref goal, ref face);
             if (carried != null && carried.Kind == RoomItem.KindBundle) speed = 1.75f * CarrySlow;
             // a fresh noise: a short look (the feet stop)
@@ -417,7 +419,7 @@ namespace BirimizKovulacak.Game
             var room = c.Room;
             if (_activity < 0 || _clock >= _activityUntil)
             {
-                var list = room.Kind == SharedRoom.KindVault ? VaultToys : HallToys;
+                var list = room.Kind == SharedRoom.KindVault ? VaultToys : room.Kind == SharedRoom.KindClient ? ClientToys : HallToys;
                 _activity = list[_rng.Next(list.Length)];
                 _activityUntil = _clock + 6f + (float)_rng.NextDouble() * 5f;
                 _activityStep = 0;

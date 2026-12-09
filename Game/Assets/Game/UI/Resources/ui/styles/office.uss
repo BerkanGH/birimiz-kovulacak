@@ -371,6 +371,7 @@
 .cnt-carry-text { font-size: 17px; color: rgb(255, 224, 102); white-space: normal; }
 .cnt-banner { position: absolute; bottom: 15%; left: 50%; translate: -50% 0; width: 620px; background-color: rgb(255, 214, 92); border-radius: 18px;
     border-width: 3px; border-bottom-width: 8px; border-color: rgb(31, 42, 68); padding: 10px 24px 12px 24px; align-items: center; rotate: -2deg; }
+.cnt-banner-bad { background-color: rgb(255, 150, 130); }
 .cnt-banner-title { font-size: 40px; color: rgb(31, 42, 68); -unity-text-align: middle-center; }
 .cnt-banner-body { font-size: 18px; color: rgb(60, 50, 30); white-space: normal; -unity-text-align: middle-center; }
 .cnt-notice { position: absolute; top: 150px; left: 50%; translate: -50% 0; width: 640px; background-color: rgb(255, 238, 230); border-radius: 18px;

@@ -857,8 +857,10 @@ namespace BirimizKovulacak.Core
         /// <summary>Room talk lines (localisation v5.room.say.&lt;id&gt;), said aloud in the room, never a claim.</summary>
         public const int SayCounting = 0, SayMind = 1, SayCheck = 2, SaySealed = 3, SayHurry = 4, SayVault = 5, SayMonitor = 6,
             SayHeavy = 7, SayHoop = 8, SayCamera = 9, SayWriteName = 10, SayNotMe = 11, SayNameGone = 12, SayWhoStays = 13,
-            SayCoffee = 14, SayNiceThrow = 15;
-        public const int SayLines = 16;
+            SayCoffee = 14, SayNiceThrow = 15,
+            // Müşteri Teklifi (never a number: the claim is the note board's)
+            SayClientWait = 16, SayClientNote = 17, SayClientContract = 18, SayClientPrice = 19, SayClientCheck = 20, SayClientDeal = 21;
+        public const int SayLines = 22;
 
         /// <summary>What the body shows (<see cref="RoomAct"/>): nothing, a pocket hold, writing on the board, wiping one's own
         /// name, erasing somebody else's.</summary>

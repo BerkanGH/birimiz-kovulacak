@@ -12,7 +12,7 @@ namespace BirimizKovulacak.Game
     /// monitor), the reveal card, the meeting's pooled line. Ortak Salon (five of us): the hall from a corner, the board with
     /// names, the erase ring, the erase-witness notice, the lock banner, the roster card. English samples.
     /// </summary>
-    public static class RoomsMockScenarios
+    public static partial class RoomsMockScenarios
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
         static void Register()

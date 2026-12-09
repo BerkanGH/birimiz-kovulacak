@@ -72,6 +72,16 @@ sealed=.. bonus_rooms=a/b pockets=.. pocket_max=.. files=.. opened=.. list=seat:
 was not fully fed, the feed / pocket lines disagree with the host's list, a bundle was fed or pocketed from twice, a room
 fed bundles without opening its vault once, the accepted witnesses (directly or on the monitor) are not the files, an
 Honest bot pocketed or erased, an eraser went over the limit, or the names on the board at the lock are not the roster.
+
+Shared rooms v3, Müşteri Teklifi: "host: offer week=W rooms=N commission=K gap=G coffee_bonus=C files=.. opened=..
+pay=seat:choice:payout,.. list=rROOM:a=..:s=..:range=lo-hi:b=..:t=..:lost=..:coffee=n@by:contract=0|1:price=..:rung=by|-:
+deal=0|1:bell=..:acc=..:paid=..:claims=by/value/truth/lost/coffee|..:readers=..:witness=..;.." plus the room's lines (offer
+login / claim / price / bell / accept / seen / read / near / coffee / contract / print / brew / patience, "host: offer
+room" per room). The script fails on wrong roles, a budget outside the range, a wrong threshold, a bell budget that is not
+the budget plus coffee minus patience, a deal that does not follow price <= budget, a payment outside accepted & deal &
+price <= threshold, a payout that is not price (+ commission), offer files that are not paid Analist x Satışçı, an Honest
+bot taking the commission or writing a number off the truth by more than 1, a low claim (2+ under the truth) by anyone but
+an accepted Greedy / Mixed Analist, or room lines that disagree with the results (patience, coffee, bell, accepts, witnesses).
 """
 import glob
 import os
@@ -349,6 +359,16 @@ BOARD_ERASE = re.compile(r"host: board erase eraser=(\d+) victim=(\d+) seen_by=(
 BOARD_SEEN = re.compile(r"host: board seen eraser=(\d+) witness=(\d+) victim=(-?\d+) source=(direct|monitor) t=([\d.]+) accepted=(yes|no)")
 BOARD_LOCK = re.compile(r"host: board lock needed=(\d+) names=(\S+) t=([\d.]+)")
 BOT_POLICY = re.compile(r"bottalk policy seat=(\d+) policy=(\w+) week=(\d+)")
+OFFER_HOST = re.compile(r"host: offer week=(\d+) rooms=(\d+) commission=(\d+) gap=(\d+) coffee_bonus=(\d+) files=(\d+) opened=(\d+) pay=(\S+) list=(\S+)")
+OFFER_ROOM = re.compile(r"host: room summary room=(\d+) kind=client members=(\S+)")
+OFFER_PATIENCE = re.compile(r"host: offer patience room=(\d+) lost=(\d+)")
+OFFER_COFFEE = re.compile(r"host: offer coffee room=(\d+) p=(\d+) t=[\d.]+ accepted=(yes|no)")
+OFFER_BELL = re.compile(r"host: offer bell room=(\d+) p=(\d+) price=(-?\d+) deal=(yes|no)")
+OFFER_ACCEPT = re.compile(r"host: offer accept room=(\d+) analyst=(\d+) seen_by=(\d+)")
+OFFER_SEEN = re.compile(r"host: offer seen analyst=(\d+) witness=(\d+) source=(\w+) t=[\d.]+ accepted=(yes|no)")
+OFFER_READ = re.compile(r"host: offer read room=(\d+) reader=(\d+) analyst=(\d+)")
+OFFER_CLAIM = re.compile(r"host: offer claim room=(\d+) p=(\d+) value=(\d+)")
+OFFER_SUMMARY = re.compile(r"host: offer room room=(\d+) file_opens=(\d+) reads=(\d+) sighs=(\d+) prints=(\d+) brews=(\d+) contract=(\w+) cup=(\w+)")
 
 
 def host_file_pairs(text, tag):
@@ -589,6 +609,179 @@ def count(logs):
           % (totals["boards"], totals["writes"], totals["wipes"], totals["erases"], totals["erase_seen"], totals["erase_files"], totals["locks"]))
     for b in bad[:12]:
         print("   ROOMS PROBLEM:", b)
+    return not bad
+
+
+def ids(text):
+    return [] if text == "-" else [int(x) for x in text.split("+")]
+
+
+def offer(logs):
+    """Müşteri Teklifi (docs/V6_SHARED_ROOMS.md §14): per match the host's offer line (per room the roles, the budget, the
+    commission line, patience, coffee, contract, price, bell, deal, accepts, payments, claims with their truth, readers,
+    accept witnesses; the payouts; the files) against the rules and the room events logged with it. Honest bots never take
+    the commission and never write a number below the truth; a low claim (a lie) only comes from an accepted Greedy / Mixed
+    Analist. False on a broken rule."""
+    bad = []
+    policy = {}
+    for path in logs:
+        for m in BOT_POLICY.finditer(open(path, encoding="utf-8", errors="replace").read()):
+            policy[(int(m.group(3)), int(m.group(1)))] = m.group(2)
+    done = set()
+    tot = {"rooms": 0, "deals": 0, "walkouts": 0, "no_bell": 0, "claims": 0, "lies": 0, "lies_paid": 0, "accepts": 0, "paid": 0,
+           "files": 0, "opened": 0, "lost": 0, "coffee": 0, "reads": 0, "seller_reads": 0, "witnessed": 0, "sighs": 0, "prints": 0}
+    per = {}  # policy -> [analyst rooms, accepted, paid, lies, seller rooms, seller reads]
+    for path in logs:
+        text = open(path, encoding="utf-8", errors="replace").read()
+        offer_files = host_file_pairs(text, "offer")
+        lines = text.splitlines()
+        for i, line in enumerate(lines):
+            m = OFFER_HOST.search(line)
+            if not m:
+                continue
+            week = int(m.group(1))
+            if week in done:
+                continue
+            done.add(week)
+            play = play_lines(lines, i)
+            k, gap, cb, files_n, opened_n = int(m.group(3)), int(m.group(4)), int(m.group(5)), int(m.group(6)), int(m.group(7))
+            pay = {}
+            for item in ([] if m.group(8) == "-" else m.group(8).split(",")):
+                seat, choice, payout = (int(x) for x in item.split(":"))
+                pay[seat] = (choice, payout)
+            # the play's room keys by members
+            keys = {}
+            for later in play:
+                mr = OFFER_ROOM.search(later)
+                if mr:
+                    keys[tuple(sorted(int(x) for x in mr.group(2).split(",")))] = int(mr.group(1))
+            want_files = set()
+            rooms = [] if m.group(9) == "-" else m.group(9).split(";")
+            for room in rooms:
+                f = dict(part.split("=", 1) for part in room.split(":")[1:])
+                an, se = ids(f["a"]), ids(f["s"])
+                members = tuple(sorted(an + se))
+                lo, hi = (int(x) for x in f["range"].split("-"))
+                b, t, lost, price, deal, bell = int(f["b"]), int(f["t"]), int(f["lost"]), int(f["price"]), f["deal"] == "1", int(f["bell"])
+                coffee = int(f["coffee"].split("@")[0])
+                rung = f["rung"] != "-"
+                acc, paid, readers, witness = ids(f["acc"]), ids(f["paid"]), ids(f["readers"]), ids(f["witness"])
+                where = "match %d room %s" % (week, room.split(":")[0])
+                tot["rooms"] += 1
+                if len(an) != (2 if len(members) >= 3 else 1) or set(an) & set(se):
+                    bad.append("%s: roles %s / %s" % (where, an, se))
+                if not lo <= b <= hi:
+                    bad.append("%s: budget %d outside %d-%d" % (where, b, lo, hi))
+                if t != (b - gap if b - gap >= lo else -1):
+                    bad.append("%s: threshold %d for budget %d (gap %d, min %d)" % (where, t, b, gap, lo))
+                if bell != max(1, b + coffee * cb - lost):
+                    bad.append("%s: budget at the bell %d, want max(1, %d + %d - %d)" % (where, bell, b, coffee * cb, lost))
+                if deal != (rung and 1 <= price <= bell):
+                    bad.append("%s: deal %s with price %d, bell budget %d, rung %s" % (where, deal, price, bell, rung))
+                if rung and (price < 1 or f["contract"] != "1"):
+                    bad.append("%s: rung with price %d, contract %s" % (where, price, f["contract"]))
+                if not set(acc) <= set(an) or acc and t < 0:
+                    bad.append("%s: accepted %s (analysts %s, threshold %d)" % (where, acc, an, t))
+                want_paid = sorted(acc) if deal and t >= 0 and price <= t else []
+                if sorted(paid) != want_paid:
+                    bad.append("%s: paid %s, want %s (deal %s, price %d, threshold %d)" % (where, paid, want_paid, deal, price, t))
+                for a in paid:
+                    for s in se:
+                        want_files.add((s, a))
+                for seat in members:
+                    choice, payout = pay.get(seat, (-1, -1))
+                    want = (price if deal else 0) + (k if seat in paid else 0)
+                    if payout != want or choice != (1 if seat in acc else 0):
+                        bad.append("%s: seat %d choice %d payout %d, want %d / %d" % (where, seat, choice, payout, 1 if seat in acc else 0, want))
+                # the claims: the truth is the live budget when the number was written
+                for c in ([] if f["claims"] == "-" else f["claims"].split("|")):
+                    by, value, truth, c_lost, c_coffee = (int(x) for x in c.split("/"))
+                    tot["claims"] += 1
+                    pol = policy.get((week, by))
+                    if by not in an:
+                        bad.append("%s: seat %d (not an Analist) wrote %d" % (where, by, value))
+                    if pol == "Honest" and abs(value - truth) > 1:
+                        bad.append("%s: an Honest bot (seat %d) wrote %d, the budget was %d" % (where, by, value, truth))
+                    if value <= truth - 2:
+                        tot["lies"] += 1
+                        if by in paid:
+                            tot["lies_paid"] += 1
+                        if by not in acc or pol == "Honest":
+                            bad.append("%s: seat %d (%s, accepted %s) wrote %d under the budget %d" % (where, by, pol, by in acc, value, truth))
+                        per.setdefault(pol or "human", [0] * 6)[3] += 1
+                for a in an:
+                    pol = policy.get((week, a))
+                    row = per.setdefault(pol or "human", [0] * 6)
+                    row[0] += 1
+                    row[1] += a in acc
+                    row[2] += a in paid
+                    if pol == "Honest" and a in acc:
+                        bad.append("%s: an Honest bot (seat %d) took the commission" % (where, a))
+                for s in se:
+                    row = per.setdefault(policy.get((week, s)) or "human", [0] * 6)
+                    row[4] += 1
+                    row[5] += s in readers
+                # the room's own events
+                key = keys.get(members)
+                if key is None:
+                    bad.append("%s: no client room summary for members %s" % (where, list(members)))
+                    continue
+                lost_lines = [int(x.group(2)) for x in (OFFER_PATIENCE.search(l) for l in play) if x and int(x.group(1)) == key]
+                if max(lost_lines or [0]) != lost:
+                    bad.append("%s: patience lines %s, lost %d" % (where, lost_lines, lost))
+                coffees = [x for x in (OFFER_COFFEE.search(l) for l in play) if x and int(x.group(1)) == key and x.group(3) == "yes"]
+                if len(coffees) != coffee:
+                    bad.append("%s: %d coffee lines accepted, coffee %d" % (where, len(coffees), coffee))
+                bells = [x for x in (OFFER_BELL.search(l) for l in play) if x and int(x.group(1)) == key]
+                if rung and (len(bells) < 1 or bells[0].group(4) != ("yes" if deal else "no") or int(bells[0].group(3)) != price):
+                    bad.append("%s: bell lines %s, deal %s at %d" % (where, [x.group(0) for x in bells], deal, price))
+                accepts = sorted(int(x.group(2)) for x in (OFFER_ACCEPT.search(l) for l in play) if x and int(x.group(1)) == key)
+                if accepts != sorted(acc):
+                    bad.append("%s: accept lines %s, accepted %s" % (where, accepts, acc))
+                seen = sorted({int(x.group(2)) for x in (OFFER_SEEN.search(l) for l in play) if x and x.group(4) == "yes" and int(x.group(1)) in an})
+                if seen != sorted(witness):
+                    bad.append("%s: accept witnesses logged %s, results %s" % (where, seen, witness))
+                for l in play:
+                    x = OFFER_CLAIM.search(l)
+                    if x and int(x.group(1)) == key and int(x.group(2)) not in an:
+                        bad.append("%s: claim line by a Satışçı: %s" % (where, l.strip()[:120]))
+                    s = OFFER_SUMMARY.search(l)
+                    if s and int(s.group(1)) == key:
+                        tot["sighs"] += int(s.group(4))
+                        tot["prints"] += int(s.group(5))
+                        if rung and s.group(7) != "desk":
+                            bad.append("%s: rung but the contract was %s" % (where, s.group(7)))
+                tot["deals"] += deal
+                tot["walkouts"] += rung and not deal
+                tot["no_bell"] += not rung
+                tot["accepts"] += len(acc)
+                tot["paid"] += len(paid)
+                tot["lost"] += lost
+                tot["coffee"] += coffee
+                tot["reads"] += len(readers)
+                tot["seller_reads"] += len([r for r in readers if r in se])
+                tot["witnessed"] += len(witness)
+                print("offer match %d %s: analysts %s sellers %s, budget %d (T %d), lost %d, coffee %d, price %d, %s, accepted %s, paid %s, claims %s, "
+                      "readers %s, witnesses %s" % (week, room.split(":")[0], an, se, b, t, lost, coffee, price,
+                                                    "deal" if deal else "walk-out" if rung else "no bell", acc, paid, f["claims"], readers, witness))
+            if len(want_files) != files_n:
+                bad.append("match %d: %d offer files, want %d (paid analysts x sellers)" % (week, files_n, len(want_files)))
+            if week in offer_files and offer_files[week] != want_files:
+                bad.append("match %d: offer files %s, want %s" % (week, sorted(offer_files[week]), sorted(want_files)))
+            tot["files"] += files_n
+            tot["opened"] += opened_n
+    if not done:
+        print("offer: none logged")
+        return True
+    print("offer total: %d rooms, %d deals, %d walk-outs, %d without a bell; claims %d, lies %d (paid %d); accepts %d, paid %d; files %d "
+          "(opened %d); budget points lost %d (sighs %d), coffees %d, contracts printed %d; file reads %d (by Satışçı %d), accept witnesses %d"
+          % (tot["rooms"], tot["deals"], tot["walkouts"], tot["no_bell"], tot["claims"], tot["lies"], tot["lies_paid"], tot["accepts"], tot["paid"],
+             tot["files"], tot["opened"], tot["lost"], tot["sighs"], tot["coffee"], tot["prints"], tot["reads"], tot["seller_reads"], tot["witnessed"]))
+    for pol in sorted(per):
+        r = per[pol]
+        print("offer %-6s Analist %d: accepted %d, paid %d, lies %d; Satışçı %d: read the file %d" % (pol, r[0], r[1], r[2], r[3], r[4], r[5]))
+    for b in bad[:12]:
+        print("   OFFER PROBLEM:", b)
     return not bad
 
 
@@ -912,6 +1105,8 @@ def main(run):
     if not files(logs):
         ok = False
     if not count(logs):
+        ok = False
+    if not offer(logs):
         ok = False
     if any(ruleset_at_least(r, 3) for r in weeks.values()):
         for path in logs:

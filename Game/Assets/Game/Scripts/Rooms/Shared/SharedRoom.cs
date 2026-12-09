@@ -10,6 +10,9 @@ namespace BirimizKovulacak.Game
     {
         public const int None = 0, LockL = 1, LockR = 2, Camera = 3, Machine = 4, Vault = 5, Monitor = 6, Bell = 7, Printer = 8, Cooler = 9,
             Basket = 10, Hoop = 11, Chair0 = 20, Board = 30, Coffee = 31, Vending = 32, Foosball = 33;
+        /// <summary>Müşteri Teklifi's client room: the terminal (the client's file), the price board's two knobs, the note board,
+        /// the client's desk (put the contract / the coffee down), the deal bell on it, the client.</summary>
+        public const int Terminal = 40, PriceUp = 41, PriceDown = 42, NoteBoard = 43, ClientDesk = 44, DealBell = 45, Client = 46;
         public static bool IsChair(int id) { return id >= Chair0 && id < Chair0 + 8; }
     }
 
@@ -42,7 +45,9 @@ namespace BirimizKovulacak.Game
     /// a Kasa Sayımı group shares (about 14 × 10 m: the vault with its two locks and the safe camera, the counting machine,
     /// the camera's monitor, shelves, a partition and a column to hide behind, a printer, a paper basket and a hoop, a water
     /// cooler, swivel chairs, a desk bell and a rubber duck) or the "Ortak Salon" hall of the whole team for Nöbet Panosu
-    /// (about 18 × 14 m: the board, coffee, vending, sofas, a hoop, foosball). Every room is a separate place far from the
+    /// (about 18 × 14 m: the board, coffee, vending, sofas, a hoop, foosball), or the "Müşteri Odası" a Müşteri Teklifi group
+    /// shares (the vault room's shell: the client at a desk with the deal bell, the terminal with the client's file, the
+    /// printer, the coffee machine, the split-flap price board, the note board). Every room is a separate place far from the
     /// others (<see cref="SharedRooms"/>), so nobody hears or sees another room.
     /// The room knows its walls and furniture (walking: <see cref="Resolve"/>; flying items: <see cref="Solids"/>), its
     /// usable spots (<see cref="Spots"/>), and who sees what (<see cref="Sees"/>, the camera's view <see cref="CameraSees"/>,
@@ -51,7 +56,7 @@ namespace BirimizKovulacak.Game
     /// </summary>
     public sealed partial class SharedRoom : MonoBehaviour
     {
-        public const int KindVault = 0, KindHall = 1;
+        public const int KindVault = 0, KindHall = 1, KindClient = 2;
         public const float BodyRadius = 0.28f, EyeHeight = 1.56f, TorsoHeight = 1.05f, Ceiling = 3.0f;
         /// <summary>The safe camera's view: half angles (horizontal, vertical) and range.</summary>
         public const float CamHalfH = 42f, CamHalfV = 32f, CamRange = 15f, CamPitch = 24f;
@@ -88,6 +93,13 @@ namespace BirimizKovulacak.Game
         public readonly List<Vector2> Corners = new List<Vector2>();
         /// <summary>Hall: points along the board where people stand to write (bots spread out).</summary>
         public readonly List<Vector2> BoardStands = new List<Vector2>();
+        /// <summary>Client room: the client's head (seated), the places on the desk for the contract and the coffee, the
+        /// terminal's screen centre and the way it faces, where the Satışçı stands by the client (bots spread out).</summary>
+        public Vector3 ClientHead, ContractSpot, CoffeeSpot, ScreenPos;
+        public Vector3 ScreenNormal = Vector3.back;
+        public readonly List<Vector2> ClientStands = new List<Vector2>();
+        /// <summary>Client room: where a printed contract comes out, where a brewed coffee stands.</summary>
+        public Vector3 PrintTray, CoffeeTray;
 
         Transform _art, _phys, _targets;
         int _doorRect = -1;
@@ -217,6 +229,28 @@ namespace BirimizKovulacak.Game
             if (Vector3.Dot(-d, MonitorNormal) <= 0.05f) return false;
             if (!LineRoomSight.InCone(e.x, e.y, e.z, yaw, pitch, MonitorPos.x, MonitorPos.y, MonitorPos.z, c.RoomSightHalfAngle, c.RoomSightRange)) return false;
             return Clear(e, MonitorPos + MonitorNormal * 0.12f);
+        }
+
+        /// <summary>Client room: the observer can read the terminal's screen: close to it (<see cref="LineConfig.OfferScreenRange"/>),
+        /// in front of it, the screen in the view cone and nothing of the room in between (people never block).</summary>
+        public bool ReadsScreen(Vector2 eye, float yaw, float pitch, LineConfig c)
+        {
+            if (Kind != KindClient) return false;
+            if (c == null) c = Defaults;
+            var e = new Vector3(eye.x, EyeHeight, eye.y);
+            Vector3 d = ScreenPos - e;
+            if (new Vector2(d.x, d.z).magnitude > c.OfferScreenRange) return false;
+            if (Vector3.Dot(-d, ScreenNormal) <= 0.05f) return false;
+            if (!LineRoomSight.InCone(e.x, e.y, e.z, yaw, pitch, ScreenPos.x, ScreenPos.y, ScreenPos.z, c.RoomSightHalfAngle, c.RoomSightRange)) return false;
+            return Clear(e, ScreenPos + ScreenNormal * 0.12f);
+        }
+
+        /// <summary>Client room: a body near the client (a Satışçı there keeps the client patient).</summary>
+        public bool NearClient(Vector2 p, LineConfig c)
+        {
+            if (Kind != KindClient) return false;
+            if (c == null) c = Defaults;
+            return new Vector2(p.x - ClientHead.x, p.y - ClientHead.z).magnitude <= c.OfferNearRange;
         }
 
         /// <summary>Kasa: the point is in the vault alcove (behind the partition, in the safe camera's frame).</summary>
@@ -383,15 +417,16 @@ namespace BirimizKovulacak.Game
 
     /// <summary>
     /// The shared rooms of a match, built on demand (each client builds the one it plays in; the host builds every room with
-    /// players for its sight tests). A Kasa Sayımı group's room key is its lowest seat (0..5); the hall's key is
-    /// <see cref="HallKey"/>. Every client finds the same room without knowing the other groups; the rooms stand far apart
+    /// players for its sight tests). A Kasa Sayımı group's room key is its lowest seat (0..5); a Müşteri Teklifi group's
+    /// <see cref="ClientKey0"/> + its lowest seat; the hall's key is <see cref="HallKey"/>. Every client finds the same room without knowing the other groups; the rooms stand far apart
     /// (no voice or sight across them).
     /// </summary>
     public static class SharedRooms
     {
         public const float Spacing = 45f;
-        public const int HallKey = 10;
+        public const int HallKey = 10, ClientKey0 = 20;
         static readonly Vector3 Base = new Vector3(70f, 0f, -20f);
+        static readonly Vector3 ClientBase = new Vector3(70f, 0f, -70f);
         static readonly Vector3 HallAt = new Vector3(70f, 0f, 50f);
         static readonly Dictionary<int, SharedRoom> Rooms = new Dictionary<int, SharedRoom>();
 
@@ -402,7 +437,14 @@ namespace BirimizKovulacak.Game
             return key == int.MaxValue ? -1 : key;
         }
 
-        public static Vector3 Origin(int key) { return key == HallKey ? HallAt : Base + new Vector3(Spacing * key, 0f, 0f); }
+        public static Vector3 Origin(int key)
+        {
+            if (key == HallKey) return HallAt;
+            if (key >= ClientKey0) return ClientBase + new Vector3(Spacing * (key - ClientKey0), 0f, 0f);
+            return Base + new Vector3(Spacing * key, 0f, 0f);
+        }
+
+        public static int KindOf(int key) { return key == HallKey ? SharedRoom.KindHall : key >= ClientKey0 ? SharedRoom.KindClient : SharedRoom.KindVault; }
 
         public static SharedRoom Get(int key)
         {
@@ -411,7 +453,7 @@ namespace BirimizKovulacak.Game
             if (Rooms.TryGetValue(key, out room) && room != null) return room;
             var rp = RoomsPresenter.Instance;
             if (rp == null) return null;
-            room = SharedRoom.Build(rp.Meeting, key, key == HallKey ? SharedRoom.KindHall : SharedRoom.KindVault, Origin(key), rp.transform);
+            room = SharedRoom.Build(rp.Meeting, key, KindOf(key), Origin(key), rp.transform);
             Rooms[key] = room;
             return room;
         }

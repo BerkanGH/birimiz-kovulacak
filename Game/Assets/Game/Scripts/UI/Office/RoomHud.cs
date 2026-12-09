@@ -15,9 +15,9 @@ namespace BirimizKovulacak.Game
     /// thing under it; a ring fills while a hold runs (joint for the vault, red for a secret act). Kasa Sayımı: the intro
     /// card, the panel (vault, machine k/N, camera, my pocket), the carry chip, the witness notice (directly or on the
     /// monitor), the reveal card. Nöbet Panosu: the intro, the panel (names / needed, the time to the lock, my erase), the
-    /// lock banner ("Kalemler bırakılsın!"), the erase-witness notice, the roster card.
+    /// lock banner ("Kalemler bırakılsın!"), the erase-witness notice, the roster card. Müşteri Teklifi: RoomHud.Offer.cs.
     /// </summary>
-    public sealed class RoomHud
+    public sealed partial class RoomHud
     {
         const int RingDots = 24;
         readonly VisualElement _panel, _ring, _prompt, _prompt2, _intro, _reveal, _notice, _carry, _banner;
@@ -124,7 +124,7 @@ namespace BirimizKovulacak.Game
                 _noticeText.SetText(F("board.seen.text", Name(e.Actor), Name(e.Target)));
                 _noticeSub.SetText(T("board.seen.secret"));
             }
-            else return;
+            else if (!OfferEvent(e, me)) return;
             _notice.Show(true);
             UiMotion.PopIn(_notice, 0.3f, 0f, 0.86f);
             _noticeUntil = Time.unscaledTime + 6f;
@@ -137,7 +137,9 @@ namespace BirimizKovulacak.Game
             var task = v != null ? v.Task : null;
             var cv = task != null ? task.Count : null;
             var bv = task != null ? task.Board : null;
-            bool show = inRoom && (cv != null || bv != null);
+            var ov = task != null ? task.Offer : null;
+            _offer = ov;
+            bool show = inRoom && (cv != null || bv != null || ov != null);
             if (!show)
             {
                 if (_panel.IsShown() || _intro.IsShown() || _reveal.IsShown() || _ring.IsShown() || _prompt.IsShown() || _carry.IsShown() || _banner.IsShown()) Reset();
@@ -146,13 +148,15 @@ namespace BirimizKovulacak.Game
             }
             bool play = v.Phase == LinePhase.TaskPlay;
             int key = v.WeekId * 10 + task.Number;
-            if (play && _introKey != key && !MockNoIntro) ShowIntro(lc, v, cv, bv, key, now);
-            if (_intro.IsShown() && (now > _introUntil || !play)) _intro.Show(false);
+            if (play && _introKey != key && !MockNoIntro) { if (ov != null) OfferIntro(lc, v, ov, key, now); else ShowIntro(lc, v, cv, bv, key, now); }
+            if (_intro.IsShown() && (now > _introUntil || !play || MockNoIntro)) _intro.Show(false);
             if (_notice.IsShown() && now > _noticeUntil) _notice.Show(false);
             var st = RoomSync.State;
-            Panel(lc, v, cv, bv, st, play);
+            if (ov != null) OfferPanel(lc, v, ov, st, play); else Panel(lc, v, cv, bv, st, play);
             if (bv != null) Banner(v, bv, key, now);
-            if (v.Phase == LinePhase.TaskReveal && _revealKey != key && (cv != null && cv.RoomBonus >= 0 || bv != null)) ShowReveal(lc, v, cv, bv, key);
+            if (ov != null) OfferBanner(v, ov, key, now);
+            if (v.Phase == LinePhase.TaskReveal && _revealKey != key && ov != null && ov.RevealBudget >= 0) OfferReveal(lc, v, ov, key);
+            else if (v.Phase == LinePhase.TaskReveal && _revealKey != key && (cv != null && cv.RoomBonus >= 0 || bv != null)) ShowReveal(lc, v, cv, bv, key);
             if (v.Phase != LinePhase.TaskReveal && _reveal.IsShown()) _reveal.Show(false);
             Hands(lc, v, cv, bv, st, !blocked, play, now);
         }
@@ -308,9 +312,11 @@ namespace BirimizKovulacak.Game
             string eText = null, rText = null;
             float eSeconds = 1f, rSeconds = 1f;
             bool vaultRoom = room != null && room.Kind == SharedRoom.KindVault;
+            bool clientRoom = room != null && room.Kind == SharedRoom.KindClient && _offer != null;
             if (room != null && st != null)
             {
-                if (vaultRoom && (aim.Spot == RoomSpot.LockL || aim.Spot == RoomSpot.LockR) && !st.VaultOpen && play)
+                if (clientRoom && OfferAim(lc, room, st, aim, carried, me, play, now, ref eHold, ref eTarget, ref eText, ref eSeconds, ref rHold, ref rTarget, ref rText, ref rSeconds)) { }
+                else if (vaultRoom && (aim.Spot == RoomSpot.LockL || aim.Spot == RoomSpot.LockR) && !st.VaultOpen && play)
                 { eHold = RoomActs.Lock; eTarget = aim.Spot; eText = T("room.prompt.lock"); }
                 else if (vaultRoom && aim.Spot == RoomSpot.Camera && play)
                 { eHold = RoomActs.Camera; eSeconds = 2f; eText = T(st.CameraTurned ? "room.prompt.camera_back" : "room.prompt.camera_turn"); }
@@ -373,6 +379,8 @@ namespace BirimizKovulacak.Game
             {
                 bool secret = RoomActs.Secret(_holdAct);
                 bool still = secret ? rHeld && rHold == _holdAct && rTarget == _holdTarget : eHeld && eHold == _holdAct && eTarget == _holdTarget;
+                // (the note board: a short tap changes the number instead of writing it)
+                if (!still && _holdAct == RoomActs.Claim && !eHeld && now - _holdStart < 0.35f) OfferNextDigit();
                 if (!still) _holdStart = -1f;
             }
             if (!eHeld && !rHeld) _holdSent = false;
@@ -391,6 +399,7 @@ namespace BirimizKovulacak.Game
                     case RoomActs.Write: lc.Send(LineVerb.Board, a: LineBoard.Write); Sfx.Play("marker", 0.6f); break;
                     case RoomActs.Wipe: lc.Send(LineVerb.Board, a: LineBoard.Wipe); Sfx.Play("eraser", 0.6f); break;
                     case RoomActs.Erase: lc.Send(LineVerb.Board, _holdTarget, LineBoard.Erase); Sfx.Play("eraser", 0.45f); break;
+                    default: OfferHoldDone(lc, _holdAct, _holdTarget); break;
                 }
             }
             // the camera / the vault: the hold ends when the host says it happened (or the key is let go)
@@ -405,7 +414,8 @@ namespace BirimizKovulacak.Game
                 {
                     var cam = world.PovCamera;
                     float yaw = world.Rig != null ? world.Rig.Yaw : 0f, pitch = world.Rig != null ? world.Rig.Pitch : 0f;
-                    if (vaultRoom && aim.Spot == RoomSpot.Machine && carried != null && carried.Kind == RoomItem.KindBundle && play && cv != null && !cv.Sealed)
+                    if (clientRoom && OfferTap(lc, room, st, aim, carried, me, play, now, yaw, pitch)) { }
+                    else if (vaultRoom && aim.Spot == RoomSpot.Machine && carried != null && carried.Kind == RoomItem.KindBundle && play && cv != null && !cv.Sealed)
                     {
                         if (_feedSent != carried.Id || now - _cmdAt > 1.5f) { _feedSent = carried.Id; lc.Send(LineVerb.Count, a: LineCount.Feed, b: carried.Id); Act(RoomActs.Feed, 0.7f, now); }
                     }
@@ -464,13 +474,14 @@ namespace BirimizKovulacak.Game
             bool chip = carried != null;
             if (chip != _carry.IsShown()) _carry.Show(chip);
             if (chip)
-                _carryText.SetText(F(carried.Kind == RoomItem.KindBundle ? "room.carry.bundle" : carried.Kind == RoomItem.KindDuck ? "room.carry.duck" : "room.carry.ball",
+                _carryText.SetText(F(carried.Kind == RoomItem.KindBundle ? "room.carry.bundle" : carried.Kind == RoomItem.KindDuck ? "room.carry.duck"
+                    : carried.Kind == RoomItem.KindContract ? "room.carry.contract" : carried.Kind == RoomItem.KindCoffee ? "room.carry.coffee" : "room.carry.ball",
                     OfficeText.Key(GameInput.Interact)));
         }
 
         void Act(byte act, float seconds, float now) { _shownAct = act; _actUntil = now + seconds; }
 
-        static float HoldSeconds(byte act, float pocket, float write, float erase)
+        float HoldSeconds(byte act, float pocket, float write, float erase)
         {
             switch (act)
             {
@@ -479,11 +490,11 @@ namespace BirimizKovulacak.Game
                 case RoomActs.Wipe: return write;
                 case RoomActs.Erase: return erase;
                 case RoomActs.Camera: return 2f;
-                default: return 1f;
+                default: return OfferHoldSeconds(act);
             }
         }
 
-        static string HoldText(byte act, RoomState st, int me)
+        string HoldText(byte act, RoomState st, int me)
         {
             switch (act)
             {
@@ -495,7 +506,7 @@ namespace BirimizKovulacak.Game
                 case RoomActs.Wipe: return T("room.hold.wipe");
                 case RoomActs.Erase: return T("room.hold.erase");
                 case RoomActs.Pocket: return T("room.hold.pocket");
-                default: return "";
+                default: return OfferHoldText(act);
             }
         }
     }

@@ -275,7 +275,7 @@ namespace BirimizKovulacak.Game
             // v5 step 3a: a pair / trio task starts: who your partner is and how to call them
             var partners = OfficeText.Partners(lc, v);
             // (shared rooms: the room's own intro card names the partner)
-            if (to == LinePhase.TaskPlay && partners.Count > 0 && !(v.Task != null && v.Task.Kind == TaskKind.CashCount))
+            if (to == LinePhase.TaskPlay && partners.Count > 0 && !(v.Task != null && (v.Task.Kind == TaskKind.CashCount || v.Task.Kind == TaskKind.ClientOffer)))
             {
                 var names = new System.Text.StringBuilder();
                 foreach (int id in partners)

@@ -23,8 +23,11 @@ namespace BirimizKovulacak.Game
     public static class RoomActs
     {
         public const byte None = 0, Lock = 1, Camera = 2, Write = 3, Wipe = 4, Pocket = 5, Erase = 6, Use = 7, Drink = 8, Feed = 9,
-            Throw = 10, Cheer = 11, Monitor = 12, Spin = 13, Brew = 14;
-        public static bool Secret(byte act) { return act == Pocket || act == Erase; }
+            Throw = 10, Cheer = 11, Monitor = 12, Spin = 13, Brew = 14,
+            // Müşteri Teklifi: typing the login at the terminal (E held), taking the commission (R held, secret), ringing the
+            // deal bell (E held), writing the claim on the note board (E held; ActTarget = the number), turning a price knob
+            Login = 15, Accept = 16, Ring = 17, Claim = 18, Knob = 19;
+        public static bool Secret(byte act) { return act == Pocket || act == Erase || act == Accept; }
     }
 
     /// <summary>Host noises (<see cref="RoomFx"/>): a 3D sound for the room and something the bots may turn to.</summary>
@@ -32,16 +35,21 @@ namespace BirimizKovulacak.Game
     {
         public const byte Impact = 1, Squeak = 2, Bell = 3, Printer = 4, Vault = 5, LockClick = 6, MachineDing = 7, Swish = 8, Glug = 9,
             Vend = 10, Coffee = 11, Marker = 12, ChairSpin = 13, Foosball = 14, Seal = 15, Pickup = 16, Feed = 17, CameraTurn = 18,
-            BundleThud = 19;
+            BundleThud = 19,
+            // Müşteri Teklifi: the keyboard, the split-flap board, the deal bell (Arg 1 = a deal, 0 = the client walks out),
+            // the client's sigh (patience lost), a paper put on the desk
+            Keys = 20, Flap = 21, DealBell = 22, Sigh = 23, Paper = 24;
     }
 
-    /// <summary>A command from a person to the host (reliable): pick an item up, put it down, throw it, use a spot.</summary>
+    /// <summary>A command from a person to the host (reliable): pick an item up, put it down, throw it, use a spot; print the
+    /// client's contract from my open file (Müşteri Teklifi).</summary>
     public static class RoomCmd
     {
-        public const byte PickUp = 1, Drop = 2, Throw = 3, Use = 4;
+        public const byte PickUp = 1, Drop = 2, Throw = 3, Use = 4, Print = 5;
     }
 
-    /// <summary>One movable thing in a shared room (host-owned): bundles 0..14, paper balls 20.., the rubber duck 30.</summary>
+    /// <summary>One movable thing in a shared room (host-owned): bundles 0..14, paper balls 20.., the rubber duck 30; in a
+    /// client room the contract 40 and the coffee cup 41 (at <see cref="Home"/> they do not exist yet: not drawn).</summary>
     public sealed class RoomItem
     {
         public byte Id;
@@ -52,10 +60,11 @@ namespace BirimizKovulacak.Game
         /// <summary>Room-local position (y up) and orientation.</summary>
         public Vector3 Pos;
         public float Yaw, Tilt;
-        public const byte KindBundle = 0, KindBall = 1, KindDuck = 2;
-        /// <summary>At home (vault shelf, basket, its spot), lying or flying free, carried, in the counting machine.</summary>
-        public const byte Home = 0, Free = 1, Carried = 2, Machine = 3;
-        public const int FirstBall = 20, Balls = 6, Duck = 30;
+        public const byte KindBundle = 0, KindBall = 1, KindDuck = 2, KindContract = 3, KindCoffee = 4;
+        /// <summary>At home (vault shelf, basket, its spot; a contract / coffee not made yet), lying or flying free, carried,
+        /// in the counting machine, put down on the client's desk.</summary>
+        public const byte Home = 0, Free = 1, Carried = 2, Machine = 3, Placed = 4;
+        public const int FirstBall = 20, Balls = 6, Duck = 30, Contract = 40, Cup = 41;
     }
 
     /// <summary>A swivel chair (host-owned 2D physics: pushed by bodies, spun with E).</summary>
@@ -80,6 +89,10 @@ namespace BirimizKovulacak.Game
         public byte HoopTally;
         /// <summary>Seconds the printer still prints.</summary>
         public float PrinterLeft;
+        /// <summary>Client room: the Analist whose client file is open on the terminal (-1 none); seconds the coffee machine
+        /// still brews.</summary>
+        public sbyte FileOpenBy = -1;
+        public float BrewLeft;
         public readonly List<RoomItem> Items = new List<RoomItem>();
         public RoomChair[] Chairs = new RoomChair[0];
 
@@ -90,7 +103,8 @@ namespace BirimizKovulacak.Game
         public RoomState Copy()
         {
             var s = new RoomState { Key = Key, VaultOpen = VaultOpen, CameraTurned = CameraTurned, LockL = LockL, LockR = LockR, CamHolder = CamHolder,
-                LockProgress = LockProgress, CamProgress = CamProgress, HoopTally = HoopTally, PrinterLeft = PrinterLeft, Chairs = (RoomChair[])Chairs.Clone() };
+                LockProgress = LockProgress, CamProgress = CamProgress, HoopTally = HoopTally, PrinterLeft = PrinterLeft, Chairs = (RoomChair[])Chairs.Clone(),
+                FileOpenBy = FileOpenBy, BrewLeft = BrewLeft };
             foreach (var i in Items) s.Items.Add(new RoomItem { Id = i.Id, Kind = i.Kind, State = i.State, Carrier = i.Carrier, Pos = i.Pos, Yaw = i.Yaw, Tilt = i.Tilt });
             return s;
         }
@@ -215,7 +229,7 @@ namespace BirimizKovulacak.Game
 
         public static byte[] PackState(int week, RoomState s)
         {
-            var b = new byte[16 + s.Items.Count * ItemBytes + 1 + s.Chairs.Length * ChairBytes];
+            var b = new byte[16 + s.Items.Count * ItemBytes + 1 + s.Chairs.Length * ChairBytes + 2];
             b[0] = (byte)(week & 0xFF);
             b[1] = (byte)s.Key;
             b[2] = (byte)((s.VaultOpen ? 1 : 0) | (s.CameraTurned ? 2 : 0));
@@ -243,6 +257,9 @@ namespace BirimizKovulacak.Game
                 b[o + 4] = (byte)(yaw & 0xFF); b[o + 5] = (byte)(yaw >> 8);
                 o += ChairBytes;
             }
+            // (client room)
+            b[o] = unchecked((byte)s.FileOpenBy);
+            b[o + 1] = (byte)Mathf.Clamp(Mathf.RoundToInt(s.BrewLeft * 10f), 0, 255);
             return b;
         }
 
@@ -273,6 +290,7 @@ namespace BirimizKovulacak.Game
                 s.Chairs[k] = new RoomChair { Pos = new Vector2(GetI16(b, o), GetI16(b, o + 2)), Yaw = (b[o + 4] | (b[o + 5] << 8)) / 65535f * 360f };
                 o += ChairBytes;
             }
+            if (b.Length >= o + 2) { s.FileOpenBy = unchecked((sbyte)b[o]); s.BrewLeft = b[o + 1] / 10f; }
             return s;
         }
 

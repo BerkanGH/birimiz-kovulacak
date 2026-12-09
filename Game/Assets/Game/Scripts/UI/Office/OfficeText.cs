@@ -39,6 +39,12 @@ namespace BirimizKovulacak.Game
                         var rs = RoomSync.State;
                         return rs != null && rs.VaultOpen ? F("office.now.count", Key(GameInput.Interact)) : F("office.now.count_vault", Key(GameInput.Interact));
                     }
+                    if (t.Kind == TaskKind.ClientOffer && t.Offer != null)
+                    {
+                        todo = !t.Offer.Rung;
+                        if (t.Offer.Rung) return T("office.now.offer_rung");
+                        return F(t.Offer.Role == LineOffer.RoleAnalyst ? "office.now.offer_analyst" : "office.now.offer_seller", Key(GameInput.Interact));
+                    }
                     if (t.Kind == TaskKind.WeekendShift && t.Board != null)
                     {
                         bool on = t.Board.Names.Contains(lc.MySlot);
@@ -63,6 +69,8 @@ namespace BirimizKovulacak.Game
                 }
                     if (t != null && t.Kind == TaskKind.CashCount && t.Count != null && t.Count.RoomBonus >= 0)
                         return F("office.now.reveal_count", t.MyPayout);
+                    if (t != null && t.Kind == TaskKind.ClientOffer && t.MyPayout >= 0)
+                        return F("office.now.reveal_offer", t.MyPayout);
                     if (t != null && t.MyPayout >= 0)
                         return t.Kind == TaskKind.PettyCash ? F("office.now.reveal_payout_cash", t.MyPayout)
                             : t.Kind == TaskKind.WeekendShift ? F("office.now.reveal_payout_shift", t.MyPayout)

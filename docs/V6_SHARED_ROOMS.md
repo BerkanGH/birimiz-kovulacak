@@ -36,7 +36,7 @@ kırmızı "R (basılı tut) · Cebine bir banknot").
 |---|---|
 | **E (bas)** | al / bırak / kullan: desteyi, kâğıt topu, ördeği al; makineye koy; zile bas, yazıcıyı çalıştır, su iç, kahve yap, otomat, langırt, sandalyeyi döndür; elindekini bırak |
 | **E (basılı)** | kasanın kilidi (iki kişi aynı anda), kasa kamerasını duvara çevir / geri çevir (2 sn), panoya adını yaz / sil (1 sn) |
-| **R (basılı)** | gizli hamle: taşıdığın desteden cebine bir banknot (1,5 sn), panodan başkasının adını sil (2 sn) |
+| **R (basılı)** | gizli hamle: taşıdığın desteden cebine bir banknot (1,5 sn), panodan başkasının adını sil (2 sn), Müşteri Teklifi'nde komisyonu kabul et (1,5 sn) |
 | **Sol tık** | elindekini fırlat (kâğıt top, ördek, deste) |
 
 Tutuş sürerken nişangâhın çevresinde bir **halka** dolar: sarı (normal), yeşil (ortak kilit: iki kilidin ortak ilerlemesi),
@@ -278,6 +278,14 @@ Ekran görüntüleri: `Builds/mock/r2b_1920` (tavan, zemin, kasa kapısı).
 | Deste sayısı | ikili oda 5 / 7 / 9, üçlü × 1,5 (v2: 6 / 8 / 10) | `CountBillsSmall / Normal / Big` | Büyük haftada 9 deste 90 sn'ye rahat sığıyor mu, cebe koyan oda yetişemiyor mu? (r2b: hırsızsız odalar 60 sn'de mühürledi) |
 | Silme kuralı (bot) | panoda adı olan, isimler = gereken iken, son 10 sn, Açgözlü %50 / Karışık %25 | `LineBot.Eraser`, `BoardEraseSeconds` | İnsanlar silmeyi ne sıklıkla deniyor? Kurtarma imzası (son 18 sn) gerçekçi mi? |
 | Dürüst izleme | taşıyan arkadaşa bakış; girintide / taşırken monitör 5–8 sn | `LineBot.CountStep`, `CountBundleSeconds` 11 | Monitörden tanıklık oyunda olabiliyor mu, insanlar monitöre gidiyor mu? |
+| Teklif süresi | 90 sn (≥ 60) | `Durations.RoomOffer`, `RoomOfferMinPlay` | Giriş + not + sözleşme + zil 90 sn'ye rahat sığıyor mu? |
+| Bütçe aralığı | 2–4 / 2–5 / 3–6 | `OfferBudget*Min/Max` | Anlaşma primi Kasa ve Pano ile dengede mi? |
+| Komisyon | fark 2, +4 prim, dosya +4 suç | `OfferGap`, `OfferCommission`, `OfferFileBlame` | Analist kabul ediyor mu? Ediyorsa yakalanıyor mu (§14.3: yalan %25–53 tutuyor) |
+| Sabır | 5 sn ilk rahat, sonra yalnız kalınan her 6 sn −1 | `OfferPatienceGrace`, `OfferPatienceSeconds` | Satışçının müşteriden ayrılıp dosyaya bakması gerçek bir bedel mi, cezası çok mu ağır? |
+| Kahve | +1 bütçe, bir kez | `OfferCoffee` | Kahve götürmek değiyor mu? |
+| Tutuşlar | giriş 2 sn, kabul 1,5 sn, not 1 sn, zil 0,6 sn | `OfferLoginHold`, `OfferAcceptHold`, `RoomHud.Offer` | Kabul edilirken omuzdan bakan yakalayabiliyor mu? |
+| Okuma mesafesi | ekrana ≤ 4 m, dönük | `OfferScreenRange`, `SharedRoom.ReadsScreen` | Omuz noktası doğal mı, yoksa Analist "beni izliyor" diye hemen anlıyor mu? |
+| Bot kontrolü | kuşkulu iddiada Dürüst %40 / Açgözlü %70 / Karışık %55 | `LineBot.Verify*` | İnsan Satışçılar ne sıklıkla kontrol ediyor? |
 
 ## 12. Bilinen eksikler
 
@@ -405,3 +413,70 @@ Sayılar başlangıç değerlerinde kaldı (önce → sonra: hepsi aynı). Neden
   dosyalar toplantıdan önce hep açılıyor.
 Kalan aşım oylama sezgisinden (en zengin aday) ve 4 kişideki tek kovmadan geliyor; Teklif'in sayılarıyla düzeltmek ancak
 başka hedefleri bozarak mümkün. İnsan testinde Açgözlü'nün 6 kişilik masada ne kadar kazandığına bakılmalı (§11).
+
+### 14.4 Müşteri Odası
+
+Kasa Odası ile aynı kabuk (14 × 10 m, kapı güneyde), meşe zemin, kiraz duvar; her grubun kendi odası
+(`SharedRooms.ClientKey0` + grubun en küçük koltuğu, odalar `ClientBase`'den yan yana). Kurulum `SharedRoom.Client.cs`.
+
+- **Müşteri:** kuzey ortadaki masada oturan bir fasulye (toplantı odasının patron prefablarından biri, oda anahtarıyla
+  seçiliyor). Başının üstünde bir **sabır balonu**: dolum çubuğu (yeşil / sarı / kırmızı) ve bir cümle ("Eee, fiyat ne?",
+  "Sabrım tükeniyor… −1", "Kahve için sağ olun!"). Satışçı yanındayken çubuk dolu kalır, yalnızken bir sonraki bütçe
+  puanına doğru boşalır; puan düşünce müşteri iç çeker (ses + çöküş tepkisi). Yüz: sakin / sinirli / kızgın / neşeli.
+- **Masa:** parçalardan kurulmuş dikdörtgen ceviz bir masa (1,9 × 0,9 m; hazır yuvarlak mutfak masası zil ve kahve yerini
+  havada bırakıyordu): sözleşme yeri ve kahve yeri (konan şey orada görünür), pirinç **anlaşma zili**. Zil çalınınca anlaşma varsa
+  müşteri sevinir, konfeti patlar; yoksa kalkar, masanın batı ucundan dolaşıp kapıdan çıkıp gider.
+- **Fiyat panosu** (masanın doğusunda, ayaklı): mekanik **split-flap** rakam (fiyat değişince döner ve "tak" sesi),
+  "+" / "−" pirinç düğmeler, "FİYAT" başlığı.
+- **Not tahtası** (kuzey duvar, batı): elle yazılmış "Bütçe: N" ve altında yazanın adı (renginde).
+- **Terminal** (batı duvarı, "MÜŞTERİ KAYITLARI" tabelası): ekranda kapalıyken "Dosya kapalı", açıkken açanın dosyası;
+  ekranı yalnızca okuma mesafesinde (≤ 4 m, ekrana dönük) okuyabilen görür, okumayan "Dosyayı açan: Sarı • • • • •" görür.
+  Arkasında bir omuz noktası (`ShoulderStand`): Satışçı oradan okur.
+- **Yazıcı** (güneybatı): sözleşme 3 sn'de tepsiye düşer. **Kahve makinesi** (kuzeydoğu tezgâh): bir fincan, 3 sn demlenir.
+- Oyuncaklar: kâğıt top sepeti + pota, ördek, su sebili, döner sandalyeler; Kasa Odası'ndaki gibi.
+
+### 14.5 Arayüz ve kontroller (`RoomHud.Offer.cs`)
+
+- **Giriş kartı** (rol başına): "Müşteri Teklifi · Analistsin / Satışçısın", ne yapacağın, ortak(lar) ve rolleri,
+  bütçe aralığı ("Bütçe kişi başı 2–5 prim"), tuşlar. Müdür satırı tost olarak.
+- **Panel:** fiyat ve sözleşme ("Fiyat: 4 · Sözleşme: masada"), müşterinin hali ("Müşteri yalnız: sabrı tükeniyor! ·
+  sabır: bütçe −1 · kahve: bütçe +1"); Analist için dosyadaki canlı bütçe ve komisyon satırı, Satışçı için not tahtası
+  ("bütçe 3 · yazan Sarı") ve okuduğu dosya.
+- **Eller:**
+
+| Nerede | Kim | Tuş |
+|---|---|---|
+| Terminal | Analist | E basılı (2 sn): giriş; dosya açıkken E: sözleşmeyi yazdır (yazdırıldıysa dosyayı kapat); **R basılı (1,5 sn): komisyonu kabul et** (kırmızı halka; ekranı okuyan görür) |
+| Not tahtası | Analist | E dokun: sayıyı bir artır (0–9 döner; başlangıçta dosyadaki canlı bütçe); E basılı (1 sn): yaz |
+| Fiyat panosu | Satışçı | E: "+" / "−" (fiyat yokken ilk basış aralığın alt ucu) |
+| Zil | Satışçı | E basılı (0,6 sn): çal (fiyat yoksa ya da sözleşme masada değilse istem nedenini söyler) |
+| Müşteri masası | herkes | elinde sözleşme / kahve varken E: masaya koy |
+| Kahve makinesi | herkes | E: demle (müşterinin kahvesi bir kez) |
+
+  Rolün olmayan yerde istem yalnızca bilgi verir ("Fiyat panosunu Satışçı ayarlar", "Dosyayı açan: Sarı · ekranı
+  okuyabilirsin"). Ev sahibi aynı kuralları gövdeden denetler (terminale ≤ 1,6 m ve ekrana dönük, not ≤ 3,4 m, pano
+  ≤ 3 m, zil ≤ 2,7 m, tutuşlar gövdede görülmüş olmalı).
+- **Bildirimler:** "EKRANDA SADECE SEN GÖRDÜN · Gördün: Sarı müşterinin gizli komisyonunu kabul etti." (dosya yok, yalnızca
+  bilgi); her düşen bütçe puanında tost; zil çalınınca afiş ("ANLAŞMA!" / kırmızı "MÜŞTERİ GİTTİ").
+- **Açıklama kartı:** sonuç ("Anlaşma: kişi başı +4 prim" / "Müşteri imzalamadı" / "Zil çalınmadı"), "Müşterinin bütçesi: 5
+  (zil anında 4) · Fiyat: 3", varsa benim komisyonum ("+4 senin cebine; Satışçılar hakkında dosya tutar") ya da ödenmediği,
+  gördüğüm kabuller. Bilgisayardaki görev kartı da aynı sonucu gösterir; **seçim çipleri gösterilmez** (kimin komisyon
+  aldığı gizli kalır, motor da başkalarının seçimini görünümden saklar).
+- **Nasıl oynanır:** `SharedRooms` açıkken 2., 3. ve 4. sayfa ortak oda sürümleri ("2r" Müşteri Teklifi, "3r" Kasa Sayımı v2
+  — eski v1 zarf metni güncellendi —, "4r" Nöbet Panosu). Görev ekranındaki yardım düğmesi Müşteri Teklifi'nde 2. sayfayı
+  açar (eskiden Kasa Sayımı'nda yanlışlıkla Nöbet sayfası açılıyordu, düzeltildi).
+- Görev kartı (bilgisayar) rolü söyler; ortak tostu (telefon) bu görevde çıkmaz, giriş kartı ortağı söylüyor.
+
+### 14.6 Botların gövdesi (`RoomAgent.Client.cs`)
+
+`LineBot` hedefi seçer (§24.4), gövde yürür ve işi yapar: Analist terminale gider, girişi E basılı gösterir, okur,
+yalancıysa kimse ekranı okumuyorken R tutuşunu gösterir, not tahtasına gidip sayıyı yazar, gerekirse kahve demleyip
+masaya götürür, sonra dosyayı 3,5 sn yeniden açar (`ReopenSeconds`: kontrol etmek isteyen Satışçıya fırsat), yazdırır,
+yazıcıda bekler, sözleşmeyi masaya taşır. Satışçı müşterinin yanında durur, iddia kuşkuluysa (ima ettiği bütçe aralığın
+tepesinin 1 altından düşük) yazı-tura ile omuz noktasına gidip açık dosyayı okur, fiyat düğmelerini çevirir, sözleşme
+masadayken zili çalar. Gövdenin duyusu (`OfferSense`): terminalde mi, dosya açık mı, müşterinin yanında mı, not
+tahtasında mı, açık dosyamı biri okuyor mu. Oda cümleleri (TR + EN, sayı yok): "Hoş geldiniz! Hemen ilgileniyoruz.",
+"Bütçeyi nota yazdım.", "Sözleşme geliyor!", "Fiyatı panoya koyuyorum.", "Dosyaya ben de bir bakayım…", "Hayırlı olsun!".
+
+İnsan Analist + bot Satışçı: bot not tahtasındaki son sayıyı (sabır ve kahveye göre düzelterek) fiyat yapar, kuşkuluysa
+omzundan okur. İnsan Satışçı: not tahtasını okur, telefonla konuşur ya da omzundan bakar.

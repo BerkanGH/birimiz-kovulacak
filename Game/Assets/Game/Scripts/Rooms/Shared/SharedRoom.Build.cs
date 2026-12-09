@@ -9,7 +9,7 @@ namespace BirimizKovulacak.Game
     /// a teal / mustard wainscot, trims, ceiling with lamps), then the furniture. Every prop's footprint blocks walking, the
     /// tall ones (shelves, the partition, columns, big plants, the vault) also block sight, and flying items bounce off all
     /// of them. Props come from Resources/RoomKit.asset (fronts face −z, pivots at the bottom centre; wall props on the wall
-    /// plane). The two layouts are below: <see cref="BuildVault"/> and <see cref="BuildHall"/>.
+    /// plane). The layouts are below: <see cref="BuildVault"/> and <see cref="BuildHall"/>; the client room is in SharedRoom.Client.cs.
     /// </summary>
     public sealed partial class SharedRoom
     {
@@ -24,7 +24,7 @@ namespace BirimizKovulacak.Game
 
         public static SharedRoom Build(MeetingRoom meeting, int key, int kind, Vector3 origin, Transform parent)
         {
-            var go = new GameObject(kind == KindHall ? "SharedHall" : "SharedRoom_" + key);
+            var go = new GameObject(kind == KindHall ? "SharedHall" : kind == KindClient ? "SharedClient_" + key : "SharedRoom_" + key);
             go.transform.SetParent(parent, false);
             go.transform.position = origin;
             go.transform.rotation = Quaternion.identity;
@@ -40,7 +40,7 @@ namespace BirimizKovulacak.Game
             room._phys.SetParent(go.transform, false);
             room._targets = new GameObject("Targets").transform;
             room._targets.SetParent(go.transform, false);
-            if (kind == KindHall) room.BuildHall(); else room.BuildVault();
+            if (kind == KindHall) room.BuildHall(); else if (kind == KindClient) room.BuildClient(); else room.BuildVault();
             room.BuildDynamic();
             Physics.SyncTransforms();
             return room;

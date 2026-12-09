@@ -37,6 +37,7 @@ namespace BirimizKovulacak.Game
             // shared rooms: Kasa Sayımı is counted, not chosen
             if (v.Phase == LinePhase.TaskPlay && v.Task != null && v.Task.Kind == TaskKind.CashCount) title = T("count.phase");
             if (v.Phase == LinePhase.TaskPlay && v.Task != null && v.Task.Kind == TaskKind.WeekendShift && v.Task.Board != null) title = T("board.phase");
+            if (v.Phase == LinePhase.TaskPlay && v.Task != null && v.Task.Kind == TaskKind.ClientOffer) title = T("offer.phase");
             if (v.Task != null && (v.Phase == LinePhase.TaskPlay || v.Phase == LinePhase.TaskReveal || v.Phase == LinePhase.Break))
                 title = F("header.task", v.Task.Number + 1, LineTasks.Count, Task(v.Task.Kind)) + " · " + title;
             // (v5.2: one meeting before the final, so the phase names say it all; the old flow's meeting 2 is numbered)
@@ -57,6 +58,8 @@ namespace BirimizKovulacak.Game
         public static string Stake(LineStakesView s, TaskKind task)
         {
             if (s == null || s.Scheme != LineStakes.Permutation) return null;
+            // shared rooms: Müşteri Teklifi's level is the client's budget range
+            if (task == TaskKind.ClientOffer) return F("stakes.client_offer." + LineStakes.Id(s.Level(task)), s.OfferMin, s.OfferMax);
             int amount = task == TaskKind.ClientBonus ? s.BonusPot : task == TaskKind.PettyCash ? s.CashTake : task == TaskKind.CashCount ? s.CountBills : s.ShiftSkipPay;
             return F("stakes." + LineTasks.Id(task) + "." + LineStakes.Id(s.Level(task)), amount);
         }
@@ -73,12 +76,22 @@ namespace BirimizKovulacak.Game
                     if (s.Level(task) != level) continue;
                     if (sb.Length > 0) sb.Append(" · ");
                     // shared rooms: Kasa Sayımı plays in the cash slot (bills per room)
-                    sb.Append(Stake(s, task == TaskKind.PettyCash && s.CountBills > 0 ? TaskKind.CashCount : task));
+                    sb.Append(Stake(s, RoomTask(s, task)));
                 }
             return sb.ToString();
         }
 
         static readonly TaskKind[] AgendaTasks = { TaskKind.ClientBonus, TaskKind.PettyCash, TaskKind.WeekendShift };
+
+        /// <summary>Shared rooms: Müşteri Teklifi plays in the bonus slot, Kasa Sayımı in the cash slot (the stakes carry
+        /// their numbers).</summary>
+        public static TaskKind RoomTask(LineStakesView s, TaskKind task)
+        {
+            if (s == null) return task;
+            if (task == TaskKind.PettyCash && s.CountBills > 0) return TaskKind.CashCount;
+            if (task == TaskKind.ClientBonus && s.OfferMax > 0) return TaskKind.ClientOffer;
+            return task;
+        }
 
         /// <summary>What became of a file ("açıldı · Toplantı: dosya", "imha edildi", "süresi doldu", …).</summary>
         public static string FileState(LineFileView f)
@@ -114,6 +127,8 @@ namespace BirimizKovulacak.Game
                 }
                 case TaskKind.CashCount:
                     return F("task.cash_count.rules", c.CountBonus, c.CountPocketPay, c.CountPocketMax, c.CashWhistleBlame);
+                case TaskKind.ClientOffer:
+                    return F("task.client_offer.rules", c.OfferPatienceSeconds.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture), c.OfferCoffee, c.OfferCommission, c.OfferFileBlame);
                 default:
                     return "";
             }

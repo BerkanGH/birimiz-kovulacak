@@ -703,7 +703,7 @@ namespace BirimizKovulacak.Game
         {
             if (r == null || _engine == null) return;
             if (!r.SharedRooms) { MatchLog.Write("host: count week=" + r.WeekId + " rooms=off stations=0"); _rooms.WriteLog(MatchLog.Write); return; }
-            if (r.Counts.Count == 0) { MatchLog.Write("host: count week=" + r.WeekId + " rooms=on v=2 players=0"); LogBoard(r); _rooms.WriteLog(MatchLog.Write); return; }
+            if (r.Counts.Count == 0) { MatchLog.Write("host: count week=" + r.WeekId + " rooms=on v=2 players=0"); LogOffer(r); LogBoard(r); _rooms.WriteLog(MatchLog.Write); return; }
             var c = _engine.Config;
             int pockets = 0, sealedN = 0, files = 0, opened = 0, fed = 0;
             var rooms = new Dictionary<int, bool>();
@@ -727,9 +727,44 @@ namespace BirimizKovulacak.Game
             MatchLog.Write("host: count week=" + r.WeekId + " rooms=on v=2 bundles=" + total + " fed=" + fed + " players=" + r.Counts.Count + " sealed=" + sealedN
                 + " bonus_rooms=" + bonusRooms + "/" + rooms.Count + " pockets=" + pockets + " pocket_max=" + c.CountPocketMax + " files=" + files + " opened=" + opened
                 + " list=" + list);
+            LogOffer(r);
             LogBoard(r);
             _rooms.WriteLog(MatchLog.Write);
         }
+
+        /// <summary>Müşteri Teklifi at Results (verify_logs.py): per room the roles, the budget, the commission line, the
+        /// patience, the coffee, the contract, the price, the bell, the deal, who accepted / was paid, every claim with its
+        /// truth, who read a file, who saw an accept; the payouts; the files.</summary>
+        void LogOffer(LineWeekResult r)
+        {
+            var c = _engine.Config;
+            var list = new System.Text.StringBuilder();
+            foreach (var o in r.Offers)
+            {
+                if (list.Length > 0) list.Append(';');
+                var claims = new System.Text.StringBuilder();
+                foreach (var cl in o.Claims)
+                {
+                    if (claims.Length > 0) claims.Append('|');
+                    claims.Append(cl.By).Append('/').Append(cl.Value).Append('/').Append(cl.Truth).Append('/').Append(cl.Lost).Append('/').Append(cl.Coffee);
+                }
+                list.Append('r').Append(o.Room).Append(":a=").Append(Ids(o.Analysts)).Append(":s=").Append(Ids(o.Sellers))
+                    .Append(":range=").Append(o.RangeMin).Append('-').Append(o.RangeMax).Append(":b=").Append(o.Budget).Append(":t=").Append(o.Threshold)
+                    .Append(":lost=").Append(o.Lost).Append(":coffee=").Append(o.Coffee).Append('@').Append(o.CoffeeBy).Append(":contract=").Append(o.Contract ? 1 : 0)
+                    .Append(":price=").Append(o.Price).Append(":rung=").Append(o.Rung ? o.RungBy.ToString() : "-").Append(":deal=").Append(o.Deal ? 1 : 0)
+                    .Append(":bell=").Append(o.BellBudget).Append(":acc=").Append(Ids(o.Accepted)).Append(":paid=").Append(Ids(o.Paid))
+                    .Append(":claims=").Append(claims.Length > 0 ? claims.ToString() : "-").Append(":readers=").Append(Ids(o.Readers)).Append(":witness=").Append(Ids(o.AcceptWitnesses));
+            }
+            var pay = new System.Text.StringBuilder();
+            foreach (var ch in r.Choices)
+                if (ch.Task == TaskKind.ClientOffer) { if (pay.Length > 0) pay.Append(','); pay.Append(ch.Player).Append(':').Append(ch.Choice).Append(':').Append(ch.Payout); }
+            int files = 0, opened = 0;
+            foreach (var f in r.Files) if (f.Task == TaskKind.ClientOffer) { files++; if (f.State == LineFileState.Opened) opened++; }
+            MatchLog.Write("host: offer week=" + r.WeekId + " rooms=" + r.Offers.Count + " commission=" + c.OfferCommission + " gap=" + c.OfferGap + " coffee_bonus=" + c.OfferCoffee
+                + " files=" + files + " opened=" + opened + " pay=" + (pay.Length > 0 ? pay.ToString() : "-") + " list=" + (list.Length > 0 ? list.ToString() : "-"));
+        }
+
+        static string Ids(List<int> ids) { return ids == null || ids.Count == 0 ? "-" : string.Join("+", ids); }
 
         /// <summary>Nöbet Panosu at Results (verify_logs.py): the roster the engine took from the board, every erase, the files.</summary>
         void LogBoard(LineWeekResult r)

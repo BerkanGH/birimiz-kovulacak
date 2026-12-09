@@ -74,6 +74,7 @@ namespace BirimizKovulacak.Game
             if (_bell != null) _plunger = _bell.Find("Plunger");
             if (_board != null) BuildBoardText();
             if (_monitorDesk != null) BuildFeed();
+            if (Kind == KindClient) BuildClientDynamic();
             // the swivel chairs (moved by the host: pushed by bodies, spun with E)
             foreach (var c in ChairHome)
             {
@@ -315,8 +316,12 @@ namespace BirimizKovulacak.Game
         {
             Transform t;
             if (_items.TryGetValue(it.Id, out t) && t != null) return t;
-            string model = it.Kind == RoomItem.KindBundle ? "KitBundle" : it.Kind == RoomItem.KindBall ? "KitPaperBall" : "RubberDuck";
-            t = Put(model, Vector3.zero, 0f).transform;
+            if (it.Kind == RoomItem.KindContract) t = Contract();
+            else
+            {
+                string model = it.Kind == RoomItem.KindBundle ? "KitBundle" : it.Kind == RoomItem.KindBall ? "KitPaperBall" : it.Kind == RoomItem.KindCoffee ? "Mug" : "RubberDuck";
+                t = Put(model, Vector3.zero, 0f).transform;
+            }
             t.name = "Item" + it.Id;
             foreach (var r in t.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             _items[it.Id] = t;
@@ -353,7 +358,7 @@ namespace BirimizKovulacak.Game
                         var ct = cam.transform;
                         Vector3 w = ct.position + ct.forward * 0.5f + ct.right * 0.17f - ct.up * 0.24f;
                         t.position = w;
-                        t.rotation = ct.rotation * Quaternion.Euler(-12f, it.Kind == RoomItem.KindBundle ? 70f : 20f, 0f);
+                        t.rotation = ct.rotation * Quaternion.Euler(it.Kind == RoomItem.KindContract ? -62f : -12f, it.Kind == RoomItem.KindBundle ? 70f : 20f, 0f);
                         t.gameObject.SetActive(true);
                         continue;
                     }
@@ -369,6 +374,7 @@ namespace BirimizKovulacak.Game
                     }
                 }
                 else if (it.State == RoomItem.Home && it.Kind == RoomItem.KindBall) show = false; // (in the basket's heap)
+                else if (it.State == RoomItem.Home && (it.Kind == RoomItem.KindContract || it.Kind == RoomItem.KindCoffee)) show = false; // (not made yet)
                 if (t.gameObject.activeSelf != show) t.gameObject.SetActive(show);
                 if (!show) continue;
                 Vector3 world = World(pos);
@@ -392,6 +398,8 @@ namespace BirimizKovulacak.Game
                 if (it.State == RoomItem.Carried || it.State == RoomItem.Machine) continue;
                 if (it.Kind == RoomItem.KindBall && it.State == RoomItem.Home) continue;
                 if (it.Kind == RoomItem.KindBundle && it.State == RoomItem.Home && !s.VaultOpen) continue;
+                if ((it.Kind == RoomItem.KindContract || it.Kind == RoomItem.KindCoffee) && it.State == RoomItem.Home) continue;
+                if (it.Kind == RoomItem.KindCoffee && it.State == RoomItem.Placed) continue;
                 Transform t;
                 if (!_items.TryGetValue(it.Id, out t) || t == null || !t.gameObject.activeSelf) continue;
                 Vector3 c = t.position + Vector3.up * (it.Kind == RoomItem.KindBall ? 0f : 0.05f);
@@ -405,6 +413,35 @@ namespace BirimizKovulacak.Game
                 best = it.Id;
             }
             return best;
+        }
+
+        /// <summary>Müşteri Teklifi's contract: a sheet with a red seal and a few lines of print.</summary>
+        Transform Contract()
+        {
+            var root = new GameObject("Contract").transform;
+            root.SetParent(_art, false);
+            var paper = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Destroy(paper.GetComponent<Collider>());
+            paper.transform.SetParent(root, false);
+            paper.transform.localScale = new Vector3(0.21f, 0.004f, 0.297f);
+            paper.transform.localPosition = new Vector3(0f, 0.002f, 0f);
+            paper.GetComponent<Renderer>().sharedMaterial = Mat("M_RmBillPaper", new Color(0.97f, 0.96f, 0.92f));
+            for (int i = 0; i < 5; i++)
+            {
+                var line = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                Destroy(line.GetComponent<Collider>());
+                line.transform.SetParent(root, false);
+                line.transform.localScale = new Vector3(i == 0 ? 0.12f : 0.16f, 0.001f, 0.008f);
+                line.transform.localPosition = new Vector3(0f, 0.0045f, 0.1f - i * 0.03f);
+                line.GetComponent<Renderer>().sharedMaterial = Mat("M_RmGraphite", new Color(0.25f, 0.25f, 0.28f));
+            }
+            var seal = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            Destroy(seal.GetComponent<Collider>());
+            seal.transform.SetParent(root, false);
+            seal.transform.localScale = new Vector3(0.05f, 0.002f, 0.05f);
+            seal.transform.localPosition = new Vector3(0.05f, 0.005f, -0.1f);
+            seal.GetComponent<Renderer>().sharedMaterial = Mat("M_RmSeal", new Color(0.75f, 0.1f, 0.1f));
+            return root;
         }
 
         public Vector3 ItemWorld(int id) { Transform t; return _items.TryGetValue(id, out t) && t != null ? t.position : World(Vector3.zero); }
@@ -437,6 +474,11 @@ namespace BirimizKovulacak.Game
                 case RoomNoise.Pickup: Sfx.PlayAt("pickup", at, vol * 0.6f); break;
                 case RoomNoise.Feed: Sfx.PlayAt("machine_whirr", at, vol); break;
                 case RoomNoise.CameraTurn: Sfx.PlayAt("servo", at, vol); break;
+                case RoomNoise.Keys: Sfx.PlayAt("click", at, vol * 0.7f, Random.Range(0.9f, 1.2f)); break;
+                case RoomNoise.Flap: Sfx.PlayAt("drawer_thunk", at, vol * 0.6f, 1.6f); _flapT = 1f; break;
+                case RoomNoise.DealBell: Sfx.PlayAt("ding", at, 1f); Sfx.PlayAt(fx.Arg != 0 ? "complete" : "deny", at, 0.8f); _plungeT = 1f; break;
+                case RoomNoise.Sigh: Sfx.PlayAt("deny", at, vol * 0.45f, 0.7f); if (_client != null) _client.React(MeetingReaction.Slump, 1.2f); break;
+                case RoomNoise.Paper: Sfx.PlayAt("prank_paper", at, vol * 0.7f); break;
             }
         }
 

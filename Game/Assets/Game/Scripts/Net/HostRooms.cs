@@ -20,7 +20,7 @@ namespace BirimizKovulacak.Game
     /// A secret act's animation goes only to those who see it. Room noises go to the members (sound) and to the bots
     /// (they may turn to look). Toys never touch prim or suç. The log is written only at the results (secrets).
     /// </summary>
-    public sealed class HostRooms
+    public sealed partial class HostRooms
     {
         const int N = LineProtocol.MaxPlayers;
         const float MaxSpeed = 3.4f;
@@ -42,6 +42,12 @@ namespace BirimizKovulacak.Game
             public bool SealedSeen;
             public float BellNext, CoffeeNext, VendNext, FoosNext, PrinterNext;
             public int Throws, Swishes, Bells, Prints, Drinks, Spins, Coffees, Vends, Foos, CamTurns;
+            // Müşteri Teklifi (client room): the contract printing, the Satışçı near the client as last reported, who read
+            // whose file, the patience lost so far, the counters for the summary
+            public double PrintAt = -1;
+            public readonly HashSet<int> Near = new HashSet<int>();
+            public readonly HashSet<int> ReadPairs = new HashSet<int>();
+            public int LastLost, Reads, Sighs, FileOpens, ContractPrints, Brews;
         }
 
         readonly Dictionary<int, Sim> _sims = new Dictionary<int, Sim>();
@@ -89,6 +95,7 @@ namespace BirimizKovulacak.Game
                 _has[i] = false; _key[i] = -1; _holdAct[i] = 0; _holdSince[i] = -1; _holdSeen[i].Clear(); _secretSeen[i].Clear();
                 _secretAt[i] = double.NegativeInfinity; _ballNext[i] = 0f; _agents[i]?.Reset();
             }
+            OfferClear();
         }
 
         public void Reset()
@@ -115,7 +122,8 @@ namespace BirimizKovulacak.Game
             var v = e.BuildView(first, now);
             bool count = v.Task != null && v.Task.Kind == TaskKind.CashCount && v.Task.Count != null;
             bool board = v.Task != null && v.Task.Kind == TaskKind.WeekendShift && v.Task.Board != null;
-            if (!count && !board) { _active = false; return; }
+            bool offer = v.Task != null && v.Task.Kind == TaskKind.ClientOffer && v.Task.Offer != null;
+            if (!count && !board && !offer) { _active = false; return; }
             _config = e.Config;
             if (_active && _week == v.WeekId && _task == v.Task.Number) return;
             _week = v.WeekId; _task = v.Task.Number; _kind = v.Task.Kind;
@@ -127,14 +135,14 @@ namespace BirimizKovulacak.Game
             {
                 var pv = e.BuildView(p.Id, now);
                 if (pv.Task == null) continue;
-                int key = board ? SharedRooms.HallKey : SharedRooms.KeyOf(pv.Task.Group);
+                int key = board ? SharedRooms.HallKey : offer ? SharedRooms.ClientKey0 + SharedRooms.KeyOf(pv.Task.Group) : SharedRooms.KeyOf(pv.Task.Group);
                 _key[p.Id] = key;
                 Sim sim;
                 if (!_sims.TryGetValue(key, out sim))
                 {
                     var room = SharedRooms.Get(key);
                     if (room == null) continue;
-                    sim = NewSim(key, room, board ? 0 : pv.Task.Count.RoomBundles);
+                    sim = NewSim(key, room, board || offer ? 0 : pv.Task.Count.RoomBundles);
                     _sims[key] = sim;
                 }
                 sim.Members.Add(p.Id);
@@ -152,6 +160,7 @@ namespace BirimizKovulacak.Game
             for (int i = 0; i < RoomItem.Balls; i++)
                 s.State.Items.Add(new RoomItem { Id = (byte)(RoomItem.FirstBall + i), Kind = RoomItem.KindBall, State = RoomItem.Home, Pos = room.BallHome });
             s.State.Items.Add(new RoomItem { Id = RoomItem.Duck, Kind = RoomItem.KindDuck, State = RoomItem.Home, Pos = room.DuckHome, Yaw = 200f });
+            if (room.Kind == SharedRoom.KindClient) OfferItems(s, room);
             s.State.Chairs = new RoomChair[room.ChairHome.Count];
             for (int i = 0; i < room.ChairHome.Count; i++)
                 s.State.Chairs[i] = new RoomChair { Pos = new Vector2(room.ChairHome[i].x, room.ChairHome[i].y), Yaw = room.ChairHome[i].z };
@@ -202,6 +211,9 @@ namespace BirimizKovulacak.Game
                 else p.ActTarget = c.Id;
             }
             if ((p.Act == RoomActs.Erase || p.Act == RoomActs.Write || p.Act == RoomActs.Wipe) && room.Kind != SharedRoom.KindHall) p.Act = RoomActs.None;
+            // Müşteri Teklifi's acts only in a client room; the commission's R only at my own open file
+            if (p.Act >= RoomActs.Login && p.Act <= RoomActs.Knob && room.Kind != SharedRoom.KindClient) p.Act = RoomActs.None;
+            if (p.Act == RoomActs.Accept && sim.State.FileOpenBy != slot) p.Act = RoomActs.None;
             var carried = sim.State.CarriedBy(slot);
             p.Carry = carried != null ? (sbyte)carried.Id : (sbyte)-1;
             _pose[slot] = p;
@@ -212,7 +224,8 @@ namespace BirimizKovulacak.Game
 
         void NoteHold(int slot, byte act, byte target, double now)
         {
-            bool hold = act == RoomActs.Lock || act == RoomActs.Camera || act == RoomActs.Write || act == RoomActs.Wipe || act == RoomActs.Pocket || act == RoomActs.Erase;
+            bool hold = act == RoomActs.Lock || act == RoomActs.Camera || act == RoomActs.Write || act == RoomActs.Wipe || act == RoomActs.Pocket || act == RoomActs.Erase
+                        || act == RoomActs.Login || act == RoomActs.Accept || act == RoomActs.Claim;
             // a late pose of a secret hold that already ended in its act does not start a new one
             if (hold && RoomActs.Secret(act) && now - _secretAt[slot] < SecretGrace) return;
             if (hold)
@@ -248,6 +261,7 @@ namespace BirimizKovulacak.Game
         public bool AllowAction(int slot, LineAction a, double now)
         {
             if (a == null || !_active) return true;
+            if (a.Verb == LineVerb.Offer) return OfferAllow(slot, a, now);
             if (a.Verb != LineVerb.Count && a.Verb != LineVerb.Board) return true;
             var sim = SimOf(slot);
             if (sim == null || !_has[slot]) return false;
@@ -278,9 +292,10 @@ namespace BirimizKovulacak.Game
         public void AfterAction(ILineEngine e, int slot, LineAction a, LineActionResult r, double now)
         {
             if (!_active || a == null || r == null || !r.Accepted || slot < 0 || slot >= N) return;
-            if (a.Verb != LineVerb.Count && a.Verb != LineVerb.Board) return;
+            if (a.Verb != LineVerb.Count && a.Verb != LineVerb.Board && a.Verb != LineVerb.Offer) return;
             var sim = SimOf(slot);
             if (sim == null) return;
+            if (a.Verb == LineVerb.Offer) { OfferAfter(e, sim, slot, a, now); return; }
             if (a.Verb == LineVerb.Count && a.A == LineCount.Feed)
             {
                 var it = sim.State.Item(a.B);
@@ -341,7 +356,7 @@ namespace BirimizKovulacak.Game
             foreach (int o in sim.Members)
             {
                 if (o == actor || !_has[o]) continue;
-                int w = sim.Room.Witness(_pose[o], _pose[actor].Pos, sim.State.CameraTurned, _config);
+                int w = SeenHow(sim, o, actor, _holdAct[actor]);
                 if (w < 0) continue;
                 int had;
                 if (!_holdSeen[actor].TryGetValue(o, out had) || w < had) _holdSeen[actor][o] = w;
@@ -354,11 +369,12 @@ namespace BirimizKovulacak.Game
             foreach (int o in sim.Members)
             {
                 if (o == actor || !_has[o] || _secretSeen[actor].Contains(o)) continue;
-                int w = sim.Room.Witness(_pose[o], _pose[actor].Pos, sim.State.CameraTurned, _config);
+                int w = SeenHow(sim, o, actor, _secretKind[actor]);
                 if (w < 0) continue;
                 _secretSeen[actor].Add(o);
                 bool ok = e.ReportSeen(o, actor, w, now);
-                if (_secretKind[actor] == RoomActs.Pocket) Log("host: count seen thief={0} witness={1} source={2} t={3:0.0} accepted={4} late=yes", actor, o, Source(w), now, ok ? "yes" : "no");
+                if (_secretKind[actor] == RoomActs.Accept) Log("host: offer seen analyst={0} witness={1} source={2} t={3:0.0} accepted={4} late=yes", actor, o, Source(w), now, ok ? "yes" : "no");
+                else if (_secretKind[actor] == RoomActs.Pocket) Log("host: count seen thief={0} witness={1} source={2} t={3:0.0} accepted={4} late=yes", actor, o, Source(w), now, ok ? "yes" : "no");
                 else Log("host: board seen eraser={0} witness={1} victim={2} source={3} t={4:0.0} accepted={5} late=yes", actor, o, _secretTarget[actor], Source(w), now, ok ? "yes" : "no");
             }
         }
@@ -394,12 +410,15 @@ namespace BirimizKovulacak.Game
                     if (it == null || it.State == RoomItem.Carried || it.State == RoomItem.Machine) return;
                     if (it.Kind == RoomItem.KindBundle && (!play || it.State == RoomItem.Home && !st.VaultOpen)) return;
                     if (it.Kind == RoomItem.KindBall && it.State == RoomItem.Home) return;
+                    if (!OfferMayPick(it)) return;
                     if (Flat(p.Pos, it.Pos) > 2.7f) return;
+                    bool fromDesk = it.State == RoomItem.Placed;
                     it.State = RoomItem.Carried;
                     it.Carrier = (sbyte)slot;
                     sim.Vel.Remove(it.Id);
                     Noise(sim, it.Kind == RoomItem.KindDuck ? RoomNoise.Squeak : RoomNoise.Pickup, it.Pos, it.Kind == RoomItem.KindDuck ? 0.55f : 0.15f, slot);
                     if (it.Kind == RoomItem.KindBundle) Log("host: count carry room={0} p={1} bundle={2} t={3:0.0}", sim.Key, slot, it.Id, HostNow());
+                    if (it.Kind == RoomItem.KindContract) OfferContractTaken(sim, slot, fromDesk);
                     return;
                 }
                 case RoomCmd.Drop:
@@ -424,6 +443,7 @@ namespace BirimizKovulacak.Game
                     var s = room.Spot(arg);
                     if (s == null) return;
                     if (Flat(p.Pos, s.Point) > s.Reach + 1.4f) return;
+                    if (room.Kind == SharedRoom.KindClient && OfferUse(sim, slot, arg, t)) return;
                     if (arg == RoomSpot.Basket) { if (st.CarriedBy(slot) == null) TakeBall(sim, slot, p); return; }
                     if (arg == RoomSpot.Bell) { if (t < sim.BellNext) return; sim.BellNext = t + 0.5f; sim.Bells++; Noise(sim, RoomNoise.Bell, s.Point, 0.75f, slot); return; }
                     if (arg == RoomSpot.Printer) { if (t < sim.PrinterNext) return; sim.PrinterNext = t + 4f; st.PrinterLeft = 3f; sim.Prints++; Noise(sim, RoomNoise.Printer, s.Point, 1f, slot); return; }
@@ -441,6 +461,9 @@ namespace BirimizKovulacak.Game
                     }
                     return;
                 }
+                case RoomCmd.Print:
+                    OfferPrint(sim, slot);
+                    return;
             }
         }
 
@@ -478,9 +501,9 @@ namespace BirimizKovulacak.Game
 
         // ------------------------------------------------------------------ noises
 
-        void Noise(Sim sim, byte kind, Vector3 at, float loud, int actor)
+        void Noise(Sim sim, byte kind, Vector3 at, float loud, int actor, byte arg = 0)
         {
-            var fx = new RoomFx { Kind = kind, Key = sim.Key, Pos = at, Loudness = loud, Actor = actor };
+            var fx = new RoomFx { Kind = kind, Key = sim.Key, Pos = at, Loudness = loud, Actor = actor, Arg = arg };
             // the members hear it (their client plays the sound); the host's bots may turn to look
             if (_session != null && _slots != null)
             {
@@ -521,6 +544,7 @@ namespace BirimizKovulacak.Game
                 sense.Watched = Watched(sim, s.Index);
                 sense.OnCamera = sim.Room.CameraSees(p.Pos, sim.State.CameraTurned);
                 sense.VaultOpen = sim.State.VaultOpen;
+                if (sim.Room.Kind == SharedRoom.KindClient) RoomAgent.OfferSense(sim.Room, sim.State, s.Index, p, sim.Members, PoseOf, _config, sense);
                 foreach (int o in sim.Members)
                 {
                     if (o == s.Index || !_has[o]) continue;
@@ -599,6 +623,7 @@ namespace BirimizKovulacak.Game
                 sim.State.PrinterLeft = Mathf.Max(0f, sim.State.PrinterLeft - dt);
                 if (play) SealCheck(e, sim, now);
                 if (play && sim.Room.Kind == SharedRoom.KindHall) BoardLockCheck(e, sim, now);
+                if (sim.Room.Kind == SharedRoom.KindClient) OfferTick(e, sim, dt, now, play);
                 // who sees a secret hold while it runs, and who turns just in time to see its end (the grace)
                 foreach (int m in sim.Members)
                 {
@@ -867,7 +892,7 @@ namespace BirimizKovulacak.Game
                         if (o == m || !_has[o]) continue;
                         var p = _pose[o];
                         // a secret act only to whoever sees it right now (directly or on the monitor)
-                        if (RoomActs.Secret(p.Act) && !(_has[m] && sim.Room.Witness(_pose[m], p.Pos, sim.State.CameraTurned, _config) >= 0)) { p.Act = RoomActs.None; p.ActTarget = 0; }
+                        if (RoomActs.Secret(p.Act) && !(_has[m] && SeenHow(sim, m, o, p.Act) >= 0)) { p.Act = RoomActs.None; p.ActTarget = 0; }
                         _ids.Add(o); _poses.Add(p);
                     }
                     state = state ?? RoomSync.PackState(_week, sim.State);
@@ -901,8 +926,9 @@ namespace BirimizKovulacak.Game
             {
                 var s = kv.Value;
                 _log.Add(string.Format(CultureInfo.InvariantCulture, "host: room summary room={0} kind={1} members={2} vault={3} camera_turns={4} throws={5} swishes={6} bells={7} prints={8} drinks={9} spins={10} coffee={11} vend={12} foos={13}",
-                    s.Key, s.Room.Kind == SharedRoom.KindHall ? "hall" : "vault", string.Join(",", s.Members), s.State.VaultOpen ? "open" : "closed", s.CamTurns, s.Throws, s.Swishes,
+                    s.Key, s.Room.Kind == SharedRoom.KindHall ? "hall" : s.Room.Kind == SharedRoom.KindClient ? "client" : "vault", string.Join(",", s.Members), s.State.VaultOpen ? "open" : "closed", s.CamTurns, s.Throws, s.Swishes,
                     s.Bells, s.Prints, s.Drinks, s.Spins, s.Coffees, s.Vends, s.Foos));
+                if (s.Room.Kind == SharedRoom.KindClient) OfferSummary(s);
             }
         }
 
