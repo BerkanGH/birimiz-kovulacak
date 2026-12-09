@@ -48,7 +48,7 @@ namespace BirimizKovulacak.Core
                     Candidate = o.Candidate, Fired = o.Fired,
                 });
             }
-            v.LineBoard = LineBoard();
+            v.LineBoard = CallBoard();
             v.Mine = MineView(player, s);
             if (TaskVisible) v.Task = TaskView(player);
             if (MeetingVisible) v.Meeting = MeetingView();
@@ -85,6 +85,7 @@ namespace BirimizKovulacak.Core
                 MyChoice = t.Choice[player], Revealed = t.Resolved,
             };
             if (t.Kind == TaskKind.CashCount && count != null) v.Count = CountView(player);
+            if (t.Kind == TaskKind.WeekendShift && board != null) v.Board = BoardView(player);
             if (!t.Resolved) return v;
             foreach (int id in t.GroupFor(player))
                 v.Choices.Add(new LineChoiceView { TaskNumber = t.Number, Task = t.Kind, Player = id, Choice = t.Choice[id], Payout = id == player ? t.Payout[id] : -1 });

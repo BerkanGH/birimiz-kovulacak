@@ -110,8 +110,9 @@ namespace BirimizKovulacak.Core
         /// <summary>The single transfer that makes the "biggest transfer" headline is at least this big.</summary>
         public const int BigTransferMin = 2;
         /// <summary>How a deal was broken (Sellout N2, DealBroken N2): the Petty Cash file opened (legacy rules: the
-        /// whistle), the Client Bonus file opened (legacy: the investigation), a crisis vote, a firing vote.</summary>
-        public const int BreakCashFile = 0, BreakBonusFile = 1, BreakCrisisVote = 2, BreakFinalVote = 3;
+        /// whistle), the Client Bonus file opened (legacy: the investigation), a crisis vote, a firing vote, (shared rooms)
+        /// the file on an erase from Nöbet Panosu opened.</summary>
+        public const int BreakCashFile = 0, BreakBonusFile = 1, BreakCrisisVote = 2, BreakFinalVote = 3, BreakBoardFile = 4;
         public const int BreakWhistle = BreakCashFile, BreakInvestigation = BreakBonusFile;
 
         public readonly List<LineAward> Awards = new List<LineAward>();
@@ -248,7 +249,12 @@ namespace BirimizKovulacak.Core
                 foreach (var d in r.Incidents)
                 {
                     if (d == null || d.Player != by || d.Other != target || !Punishment(d)) continue;
-                    if (d.Time < time) { time = d.Time; how = d.Kind == DossierKind.Whistle || d.Kind == DossierKind.FileOpened && LineTasks.IsCash(d.Task) ? BreakCashFile : BreakBonusFile; }
+                    if (d.Time < time)
+                    {
+                        time = d.Time;
+                        how = d.Kind == DossierKind.Whistle || d.Kind == DossierKind.FileOpened && LineTasks.IsCash(d.Task) ? BreakCashFile
+                            : d.Kind == DossierKind.FileOpened && d.Task == TaskKind.WeekendShift ? BreakBoardFile : BreakBonusFile;
+                    }
                 }
                 return how >= 0;
             }

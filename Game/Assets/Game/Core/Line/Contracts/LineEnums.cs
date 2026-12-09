@@ -13,8 +13,11 @@ namespace BirimizKovulacak.Core
         /// 9: v5.3 added the FileOpen / FileShred verbs, the file events, views and dossier line and the week's stakes
         /// view, and moved the one-shot investigation / whistle numbers to <see cref="LineConfig.Legacy"/>; 10: shared rooms
         /// (docs/V6_SHARED_ROOMS.md) added the Kasa Sayımı task, the Count verb, the CountSeen event, the CountMissing dossier
-        /// line, the count views, the SharedRooms lobby / setup option and the count config numbers).</summary>
-        public const int Version = 10;
+        /// line, the count views, the SharedRooms lobby / setup option and the count config numbers; 11: shared rooms v2
+        /// replaced the Kasa Sayımı stations with a room's bundle pool and its counting machine (Count Feed / Pocket with a
+        /// bundle), added Nöbet Panosu (the Board verb, the EraseSeen event, the board and erase views, the erase files),
+        /// the witness source and the room task lengths).</summary>
+        public const int Version = 11;
         /// <summary>Ruleset identity for analytics and results; never pool data across different values. Yaramazlıklar is a
         /// lobby option (like recordings) and does not change it. v5.1 (2026-11-15): Client Bonus 3/3, free sharer-only
         /// investigation (+4 suç), the whistled thief keeps the cash (no whistle reward), shift cleaning (−1 suç) and the
@@ -87,10 +90,11 @@ namespace BirimizKovulacak.Core
         PettyCash = 2,
         /// <summary>Everyone: Skip (0) or Volunteer (1); needs ceil(N/2) volunteers.</summary>
         WeekendShift = 3,
-        /// <summary>"Kasa Sayımı" (shared rooms, docs/V6_SHARED_ROOMS.md), pair/trio in a shared room: count the room's bills
-        /// into the envelopes and seal them (<see cref="LineVerb.Count"/>); pocketing a bill is the temptation; a roommate
-        /// who saw it (<see cref="ILineEngine.ReportSeen"/>) holds a file on the thief. Replaces Petty Cash in task slot 2
-        /// when <see cref="LineSetup.SharedRooms"/> is on.</summary>
+        /// <summary>"Kasa Sayımı" (shared rooms, docs/V6_SHARED_ROOMS.md), pair/trio in a shared room: the room opens its
+        /// vault together and feeds its bundles to the counting machine (<see cref="LineVerb.Count"/>); every bundle through
+        /// the machine seals the room (a bonus for everyone in it). Slipping one bill of a carried bundle into the pocket is
+        /// the temptation; a roommate who saw it, directly or on the safe camera's monitor (<see cref="ILineEngine.ReportSeen"/>),
+        /// holds a file on the thief. Replaces Petty Cash in task slot 2 when <see cref="LineSetup.SharedRooms"/> is on.</summary>
         CashCount = 4,
     }
 
@@ -111,15 +115,39 @@ namespace BirimizKovulacak.Core
         /// <summary>A cash task of slot 2 (Petty Cash, or Kasa Sayımı in the shared rooms): its files are cash files
         /// (<see cref="LineConfig.CashWhistleBlame"/>).</summary>
         public static bool IsCash(TaskKind k) { return k == TaskKind.PettyCash || k == TaskKind.CashCount; }
-        /// <summary>The task kinds a file can be about.</summary>
+        /// <summary>The task kinds a file can be about (shared rooms add Weekend Shift's erase files: the engine allows them
+        /// only in a <see cref="LineSetup.SharedRooms"/> match, so this list keeps the v5.3 answer).</summary>
         public static bool HasFiles(TaskKind k) { return k == TaskKind.ClientBonus || IsCash(k); }
     }
 
-    /// <summary>Kasa Sayımı (<see cref="LineVerb.Count"/> A): one bill into the envelope, one bill into my pocket (after a
-    /// held R), seal the envelope (the tray is empty).</summary>
+    /// <summary>Kasa Sayımı v2 (<see cref="LineVerb.Count"/> A, B = the bundle: 0 .. the room's bundles − 1): Feed puts the
+    /// bundle I carry into the room's counting machine; Pocket slips one bill of the bundle I carry into my pocket (after a
+    /// held R; at most <see cref="LineConfig.CountPocketMax"/> per player and <see cref="LineConfig.CountPocketPerBundle"/>
+    /// per bundle). The host checks that I really carry it (and stand at the machine).</summary>
     public static class LineCount
     {
-        public const int Bill = 0, Pocket = 1, Seal = 2;
+        public const int Feed = 0, Pocket = 1;
+    }
+
+    /// <summary>A Kasa Sayımı bundle's state in the room (<see cref="LineBundleView.State"/>): in the pool (the vault, a
+    /// hand, the floor: the host knows where), in the machine (fed, being counted or waiting), counted.</summary>
+    public static class LineBundle
+    {
+        public const int Pool = 0, Machine = 1, Counted = 2;
+    }
+
+    /// <summary>Nöbet Panosu (<see cref="LineVerb.Board"/> A): write my name on the board, wipe my own name off, or (held R,
+    /// secret) erase a colleague's name (Target; at most <see cref="LineConfig.ShiftEraseMax"/> per match).</summary>
+    public static class LineBoard
+    {
+        public const int Write = 0, Wipe = 1, Erase = 2;
+    }
+
+    /// <summary>How a witness saw it (<see cref="ILineEngine.ReportSeen(int, int, int, double)"/>): with their own eyes, or on
+    /// the safe camera's monitor (Kasa Sayımı).</summary>
+    public static class LineWitness
+    {
+        public const int Direct = 0, Monitor = 1;
     }
 
     /// <summary>Task choice values (<see cref="LineVerb.SubmitTask"/> A). 0 is always the default.</summary>
@@ -191,10 +219,11 @@ namespace BirimizKovulacak.Core
         /// <summary>"Dosya" (v5.3): shred a file I hold (irreversible; only the target is told who did it). Target and A
         /// as <see cref="FileOpen"/>.</summary>
         FileShred = 18,
-        /// <summary>Kasa Sayımı (shared rooms): A = <see cref="LineCount"/> (Bill: one bill from my tray into the envelope;
-        /// Pocket: one bill from my tray into my pocket, at most <see cref="LineConfig.CountPocketMax"/>; Seal: seal my
-        /// envelope once the tray is empty). TaskPlay only.</summary>
+        /// <summary>Kasa Sayımı (shared rooms): A = <see cref="LineCount"/> (Feed / Pocket), B = the bundle. TaskPlay only.</summary>
         Count = 19,
+        /// <summary>Nöbet Panosu (shared rooms, Weekend Shift in the hall): A = <see cref="LineBoard"/> (Write / Wipe my own
+        /// name; Erase: Target's name, secret). TaskPlay only, not in its last <see cref="LineConfig.BoardLockSeconds"/>.</summary>
+        Board = 20,
     }
 
     public enum LineFailure : byte
@@ -296,9 +325,12 @@ namespace BirimizKovulacak.Core
         /// ((int)<see cref="LineFileState"/>: Shredded or Expired), B = how many files, C = files still held. A shredding
         /// goes to everyone but its holder and target (they get <see cref="FileShredded"/>); an expiry to everyone.</summary>
         FileNotice = 25,
-        /// <summary>Kasa Sayımı, to the witness only: I saw Actor pocket a bill from the box (A = pockets of Actor I saw so
-        /// far). The thief is never told. At the reveal it becomes a file.</summary>
+        /// <summary>Kasa Sayımı, to the witness only: I saw Actor pocket a bill (A = pockets of Actor I saw so far, B = how
+        /// I saw this one: <see cref="LineWitness"/>). The thief is never told. At the reveal it becomes a file.</summary>
         CountSeen = 26,
+        /// <summary>Nöbet Panosu, to the witness only: I saw Actor erase Target's name from the board (A = <see cref="LineWitness"/>).
+        /// The eraser and the erased are never told. At the reveal it becomes a file on the eraser.</summary>
+        EraseSeen = 27,
     }
 
     public enum BlameReason : byte
@@ -322,6 +354,8 @@ namespace BirimizKovulacak.Core
         /// <summary>Skipped a Weekend Shift that was not staffed (v5.2: applied at the shift's reveal; with
         /// <see cref="LineConfig.ShiftMeeting"/>: when meeting 2 opens).</summary>
         ShiftFailSkip = 9,
+        /// <summary>Nöbet Panosu (shared rooms): a witness opened the file on a colleague who erased a name from the board.</summary>
+        ShiftErased = 10,
     }
 
     public enum PrimReason : byte

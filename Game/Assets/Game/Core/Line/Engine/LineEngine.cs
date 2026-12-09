@@ -254,6 +254,7 @@ namespace BirimizKovulacak.Core
                 if (Phase == LinePhase.FinalDiscussion && DeclarationsPending) due = Math.Min(due, final.DeclareUntil);
                 foreach (int id in ids)
                     if (seats[id].Phone.Status == CallStatus.Dialing) due = Math.Min(due, seats[id].Phone.RingUntil);
+                if (Phase == LinePhase.TaskPlay) due = Math.Min(due, RoomDue());
                 if (due > time) break;
                 now = due;
                 if (insufficientSince >= 0 && insufficientSince + c.AbandonSeconds <= due)
@@ -271,6 +272,8 @@ namespace BirimizKovulacak.Core
                 }
                 // the declaration deadline: whatever was declared is revealed now (before the defence, if both fall together)
                 if (Phase == LinePhase.FinalDiscussion && DeclarationsPending && final.DeclareUntil <= due) RevealDeclarations(due);
+                // shared rooms: the machines' counted bundles and sealed rooms, the board's lock (before the play may end)
+                if (Phase == LinePhase.TaskPlay) RoomStep(due);
                 if (due >= PhaseEndTime) Advance(due);
                 else if (Phase == LinePhase.FinalDefense && DefenderEnd(defenderIndex) <= due) { defenderIndex++; Changed(); }
             }
@@ -397,6 +400,7 @@ namespace BirimizKovulacak.Core
                 case LineVerb.FileOpen:
                 case LineVerb.FileShred: return FileAction(id, a, time);
                 case LineVerb.Count: return CountAction(id, a, time);
+                case LineVerb.Board: return BoardAction(id, a, time);
                 default: return LineFailure.BadParam;
             }
         }

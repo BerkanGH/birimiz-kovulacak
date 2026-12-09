@@ -96,9 +96,16 @@ namespace BirimizKovulacak.Core
             }
             for (int g = 0; g < t.Groups.Count; g++) foreach (int id in t.Groups[g]) t.GroupOf[id] = g;
             tasks[number] = t;
-            if (t.Kind == TaskKind.CashCount) StartCount(t);
-            t.PlayEnd = time + c.Durations.TaskPlay;
-            Enter(LinePhase.TaskPlay, time, c.Durations.TaskPlay);
+            // shared rooms: Kasa Sayımı and Nöbet Panosu have plays of their own length
+            double play = c.Durations.TaskPlay;
+            bool boardShift = t.Kind == TaskKind.WeekendShift && setup.SharedRooms;
+            if (t.Kind == TaskKind.CashCount) play = CountPlayLength;
+            else if (boardShift) play = BoardPlayLength;
+            t.PlayEnd = time + play;
+            if (t.Kind == TaskKind.CashCount) StartCount(t, time);
+            if (boardShift) StartBoard(t, time);
+            Enter(LinePhase.TaskPlay, time, play);
+            if (t.Kind == TaskKind.CashCount) CountFinishCheck();
         }
 
         // ---- grouping
@@ -151,7 +158,7 @@ namespace BirimizKovulacak.Core
         private LineFailure SubmitTask(int id, LineAction a, double time)
         {
             if (Phase != LinePhase.TaskPlay) return LineFailure.WrongPhase;
-            if (Current.Kind == TaskKind.CashCount) return LineFailure.NotAvailable; // played with LineVerb.Count
+            if (Current.Kind == TaskKind.CashCount || BoardShift) return LineFailure.NotAvailable; // played with LineVerb.Count / Board
             if (a.A != 0 && a.A != 1) return LineFailure.BadParam;
             var t = Current;
             t.Choice[id] = a.A;
@@ -181,6 +188,8 @@ namespace BirimizKovulacak.Core
         private void ResolveTask(double time)
         {
             var t = Current;
+            // Nöbet Panosu: the names on the board are the volunteers
+            if (BoardShift) BoardChoices(t);
             // Unsubmitted (including absent) players keep the default choice 0; no blame for missing choices.
             switch (t.Kind)
             {

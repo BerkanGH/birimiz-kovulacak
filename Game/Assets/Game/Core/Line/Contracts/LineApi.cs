@@ -167,6 +167,14 @@ namespace BirimizKovulacak.Core
         /// on the thief from the reveal. Returns false when nothing was recorded.
         /// </summary>
         bool ReportSeen(int observer, int thief, double now);
+        /// <summary>
+        /// Shared rooms, host only: <paramref name="observer"/> saw <paramref name="actor"/> do the room task's secret act,
+        /// <paramref name="source"/> (<see cref="LineWitness"/>) says how. Kasa Sayımı: a pocket (directly or on the safe
+        /// camera's monitor; <see cref="LineEventType.CountSeen"/>, B = source). Nöbet Panosu: an erase from the board,
+        /// accepted once per (observer, eraser) after the eraser erased (<see cref="LineEventType.EraseSeen"/>; a file on
+        /// the eraser from the reveal). The 3-argument overload is <see cref="LineWitness.Direct"/>.
+        /// </summary>
+        bool ReportSeen(int observer, int actor, int source, double now);
     }
 
     // ---- lobby / connection

@@ -79,6 +79,15 @@
     "M_RmFolio":         { "color": "#2E3446", "smooth": 0.42 },
     "M_RmFolioLining":   { "color": "#8E6C4B", "smooth": 0.1 },
     "M_RmFolioStitch":   { "color": "#D9C69E", "smooth": 0.2 },
-    "M_RmTabletScreen":  { "color": "#182238", "smooth": 0.9 }
+    "M_RmTabletScreen":  { "color": "#182238", "smooth": 0.9 },
+    "M_RmToonTeal":      { "color": "#1FA39C", "smooth": 0.45 },
+    "M_RmToonMustard":   { "color": "#F5B83D", "smooth": 0.4 },
+    "M_RmToonCream":     { "color": "#FFF2D6", "smooth": 0.45 },
+    "M_RmCherry":        { "color": "#E63946", "smooth": 0.6 },
+    "M_RmVaultSteel":    { "color": "#7E9BB3", "smooth": 0.62, "metal": 0.45 },
+    "M_RmLens":          { "color": "#1F3A5F", "smooth": 0.95 },
+    "M_RmCrtBeige":      { "color": "#E4D4AB", "smooth": 0.35 },
+    "M_RmBillGreen":     { "color": "#5DB56C", "smooth": 0.15 },
+    "M_RmFabricTeal":    { "color": "#2C9993", "smooth": 0.04, "tex": "Carpet", "tile": 2.0 }
   }
 }

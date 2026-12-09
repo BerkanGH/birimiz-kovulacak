@@ -93,6 +93,14 @@ namespace BirimizKovulacak.Core
                     foreach (int witness in theft.Witnesses) AddFile(t.Kind, witness, theft.Thief, time);
             }
             else if (t.Kind == TaskKind.CashCount) CreateCountFiles(t, time);
+            else if (t.Kind == TaskKind.WeekendShift && board != null) CreateBoardFiles(time);
+        }
+
+        /// <summary>A task whose files exist in this match: Client Bonus and the cash tasks, and (shared rooms) the board's
+        /// erases (Weekend Shift).</summary>
+        private bool FileTask(TaskKind task)
+        {
+            return LineTasks.HasFiles(task) || task == TaskKind.WeekendShift && setup.SharedRooms;
         }
 
         private void AddFile(TaskKind task, int holder, int target, double time)
@@ -122,7 +130,7 @@ namespace BirimizKovulacak.Core
             if (!FilesWindow) return LineFailure.WrongPhase;
             var tf = TargetFailure(id, a.Target);
             if (tf != LineFailure.None) return tf;
-            if (a.A < 0 || a.A > LineTasks.MaxKind || !LineTasks.HasFiles((TaskKind)a.A)) return LineFailure.BadParam;
+            if (a.A < 0 || a.A > LineTasks.MaxKind || !FileTask((TaskKind)a.A)) return LineFailure.BadParam;
             var task = (TaskKind)a.A;
             var file = files.Find(f => f.Task == task && f.Holder == id && f.Target == a.Target);
             if (file == null) return LineFailure.NotEligible;
@@ -151,7 +159,7 @@ namespace BirimizKovulacak.Core
             SetFile(file, LineFileState.Opened, time);
             foreach (var f in files)
                 if (f != file && f.Task == file.Task && f.Target == file.Target && f.State == LineFileState.Held) SetFile(f, LineFileState.Void, time);
-            int blame = c.FileBlame(file.Task);
+            int blame = c.AnyFileBlame(file.Task);
             if (file.Task == TaskKind.ClientBonus)
             {
                 if (!exposed.Contains(file.Target)) exposed.Add(file.Target);
@@ -162,6 +170,7 @@ namespace BirimizKovulacak.Core
                 ResolveCountThief(file.Target, file.Holder);
                 AddBlame(file.Target, blame, BlameReason.Whistled, time);
             }
+            else if (file.Task == TaskKind.WeekendShift) AddBlame(file.Target, blame, BlameReason.ShiftErased, time);
             else
             {
                 var cash = TaskOf(TaskKind.PettyCash);
@@ -181,7 +190,7 @@ namespace BirimizKovulacak.Core
 
         private LineDossierEntry FileEntry(FileRec f)
         {
-            return new LineDossierEntry { Kind = DossierKind.FileOpened, Task = f.Task, Player = f.Holder, Other = f.Target, N1 = c.FileBlame(f.Task), Time = f.Time };
+            return new LineDossierEntry { Kind = DossierKind.FileOpened, Task = f.Task, Player = f.Holder, Other = f.Target, N1 = c.AnyFileBlame(f.Task), Time = f.Time };
         }
 
         /// <summary>A meeting room dossier opens: the files opened since the last one (outside the meeting room).</summary>
@@ -211,7 +220,7 @@ namespace BirimizKovulacak.Core
 
         private LineFileView FileView(FileRec f)
         {
-            return new LineFileView { Task = f.Task, Holder = f.Holder, Target = f.Target, State = f.State, Time = f.Time, Phase = f.Phase, Blame = c.FileBlame(f.Task) };
+            return new LineFileView { Task = f.Task, Holder = f.Holder, Target = f.Target, State = f.State, Time = f.Time, Phase = f.Phase, Blame = c.AnyFileBlame(f.Task) };
         }
 
         /// <summary>The files a player holds and the files on them (every state).</summary>

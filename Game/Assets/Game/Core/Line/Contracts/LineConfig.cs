@@ -28,6 +28,11 @@ namespace BirimizKovulacak.Core
         public float Results = 45f;
         /// <summary>Calls ring this long before they count as missed.</summary>
         public float Ring = 12f;
+        /// <summary>Shared rooms (docs/V6_SHARED_ROOMS.md): the play of Kasa Sayımı (the vault room) and of Nöbet Panosu (the
+        /// hall) instead of <see cref="TaskPlay"/>; never shorter than <see cref="LineConfig.RoomCountMinPlay"/> /
+        /// <see cref="LineConfig.RoomBoardMinPlay"/> whatever the scale (people need the time to walk and carry).</summary>
+        public float RoomCount = 90f;
+        public float RoomBoard = 75f;
 
         public void Scale(float s)
         {
@@ -36,7 +41,7 @@ namespace BirimizKovulacak.Core
             MeetingDossier *= s; MeetingDiscussion *= s; MeetingVote *= s; MeetingVerdict *= s;
             CrisisCalls *= s; CrisisVote *= s; CrisisVerdict *= s;
             FinalDiscussion *= s; FinalDefense *= s; FinalVote *= s; FinalRevote *= s; FinalVerdict *= s;
-            Results *= s; Ring *= s;
+            Results *= s; Ring *= s; RoomCount *= s; RoomBoard *= s;
         }
 
         /// <summary>The lobby's talk-time option (<see cref="LineTalkTime"/>): only the phases people talk in.</summary>
@@ -89,8 +94,10 @@ namespace BirimizKovulacak.Core
         /// sharer-only investigation, the whistled thief keeps the cash, shift cleaning and the failed shift's automatic suç,
         /// candidates need suç; 8: v5.2: ShiftMeeting, the prim declarations, the talk-time factors; 9: v5.3: the stakes
         /// levels, the file switches, <see cref="Legacy"/> instead of the investigation / whistle numbers; 10: the shared
-        /// rooms' Kasa Sayımı numbers and the room sight). Config files of another version are ignored.</summary>
-        public const int CurrentVersion = 10;
+        /// rooms' Kasa Sayımı numbers and the room sight; 11: shared rooms v2: the vault room's bundles and counting
+        /// machine, the monitor, Nöbet Panosu's erase and lock, the room task lengths and their floors). Config files of
+        /// another version are ignored.</summary>
+        public const int CurrentVersion = 11;
         public int ConfigVersion = CurrentVersion;
         public LineDurations Durations = new LineDurations();
         /// <summary>When every connected player has submitted, TaskPlay ends this many seconds later.</summary>
@@ -172,26 +179,46 @@ namespace BirimizKovulacak.Core
         public int StakeSkipNormal = 2;
         public int StakeSkipBig = 3;
 
-        // ---- shared rooms (docs/V6_SHARED_ROOMS.md; LineSetup.SharedRooms): "Kasa Sayımı" replaces Petty Cash in slot 2
-        /// <summary>Bills of a pair room per level of the cash slot (each station gets half; a trio room has three
-        /// stations with the same half each). One bill = <see cref="CountPocketPay"/> prim when pocketed.</summary>
+        // ---- shared rooms (docs/V6_SHARED_ROOMS.md; LineSetup.SharedRooms): "Kasa Sayımı" replaces Petty Cash in slot 2,
+        // "Nöbet Panosu" plays Weekend Shift on the hall's board
+        /// <summary>Bundles ("deste") in a pair room's vault per level of the cash slot; a trio room has half as many again.
+        /// One pocketed bill = <see cref="CountPocketPay"/> prim.</summary>
         public int CountBillsSmall = 6;
         public int CountBillsNormal = 8;
         public int CountBillsBig = 10;
-        /// <summary>Prim of every member of a room whose every envelope was sealed before the timer ended.</summary>
+        /// <summary>Prim of every member of a room whose every bundle went through the counting machine before the timer.</summary>
         public int CountBonus = 2;
         /// <summary>Prim of one pocketed bill (private, paid at the reveal).</summary>
         public int CountPocketPay = 1;
-        /// <summary>Bills one player may pocket.</summary>
+        /// <summary>Bills one player may pocket in the match.</summary>
         public int CountPocketMax = 3;
-        /// <summary>Seconds R is held on a bill to pocket it (the hand-to-pocket animation others can see).</summary>
+        /// <summary>Bills that may be slipped out of one bundle (by anyone).</summary>
+        public int CountPocketPerBundle = 1;
+        /// <summary>Seconds R is held on a carried bundle to pocket a bill (the hand-to-hip animation others can see).</summary>
         public float CountPocketHold = 1.5f;
-        /// <summary>Seconds of the animation that puts one bill into the envelope.</summary>
-        public float CountBillSeconds = 0.6f;
+        /// <summary>Seconds the counting machine needs for one bundle (one at a time, in the order they were fed).</summary>
+        public float CountMachineSeconds = 2f;
+        /// <summary>Bundles the machine holds at once (the one being counted and the ones waiting in its feed tray).</summary>
+        public int CountMachineQueue = 3;
         /// <summary>Who saw what: the target is within the observer's view cone of this half-angle (degrees) ...</summary>
         public float RoomSightHalfAngle = 35f;
         /// <summary>... closer than this (m), with no wall in between.</summary>
-        public float RoomSightRange = 9f;
+        public float RoomSightRange = 12f;
+        /// <summary>The safe camera's monitor: an observer this close to the screen (m), the screen in their view cone and
+        /// unobstructed, sees what the camera sees (the host's test).</summary>
+        public float RoomMonitorRange = 4f;
+        /// <summary>The room tasks' shortest play (s) whatever <see cref="LineDurations.Scale"/> did (automated runs).</summary>
+        public float RoomCountMinPlay = 60f;
+        public float RoomBoardMinPlay = 50f;
+        /// <summary>Nöbet Panosu: names one player may erase in the match (held R on a colleague's name).</summary>
+        public int ShiftEraseMax = 1;
+        /// <summary>Nöbet Panosu: suç of an erase file when its witness opens it.</summary>
+        public int ShiftEraseBlame = 3;
+        /// <summary>Nöbet Panosu: the last seconds of the play in which the board is collected (no writing or erasing).</summary>
+        public float BoardLockSeconds = 5f;
+        /// <summary>Nöbet Panosu: seconds E is held to write / wipe my name, R to erase a colleague's.</summary>
+        public float BoardWriteHold = 1f;
+        public float BoardEraseHold = 2f;
 
         // ---- meetings, crisis, final
         public int BlamePerVote = 1;
@@ -336,7 +363,14 @@ namespace BirimizKovulacak.Core
             return task == TaskKind.ClientBonus ? InvestigationGuiltyBlame : LineTasks.IsCash(task) ? CashWhistleBlame : 0;
         }
 
-        /// <summary>Kasa Sayımı: the bills of a pair room at a <see cref="LineStakes"/> level (the cash slot's).</summary>
+        /// <summary>The suç of any file the engine creates: <see cref="FileBlame"/>, and in the shared rooms a Weekend Shift
+        /// file (Nöbet Panosu: an erase someone saw) costs <see cref="ShiftEraseBlame"/>.</summary>
+        public int AnyFileBlame(TaskKind task)
+        {
+            return task == TaskKind.WeekendShift ? ShiftEraseBlame : FileBlame(task);
+        }
+
+        /// <summary>Kasa Sayımı: the bundles of a pair room at a <see cref="LineStakes"/> level (the cash slot's).</summary>
         public int StakeCount(int level) { return level == LineStakes.Small ? CountBillsSmall : level == LineStakes.Big ? CountBillsBig : CountBillsNormal; }
 
         /// <summary>The Client Bonus pot of a <see cref="LineStakes"/> level.</summary>

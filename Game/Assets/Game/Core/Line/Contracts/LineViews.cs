@@ -269,45 +269,72 @@ namespace BirimizKovulacak.Core
         public int Takers = -1;
         /// <summary>Weekend Shift, after reveal: the public volunteer roster.</summary>
         public List<int> Roster = new List<int>();
-        /// <summary>Kasa Sayımı: my station and what my room can see; null for the other tasks.</summary>
+        /// <summary>Kasa Sayımı: my room's bundles and machine, my pocket; null for the other tasks.</summary>
         public LineCountView Count;
+        /// <summary>Nöbet Panosu (Weekend Shift in the shared rooms' hall): the board; null otherwise.</summary>
+        public LineBoardView Board;
     }
 
     /// <summary>
-    /// Kasa Sayımı (shared rooms), my side of it: my tray, envelope and pocket, the stations of my room as anyone in the
-    /// room sees them (tray left, sealed: never what a roommate pocketed), the thieves I saw myself (nobody else is told),
-    /// and after the reveal my room's outcome (bonus or not; never what the others pocketed).
+    /// Kasa Sayımı v2 (shared rooms), my side of it: my room's bundles as anyone in the room sees them (in the pool, in the
+    /// machine, counted: never whether a bill is missing from one), the machine's display (counted k of N, sealed), my own
+    /// pocket, the roommates I saw pocket (nobody else is told), and after the reveal my room's bonus (never what the others
+    /// pocketed). Where a bundle lies (vault, hands, floor) is the host's room state, not the engine's.
     /// </summary>
     [Serializable]
     public sealed class LineCountView
     {
-        /// <summary>Bills of a pair room this match (<see cref="LineStakesView.CountBills"/>) and of my own tray at the start.</summary>
-        public int RoomBills;
-        public int StationBills;
-        public int Tray;
+        /// <summary>Bundles of my room this match (a pair room: <see cref="LineStakesView.CountBills"/>; a trio room 1.5×).</summary>
+        public int RoomBundles;
+        /// <summary>Bundles the machine has counted (its public display) and bundles fed to it so far (counted or not yet).</summary>
         public int Counted;
-        public int Pocketed;
+        public int Fed;
+        /// <summary>Every bundle counted: the room is sealed (its bonus is paid at the reveal); when it happened (-1 before).</summary>
         public bool Sealed;
-        /// <summary>The rules of this match (copied for the screens).</summary>
+        public double SealedAt = -1;
+        /// <summary>The room's bundles by id (0 .. RoomBundles − 1).</summary>
+        public List<LineBundleView> Bundles = new List<LineBundleView>();
+        /// <summary>Bundles I fed to the machine; bills I pocketed (mine alone) and the bundles I took them from.</summary>
+        public int MyFed;
+        public int Pocketed;
+        public List<int> MyPockets = new List<int>();
+        /// <summary>The rules of this match (copied for the screens and the bots).</summary>
         public int Bonus;
         public int PocketPay;
         public int PocketMax;
-        /// <summary>Every station of my room (me included), in group order: Counted / Pocketed are -1 for the others.</summary>
-        public List<LineStationView> Stations = new List<LineStationView>();
+        public int PocketPerBundle;
+        public int MachineQueue;
+        public float MachineSeconds;
+        public float PocketHold;
         /// <summary>The roommates I saw pocket (and how many times): mine alone.</summary>
         public List<LineSeenView> Seen = new List<LineSeenView>();
-        /// <summary>After the reveal: the bonus each member of my room got (0 = not every envelope was sealed); -1 before.</summary>
+        /// <summary>After the reveal: the bonus each member of my room got (0 = not every bundle was counted); -1 before.</summary>
         public int RoomBonus = -1;
     }
 
+    /// <summary>A Kasa Sayımı bundle as the room sees it (public in the room; never whether a bill was slipped out of it).</summary>
+    [Serializable]
+    public sealed class LineBundleView
+    {
+        public int Id;
+        /// <summary><see cref="LineBundle"/>: in the pool, in the machine, counted.</summary>
+        public int State;
+        /// <summary>Who fed it to the machine (-1 not yet), when, and when the machine is / was done with it.</summary>
+        public int FedBy = -1;
+        public double FedAt = -1;
+        public double DoneAt = -1;
+    }
+
+    /// <summary>Results (and only results): one line per Kasa Sayımı player (v2: no stations; the fields keep their wire slots).</summary>
     [Serializable]
     public sealed class LineStationView
     {
         public int Player;
-        /// <summary>Bills left in the tray (visible across the room).</summary>
+        /// <summary>v2: the bundles of the player's room.</summary>
         public int Tray;
+        /// <summary>v2: the player's room was sealed (every bundle counted).</summary>
         public bool Sealed;
-        /// <summary>Into the envelope / into the pocket: the player's own view and the results only (-1 otherwise).</summary>
+        /// <summary>v2: bundles the player fed to the machine; bills the player pocketed.</summary>
         public int Counted = -1;
         public int Pocketed = -1;
         /// <summary>Results: the room (group index of the task).</summary>
@@ -318,8 +345,45 @@ namespace BirimizKovulacak.Core
     public sealed class LineSeenView
     {
         public int Thief;
-        /// <summary>Pockets of the thief I saw.</summary>
+        /// <summary>Pockets of the thief I saw ...</summary>
         public int Times;
+        /// <summary>... of them on the safe camera's monitor.</summary>
+        public int Monitor;
+    }
+
+    /// <summary>
+    /// Nöbet Panosu (Weekend Shift under <see cref="LineSetup.SharedRooms"/>): the board on the hall's wall. The names on it
+    /// are public (everyone in the hall can look); who erased whom is not: only a witness learns it (<see cref="Seen"/>).
+    /// The names on the board when it locks are the roster.
+    /// </summary>
+    [Serializable]
+    public sealed class LineBoardView
+    {
+        public int Needed;
+        /// <summary>The names on the board right now, in the order they were written.</summary>
+        public List<int> Names = new List<int>();
+        /// <summary>The board was collected (the last <see cref="LineConfig.BoardLockSeconds"/> of the play): no more writing.</summary>
+        public bool Locked;
+        public double LockAt;
+        /// <summary>The rules (copied for the screens and the bots).</summary>
+        public int EraseMax;
+        public float WriteHold;
+        public float EraseHold;
+        /// <summary>Names I may still erase this match.</summary>
+        public int ErasesLeft;
+        /// <summary>The erases I saw: mine alone.</summary>
+        public List<LineEraseView> Seen = new List<LineEraseView>();
+    }
+
+    /// <summary>One erase from the board: who, whose name, when; for a witness also how it was seen.</summary>
+    [Serializable]
+    public sealed class LineEraseView
+    {
+        public int Eraser;
+        public int Victim;
+        public double Time;
+        /// <summary><see cref="LineWitness"/> (a witness's view); 0 in the results.</summary>
+        public int Source;
     }
 
     [Serializable]
@@ -519,8 +583,10 @@ namespace BirimizKovulacak.Core
         public List<LineFileView> Files = new List<LineFileView>();
         /// <summary>v5.3: the week's agenda the match was played at.</summary>
         public LineStakesView Stakes = new LineStakesView();
-        /// <summary>Shared rooms: every Kasa Sayımı station in full (counted, pocketed, sealed, room); empty without one.</summary>
+        /// <summary>Shared rooms: every Kasa Sayımı player in full (room, bundles fed, pocketed, room sealed); empty without one.</summary>
         public List<LineStationView> Counts = new List<LineStationView>();
+        /// <summary>Shared rooms: every erase from Nöbet Panosu's board, in order; empty without one.</summary>
+        public List<LineEraseView> Erases = new List<LineEraseView>();
         /// <summary>Shared rooms: the match was played with <see cref="LineSetup.SharedRooms"/>.</summary>
         public bool SharedRooms;
     }

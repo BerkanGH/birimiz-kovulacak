@@ -111,6 +111,7 @@ namespace BirimizKovulacak.Telemetry.Tests
         public void ReportRecording(int pickIndex, int chosenCallId, double now) { }
         public void HostContinue(double now) { }
         public bool ReportSeen(int observer, int thief, double now) { return false; }
+        public bool ReportSeen(int observer, int actor, int source, double now) { return false; }
     }
 
     public static class Ev

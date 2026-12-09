@@ -988,27 +988,75 @@ pairings. **Money:** against `--stakes fixed` (300 matches per cell, same seeds)
 prim and the winner's prim by −0.18 on average over the 16 cells (single cells −0.8 .. +0.4) and the firing shares
 stay within ≈ 6 points; the six week types differ by up to ≈ 1.5 prim per seat within a cell (last column).
 
-## 24. Shared rooms: Kasa Sayımı (experiment, `experiment/shared-rooms`)
+## 24. Shared rooms: Kasa Sayımı v2 and Nöbet Panosu (experiment, `experiment/shared-rooms`)
 
 Design and numbers: `V6_SHARED_ROOMS.md` (Turkish). Behind `LineSetup.SharedRooms` (engine default **off**: the match, the
 tests and LineSim are the v5.3 ones; the lobby option "Ortak odalar" is on by default on the branch).
 
-- `LineProtocol.Version` 10, `LineConfig.CurrentVersion` 10, `RulesetVersion` unchanged (`LineWeekResult.SharedRooms` marks
-  such a match). New config: `CountBillsSmall/Normal/Big` (6/8/10 per pair room, half per station), `CountBonus` 2,
-  `CountPocketPay` 1, `CountPocketMax` 3, `CountPocketHold` 1.5 s, `CountBillSeconds` 0.6 s, `RoomSightHalfAngle` 35°,
-  `RoomSightRange` 9 m.
-- `TaskKind.CashCount = 4` (pair family) takes task slot 2; it plays at the cash slot's stakes level
-  (`LineStakesView.CountBills`). Verb `LineVerb.Count = 19`, A = `LineCount.Bill / Pocket / Seal` (TaskPlay only; Pocket at
-  most `CountPocketMax`; Seal only with an empty tray; a seal is the task's submission, so everyone sealed ends the play
-  early). `SubmitTask` fails with `NotAvailable` for it.
-- Witnesses: `ILineEngine.ReportSeen(observer, thief, now)` (host only; the room's sight test during the pocket's hold:
-  `LineRoomSight.InCone` plus a raycast). Accepted in TaskPlay for roommates when the thief has pocketed, at most once per
-  pocket; event `LineEventType.CountSeen = 26` to the witness only. At the reveal each (witness, thief) pair becomes one file
-  (`TaskKind.CashCount`, `FileBlame` = `CashWhistleBlame`); opening it settles that thief (`BlameReason.Whistled`).
-- Reveal: per room, every station sealed ⇒ `CountBonus` each; payout = bonus + pocketed × `CountPocketPay`; a member's task
-  view shows only its own choice line and `LineTaskView.Count` (own station; the room's trays and seals; own witness list;
-  `RoomBonus`). Meeting 1: missing > 0 ⇒ `TaskFailed` and `DossierKind.CountMissing = 11` (N1 = total prim missing, nothing
-  else); vote-able while a thief is not settled by an opened file (`FileHeldBlocksVote` respected).
-- Results: `LineWeekResult.Counts` (every station in full); the hash adds (player, pocketed, sealed) per station only when
-  there are stations. `LineStory` gives "Kasa Faresi" to an unexposed pocketer (N1 = pocketed prim).
-- Tests: `LineCashCountTests`.
+- `LineProtocol.Version` 11, `LineConfig.CurrentVersion` 11, `RulesetVersion` unchanged (`LineWeekResult.SharedRooms` marks
+  such a match). Config: `CountBillsSmall/Normal/Big` (6/8/10 bundles per pair room, 1.5× for a trio), `CountBonus` 2,
+  `CountPocketPay` 1, `CountPocketMax` 3, `CountPocketPerBundle` 1, `CountPocketHold` 1.5 s, `CountMachineSeconds` 2 s,
+  `CountMachineQueue` 3, `RoomSightHalfAngle` 35°, `RoomSightRange` 12 m, `RoomMonitorRange` 4 m, `Durations.RoomCount` 90 s /
+  `RoomCountMinPlay` 60 s, `Durations.RoomBoard` 75 s / `RoomBoardMinPlay` 50 s, `ShiftEraseMax` 1, `ShiftEraseBlame` 3,
+  `BoardLockSeconds` 5 s, `BoardWriteHold` 1 s, `BoardEraseHold` 2 s. `AnyFileBlame(task)` is the blame of every file
+  (`FileBlame`, or `ShiftEraseBlame` for the Weekend Shift).
+- Room clock: during a shared-room play `Tick`'s due includes the next machine completion and the board's lock; completions
+  due at a moment are applied before the phase may end at it.
+
+### 24.1 Kasa Sayımı v2 (`TaskKind.CashCount = 4`, task slot 2)
+
+- Play: max(`Durations.RoomCount`, `RoomCountMinPlay`). One room per group, N bundles (`LineStakesView.CountBills`, at the
+  cash slot's level; N + N/2 for a trio), ids 0..N−1, each `LineBundle.Pool / Machine / Counted`.
+- `LineVerb.Count = 19`, B = bundle. A = `LineCount.Feed`: failures in order `NotAvailable` (not this task) / `WrongPhase` /
+  `BadParam` (A or B) / `AlreadyUsed` (not in the pool, or the room sealed) / `LimitReached` (bundles in the machine ≥
+  `CountMachineQueue`); done at max(now, machine free) + `CountMachineSeconds`. A = `LineCount.Pocket` (bundle in the pool):
+  `NotEligible` when the bundle gave `CountPocketPerBundle` bills already, `LimitReached` at `CountPocketMax` per player;
+  private (+`CountPocketPay` prim at the reveal). `SubmitTask` → `NotAvailable`.
+- The last bundle counted seals the room (`SealedAt` = its completion); every room sealed ⇒ the play ends
+  `EarlyFinishSeconds` after the last seal (`TimerShortened`).
+- Witnesses: `ReportSeen(observer, thief, source, now)` (host; `LineWitness.Direct` = the sight cone + raycast, `Monitor` =
+  the safe camera's screen; the 3-argument form is Direct). Accepted in the play for roommates of a thief who pocketed, at
+  most once per pocket; event `LineEventType.CountSeen = 26` to the witness only (A = times, B = source). Each (witness,
+  thief) pair becomes one file at the reveal (`TaskKind.CashCount`, blame 3); opening it settles that thief
+  (`BlameReason.Whistled`).
+- Reveal: a sealed room pays `CountBonus` to each member; payout = bonus + pocketed × `CountPocketPay`; a member sees only its
+  own choice line. `LineTaskView.Count` (`LineCountView`): the room's bundles (state, who fed it, when, when done; never a
+  pocket), counted / fed / sealed; my fed, pocketed and pocketed bundles; my witness list (times, of them on the monitor);
+  the rules; `RoomBonus` after the reveal. Meeting 1: missing > 0 ⇒ `TaskFailed` and `DossierKind.CountMissing = 11` (N1 =
+  total prim missing, nothing else); vote-able while a thief is not settled by an opened file.
+- Results: `LineWeekResult.Counts`, one `LineStationView` per player (Room, Tray = room bundles, Counted = bundles it fed,
+  Pocketed, Sealed = room sealed); the hash adds (player, pocketed, sealed) per line only when there are lines. `LineStory`
+  gives "Kasa Faresi" to an unexposed pocketer.
+
+### 24.2 Nöbet Panosu (the Weekend Shift with `SharedRooms`)
+
+- Play: max(`Durations.RoomBoard`, `RoomBoardMinPlay`); the board locks at the play's end − `BoardLockSeconds`
+  (`LineBoardView.Locked`; nothing changes after it). No early finish; `SubmitTask` → `NotAvailable`.
+- `LineVerb.Board = 20`, A = `LineBoard.Write` (own name; `AlreadyUsed` when on it), `Wipe` (own name off; `NotEligible`
+  when not on it), `Erase` (Target's name: `InvalidTarget` / `Self`, `NotEligible` when not on the board, `LimitReached` at
+  `ShiftEraseMax`). `NotAvailable` outside the board, `WrongPhase` outside the play or from the lock on. Names keep writing
+  order (a rewritten name goes to the end); the task view's `MyChoice` follows my name.
+- Resolution: the names on the board are the volunteers, then the Weekend Shift exactly as in §22/§23 (roster, payouts,
+  `ShiftVolunteerClean`, the unstaffed shift's suç).
+- Witnesses: `ReportSeen(observer, eraser, source, now)` in the play, once per (observer, eraser) after the eraser erased; event
+  `LineEventType.EraseSeen = 27` to the witness only (Actor eraser, Target the latest victim, A source). Each pair becomes
+  one file at the reveal (`TaskKind.WeekendShift`, blame `ShiftEraseBlame`); opening it adds `BlameReason.ShiftErased = 10`
+  and voids the other files on that eraser. `FileOpen` / `FileShred` take A = WeekendShift only with `SharedRooms`.
+- `LineTaskView.Board` (`LineBoardView`) for everyone: Needed, the names (public), Locked / LockAt, the rules, my erases left
+  and the erases I saw (mine alone; the eraser is never told who saw it).
+- Results: `LineWeekResult.Erases` (eraser, victim, time; Source 0); the hash adds (eraser, victim) per erase only when
+  there are erases. `LineStory.BreakBoardFile = 4`: a deal broken by opening an erase file.
+
+### 24.3 Bots (`LineBot`)
+
+The Game layer's body walks; the bot decides the verbs from `SetRoomSense(LineRoomSense)` (in its room, the bundle it
+carries, at the machine / board, watched, on camera) and shows `RoomAct` (`ActPocket / ActWrite / ActWipe / ActErase`, target,
+start), `CountWantsPocket`, `CountWatching(now)`, `CountMonitorCheck(now)`, `BoardWantsBoard`, `BoardEraseTarget`,
+`RoomSay(now)` (`SayLines` = 16, loc `v5.room.say.<id>`). Kasa: a pocket (hold `CountPocketHold`) on a carried bundle it has
+not touched when nobody and no camera sees it (`CountPocketPlan`: Honest 0, Greedy max, Mixed 1–2 on a coin), then the
+bundle into the machine; Honest glances round and walks to the monitor while there is time. Board: the Weekend Shift's own
+choice (same draw, so `PlannedTaskChoice` previews it); a volunteer writes (hold `BoardWriteHold`) and writes again when
+erased; Greedy (Mixed on a coin) erases a rival in [lock − min(12 s, 0.3 × play), lock − 1 s] when the names are ≤ Needed,
+never starting while watched (hold `BoardEraseHold`). Honest never pockets or erases.
+
+- Tests: `LineCashCountTests`, `LineBoardTests`.

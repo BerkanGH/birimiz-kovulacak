@@ -140,7 +140,7 @@ namespace BirimizKovulacak.Core
             return defenderIndex < final.DefenseOrder.Count && final.DefenseOrder[defenderIndex] == player;
         }
 
-        private List<LineBoardCall> LineBoard()
+        private List<LineBoardCall> CallBoard()
         {
             var board = new List<LineBoardCall>();
             if (!CallsOpen) return board;
