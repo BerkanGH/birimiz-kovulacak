@@ -96,7 +96,7 @@ namespace BirimizKovulacak.Game
                     float dist = d.magnitude;
                     face = new Vector3(to.x, SharedRoom.TorsoHeight, to.y);
                     _walk = 0.85f;
-                    if (bot.RoomAct == LineBot.ActSnip && bot.RoomActTarget == t && dist < 1.3f)
+                    if (bot.RoomAct == LineBot.ActSnip && bot.RoomActTarget == t && dist < 1.45f) // (inside the snip range 1.5 m)
                     {
                         _act = RoomActs.Snip;
                         _actTarget = (byte)t;

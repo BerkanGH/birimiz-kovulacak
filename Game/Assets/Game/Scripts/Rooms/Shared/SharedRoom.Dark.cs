@@ -26,7 +26,8 @@ namespace BirimizKovulacak.Game
 
         Transform _darkRoot, _makas, _glint;
         Light _glintLight;
-        Material _glow, _glintMat, _moonMat, _grey;
+        Material _glow, _glintMat, _moonMat, _grey, _tvOn, _tvOff;
+        Renderer _tvScreen;
         Color _glowBase;
         readonly List<Light> _exitLights = new List<Light>(), _moonLights = new List<Light>();
         readonly List<float> _lightBase = new List<float>();
@@ -68,6 +69,7 @@ namespace BirimizKovulacak.Game
             ExitSign(new Vector3(Min.x + 0.04f, 2.5f, -5.7f), -90f, exitMat);
             // high windows on the west wall: daylight glass by day, the moon's cold light in the dark
             _moonMat = Unlit("M_RmMoonGlass", new Color(0.72f, 0.8f, 0.9f));
+            _tvOff = Unlit("M_RmTvOff", new Color(0.025f, 0.03f, 0.04f));
             foreach (float z in new[] { -3.6f, 1.2f, 5.4f }) MoonWindow(z);
             // the makas: two steel blades, red handles, a glint
             _makas = new GameObject("Makas").transform;
@@ -235,6 +237,8 @@ namespace BirimizKovulacak.Game
             if (_probe != null) { if (_probeBase < 0f) _probeBase = _probe.intensity; _probe.intensity = Mathf.Lerp(_probeBase, 0.04f, k); }
             foreach (var l in _exitLights) { l.enabled = k > 0.01f; l.intensity = 0.9f * k; }
             foreach (var l in _moonLights) { l.enabled = k > 0.01f; l.intensity = 1.6f * k; }
+            // (no power, no picture)
+            if (_tvScreen != null && _tvOff != null) { var tv = k > 0.5f ? _tvOff : _tvOn; if (_tvScreen.sharedMaterial != tv) _tvScreen.sharedMaterial = tv; }
             if (_moonMat != null) Tint(_moonMat, Color.Lerp(new Color(0.72f, 0.8f, 0.9f), new Color(0.26f, 0.34f, 0.55f), k));
             var rooms = RoomsPresenter.Instance;
             if (rooms != null && rooms.Lighting != null && Shown) rooms.Lighting.SetBlackout(k);

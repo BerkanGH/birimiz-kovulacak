@@ -21,7 +21,7 @@ namespace BirimizKovulacak.Game
         public Volume Post;
 
         float[] _warmBase, _fillBase;
-        float _t = -1f, _probeT = -10f, _dark;
+        float _t = -1f, _probeT = -10f, _dark, _sunI, _warmK = 1f, _fillI = 1f, _reflBase = -1f, _envDark, _skyExp = 1f;
         Color _ambSky, _ambEq, _ambGround, _fog;
         float _exposure;
         int _probeFrame = -1;
@@ -60,6 +60,7 @@ namespace BirimizKovulacak.Game
                 RenderSettings.skybox = _sky;
             }
             if (Sun != null) RenderSettings.sun = Sun;
+            _reflBase = RenderSettings.reflectionIntensity;
             if (Post != null)
             {
                 var profile = Post.profile; // runtime copy
@@ -91,8 +92,8 @@ namespace BirimizKovulacak.Game
             {
                 Sun.transform.rotation = Quaternion.LookRotation(dir, Vector3.up);
                 Sun.color = Key(SunC, t01);
-                Sun.intensity = Key(SunI, t01);
             }
+            _sunI = Key(SunI, t01);
             RenderSettings.ambientMode = AmbientMode.Trilight;
             _ambSky = Key(AmbSky, t01);
             _ambEq = Key(AmbEq, t01);
@@ -102,7 +103,7 @@ namespace BirimizKovulacak.Game
             {
                 _sky.SetColor("_SkyTint", Key(SkyTint, t01));
                 _sky.SetFloat("_AtmosphereThickness", Key(Atmos, t01));
-                _sky.SetFloat("_Exposure", Key(SkyExp, t01));
+                _skyExp = Key(SkyExp, t01);
             }
             float dusk = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.62f, 1f, t01));
             var lit = new Color(1f, 0.78f, 0.46f) * (2.2f * dusk);
@@ -111,20 +112,19 @@ namespace BirimizKovulacak.Game
                 if (m == null) continue;
                 m.SetColor("_EmissionColor", lit);
             }
-            float wk = Key(WarmK, t01);
-            for (int i = 0; i < Warm.Length; i++) if (Warm[i] != null) Warm[i].intensity = _warmBase[i] * wk;
+            _warmK = Key(WarmK, t01);
             var fc = Key(FillC, t01);
-            float fi = Key(FillI, t01);
-            for (int i = 0; i < WindowFill.Length; i++)
-                if (WindowFill[i] != null) { WindowFill[i].color = fc; WindowFill[i].intensity = _fillBase[i] * fi; }
+            _fillI = Key(FillI, t01);
+            for (int i = 0; i < WindowFill.Length; i++) if (WindowFill[i] != null) WindowFill[i].color = fc;
             if (_wb != null) _wb.temperature.Override(Key(GradeTemp, t01));
             _exposure = Mathf.Lerp(0.15f, 0.05f, dusk);
             ApplyDark();
             if (Mathf.Abs(_probeT - t01) > 0.08f) RefreshProbes();
         }
 
-        // "Elektrik Kesildi" (docs/V6_SHARED_ROOMS.md §15): the hall's blackout — a cold night ambient, the fog gone dark,
-        // the exposure down; the room's own lamps are its business (SharedRoom.Dark.cs)
+        // "Elektrik Kesildi" (docs/V6_SHARED_ROOMS.md §15): the hall's blackout — the sun, the lamps and the window fills
+        // off, a cold night ambient, the sky, its reflections and the fog gone dark, the exposure down; the room's own
+        // lamps are its business (SharedRoom.Dark.cs)
         static readonly Color NightSky = C("#1A2236"), NightEq = C("#10141F"), NightGround = C("#07080C"), NightFog = C("#05070C");
 
         /// <summary>0 = the day's light, 1 = the blackout's dark (the shared hall while the lights are out).</summary>
@@ -140,11 +140,21 @@ namespace BirimizKovulacak.Game
 
         void ApplyDark()
         {
+            float on = 1f - _dark;
+            if (Sun != null) { Sun.intensity = _sunI * on; Sun.enabled = on > 0.001f; }
+            for (int i = 0; i < Warm.Length; i++) if (Warm[i] != null) Warm[i].intensity = _warmBase[i] * _warmK * on;
+            for (int i = 0; i < WindowFill.Length; i++) if (WindowFill[i] != null) WindowFill[i].intensity = _fillBase[i] * _fillI * on;
+            if (_reflBase >= 0f) RenderSettings.reflectionIntensity = Mathf.Lerp(_reflBase, 0.05f, _dark);
+            // (the sky too: it shows through the seams and the vents of the hall)
+            if (_sky != null) _sky.SetFloat("_Exposure", Mathf.Lerp(_skyExp, 0.02f, _dark));
             RenderSettings.ambientSkyColor = Color.Lerp(_ambSky, NightSky, _dark);
             RenderSettings.ambientEquatorColor = Color.Lerp(_ambEq, NightEq, _dark);
             RenderSettings.ambientGroundColor = Color.Lerp(_ambGround, NightGround, _dark);
             RenderSettings.fogColor = Color.Lerp(_fog, NightFog, _dark);
             if (_grade != null) _grade.postExposure.Override(Mathf.Lerp(_exposure, -0.35f, _dark));
+            // (the ambient probe rebuilt from the trilight colours so the ceiling and the walls go dark too; only around a
+            // blackout, the day's light is left as it always was)
+            if (_dark > 0f || _envDark > 0f) { _envDark = _dark; DynamicGI.UpdateEnvironment(); }
         }
 
         /// <summary>Re-render the realtime reflection probes (room switch, big light change). At most once per frame.</summary>

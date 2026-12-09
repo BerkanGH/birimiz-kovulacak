@@ -288,6 +288,10 @@ Ekran görüntüleri: `Builds/mock/r2b_1920` (tavan, zemin, kasa kapısı).
 | Tutuşlar | giriş 2 sn, kabul 1,5 sn, not 1 sn, zil 0,6 sn | `OfferLoginHold`, `OfferAcceptHold`, `RoomHud.Offer` | Kabul edilirken omuzdan bakan yakalayabiliyor mu? |
 | Okuma mesafesi | ekrana ≤ 4 m, dönük | `OfferScreenRange`, `SharedRoom.ReadsScreen` | Omuz noktası doğal mı, yoksa Analist "beni izliyor" diye hemen anlıyor mu? |
 | Bot kontrolü | kuşkulu iddiada Dürüst %40 / Açgözlü %70 / Karışık %55 | `LineBot.Verify*` | İnsan Satışçılar ne sıklıkla kontrol ediyor? |
+| Karanlık | 20 sn (≥ 8), oyunun %30–60'ında, kilitten ≥ 10 sn önce biter; olasılık 1 | `BlackoutSeconds`, `BlackoutMinSeconds`, `BlackoutStartMin/Max`, `BlackoutLockMargin`, `BlackoutChance` | 20 sn makası bulup iki kişiye yaklaşmaya yetiyor mu, yoksa sıkıcı mı? Her maçta olunca sürprizi kalıyor mu (0,5–0,7 denenebilir)? |
+| Makas | kesme −2 / +2, en çok 2 kişi, R 0,8 sn, menzil 1,5 m | `SnipAmount`, `SnipMax`, `SnipHold`, `SnipRange` | Kurbanlar fark ediyor mu, tutan yakalanıyor mu? LineSim'de Açgözlü'nün payı değişmedi (§15.5); insanlar daha çok kesiyorsa `SnipAmount` 1 |
+| Kuşku menzili | 2,5 m (kesme anında kurbanın yanı, ışıklar gelince kurbanın yanı) | `BlackoutSightRange` | Botlu koşularda kuşkuların hepsi kurbanlardan geldi; ÇAT'ı duyan üçüncü kişi neredeyse hiç kimseyi bulamıyor |
+| Bot makas isteği | Açgözlü %90 / Karışık %45 / Dürüst %12 | `LineBot.Blackout` (`MakasChance`) | Makasın dibinde duran bot hemen alıyor (koşuların ikisinde Karışık); insanlar makasa koşuyor mu? |
 
 ## 12. Bilinen eksikler
 
@@ -308,6 +312,8 @@ Ekran görüntüleri: `Builds/mock/r2b_1920` (tavan, zemin, kasa kapısı).
   oyuncaklara ve izlemeye daha çok vakit bulur.
 - Aynı odada telefonla da konuşulabiliyor (oda arkadaşını aramak engellenmedi).
 - Kural kimliği değişmedi (`v5.3-kayit`); analizde ortak odalı maçlar `SharedRooms` alanıyla ayrılmalı.
+- Elektrik Kesildi: isimler sunumda gizleniyor, ağ paketleri koltuk numarasını taşımaya devam ediyor (§15.9); karanlıkta
+  otomatın camındaki ince şerit ve mikrodalganın ekranı yanık kalıyor; makas elde görünmüyor (tutanın kamerasında da).
 
 ## 13. Sonraki görevler (aynı tarifle)
 
@@ -691,10 +697,11 @@ Başlangıç değerleri (`SnipAmount` 2, `SnipMax` 2) kaldı: her hücrede hedef
 
 ### 15.6 Salon karanlıkta (`SharedRoom.Dark.cs`, `RoomLighting.SetBlackout`)
 
-- **Işık:** tavan lambaları ve panelleri titreyerek söner (0,7 sn; ışıklar gelirken 0,6 sn), ortam ışığı gece mavisine,
-  sis ve pozlama aşağı iner (`RoomLighting.SetBlackout`); geriye üç kırmızı **ÇIKIŞ** tabelası (güney, doğu, batı duvar;
-  içten aydınlık, kırmızı nokta ışık) ve batı duvarındaki üç **yüksek pencereden** soluk mavi ay ışığı kalır (salonda
-  pencere yoktu: gündüz ışıklı cam, karanlıkta ay). Ses: elektrik kesilme ("power_down") ve geri gelme ("power_up")
+- **Işık:** tavan lambaları ve panelleri titreyerek söner (0,7 sn; ışıklar gelirken 0,6 sn), güneş, ofisin lambaları ve
+  pencere dolgu ışıkları da söner, ortam ışığı gece mavisine, gök (salonun tavan aralıklarından görünüyordu), yansımalar,
+  sis ve pozlama aşağı iner, duvardaki televizyonun ekranı kararır (`RoomLighting.SetBlackout`); geriye üç kırmızı
+  **ÇIKIŞ** tabelası (güney, doğu, batı duvar; içten aydınlık, kırmızı nokta ışık) ve batı duvarındaki üç **yüksek
+  pencereden** soluk mavi ay ışığı kalır (salonda pencere yoktu: gündüz ışıklı cam, karanlıkta ay). Ses: elektrik kesilme ("power_down") ve geri gelme ("power_up")
   sentez sesleri.
 - **Gri fasulyeler:** her arkadaş aynı gri gövde (rengi, dokusu, aksesuarları — bere, gözlük, kulaklık, atkı, kravat… —
   gider, boyu tek boy olur), isim etiketi kapanır; göz ve ağız kalır (konuşan ağız oynar, ses mekânsal). Işıklar
@@ -726,9 +733,73 @@ Başlangıç değerleri (`SnipAmount` 2, `SnipMax` 2) kaldı: her hücrede hedef
   (`RoomAgent.BlackoutSense`): makasın başında mı, kim erimde (bit maskesi), ÇAT duydu mu.
 - **Host** (`HostRooms.Blackout.cs`): alma ≤ 2 m (makasa), kesme ≤ 2 m (kurbana) ve gövdede görülmüş 0,8 sn R; kabul
   edilen kesmede ÇAT ve kayıt (yakındakiler, duyanlar); ışıklar gelince "kim yakındaydı" bildirimleri (§15.3).
-- **Kayıtlar:** host sonuçta "host: blackout week=…" (pencere, makas, tutan, kesmeler, kuşkular, prim satırları, dosya
-  sayısı) ve salonun satırları (start / grab / snip / noted / lights); her süreç "blackout: dark …" ve "blackout: lights
-  … voice_tx_frames=… voice_rx_pkts=…" (karanlıkta gönderilen ve alınan ses). `verify_logs.py` bunları denetler (§15.8).
+- **Kayıtlar:** host sonuçta "host: blackout week=…" (pencere, makas, tutan, kesmeler, kuşkular, prim satırları) ve
+  salonun satırları (start / grab / snip / noted / lights); her süreç "blackout: dark …", ışıklardan 1,5 sn sonra
+  "blackout: lights … suspects=… voice_tx_frames=… voice_rx_pkts=…" (karanlıkta gönderilen ve alınan ses; host'un "kim
+  yakındaydı" bildirimi ışıklardan hemen sonra geldiği için bekliyor) ve toplantıda "blackout: dossier … n=…" (dosyadaki
+  sayı). `verify_logs.py` bunları denetler (§15.8).
+
+### 15.8 Doğrulama (Aşama C)
+
+- **Testler:** CoreTests 475 (`LineBlackoutTests` 15 dahil), TelemetryTests 51, MusicTests 20, VoiceTests 109; hepsi
+  geçiyor. TelemetryTests'in katalog testi için `docs/analytics/event_catalog.json` ve `docs/ANALYTICS_EVENT_CATALOG.md`
+  yeniden üretildi (eylem listesine `blackout`). `compile_check.py --rsp`: Core, Game, Editor temiz. `loc_check.py`
+  (1466 anahtar, TR = EN) ve `loc_parity_meeting.py` OK.
+- **Anahtar kapalı = eski oyun:** LineSim standart komutu (`--matches 1000`) Command ve Wall satırları dışında
+  `Tools/LineSim/v5-sim.txt` ile birebir aynı (Aşama C'nin son hâliyle yeniden denendi). Bu aşamada motor (Core)
+  değişmedi; düzeltmeler günlük, sunum ve bot gövdesinde.
+- **LineSim `--rooms`:** §15.5 (Aşama A'da üretildi, `rooms-sim.txt`).
+- **Derleme:** `Tools/build.ps1` başarılı (oyuncu 190 MB, hata 0); derlemenin oynattığı dosyalar (animator, maske,
+  post profili, `build_id.txt`, sahne) her seferinde geri alındı.
+- **Botlu koşular** (`-Bots -DurationScale 0.3 -VoiceTest speech -CallTest -BotPolicy rotate`, son derleme;
+  `Builds/runs/r4_p4`, `r4_p5`, `r4_p6`), `verify_logs.py` üçünde de PASS, süreç hatası 0, her süreç aynı sonuç hash'i:
+
+  | Koşu | Tohum | Sonuç hash'i | Elektrik Kesildi | Öbür görevler |
+  |---|---|---|---|---|
+  | `r4_p4` | 4104 | 4/4 aynı (5007366069287160743) | karanlık 172,5–192,5 (kilit 202,5); makas 7. noktada, Karışık (koltuk 2) 0,4 sn'de aldı (1,08 m); 1 kesme: 2 > 3, −2 (0,72 m; ÇAT'ı 0, 1, 3 duydu); kurban 3 tutandan kuşkulandı; dosya 4/4 süreçte "1 kez"; karanlıkta 1812 ses çerçevesi gönderildi, 4713 paket alındı | Teklif 2 anlaşma (1 yalan, ödenmedi); Kasa 2/2 mühür, 4 cep, 1 doğrudan + 1 monitör tanık; Pano 2 lazım, 2 isim |
+  | `r4_p5` | 4105 | 5/5 aynı (16469414297750294308) | 176,8–196,8 (kilit 206,8); makas 2. noktada, Karışık (koltuk 2) dibinde duruyordu, 0,2 sn'de aldı; 1 kesme: 2 > 4, −2 (1,54 m; duyan 0, 1, 3, 4); kurban tutandan kuşkulandı; "Makas Eli" ödülü ve manşet; 2512 çerçeve / 10024 paket | üçlü Teklif: iki Açgözlü Analist komisyonu aldı, ikisi de ödendi (dosyaları açıldı); Kasa 2/2, 7 cep, 5 tanık; Pano 3/3 |
+  | `r4_p6` | 4106 | 6/6 aynı (5340731235648370846) | 187,2–207,2 (kilit 217,2); makas 4. noktada, Açgözlü (koltuk 4) 3,8 sn'de aldı; 2 kesme: 4 > 3 ve 4 > 5, ikisi de −2 (1,79 / 1,64 m); iki kurban da tutandan kuşkulandı; dosya 6/6 süreçte "2 kez"; 2756 çerçeve / 12205 paket | 3 Teklif odası, 3 anlaşma; Kasa 3/3 mühür, 9 cep, 1 tanık; Pano 3/3 |
+
+  Üç koşuda da: makası tek kişi aldı, kesmeler karanlığın içinde ve her biri başka bir kurbanda; primler tuttu (kurban
+  −2, tutan +2, toplam 0); salonun satırları (start / grab / snip / noted / lights) sonuçlarla aynı; her süreç karanlığı
+  ve ışıkları aynı anda gördü; tutan dışındaki hiçbir süreç kimin aldığını / kestiğini öğrenmedi (MakasTaken olayı
+  yalnızca tutana, Snipped tutan dışında yalnızca kurbana ve aktörsüz; `holding` / `mine` yalnızca tutanda); kurbanın gördüğü kesinti
+  ve kuşkular host'unkiyle aynı; dosyadaki sayı her süreçte sonuçlardaki kesme sayısı; karanlıkta her süreç ses
+  paketi aldı. Dürüst botların yalanı 0, bot iddia denetimi uyumsuzluğu 0. Teklif / Kasa / Pano denetimleri de geçiyor.
+
+  Ara koşular (saklandı): `r4a_p4` (4104, ilk derleme: 1 alma 2 kesme; aşağıda 1 ve 2 yüzünden FAIL), `r4b_p4` / `r4b_p5`
+  / `r4b_p6` (4104 / 4105 / 4106, 1 ve 2'nin düzeltildiği, ışık düzeltmesinden önceki derleme: PASS; 1 + 2 + 2 kesme,
+  p5'te Açgözlü tutan iki kurbanı da kesti, p6'da bir kurban iki kişiden kuşkulandı).
+- **Bulunan ve düzeltilenler:**
+  1. *İstemcinin ışık satırı kuşkuları kaçırıyordu* (`r4a_p4`): "kim yakındaydı" host'tan ışıklar geldikten sonraki
+     karede geliyor; istemci satırı ışıkların geldiği karede yazıyordu (`suspects=-`). Satır artık 1,5 sn bekliyor
+     (§15.9).
+  2. *Dosya sayısı denetlenemiyordu* (`r4a_p4`): host sayıyı sonuçların olay listesinde arıyordu, satır orada yok
+     (yalnızca toplantının dosyasında). Sayıyı artık her istemci dosyada gördüğü gibi yazıyor (§15.9).
+  3. *Karanlık yeterince karanlık değildi* (ekran görüntüleri): güneş (yönlü ışık) salonun tavanını ve duvarlarını gündüz
+     gibi aydınlatıyordu, gök tavan aralıklarından parlıyordu, duvardaki televizyon açık kalıyordu. Karanlıkta güneş,
+     ofis lambaları, pencere dolguları, yansımalar ve gök de sönüyor; ortam ışığı (trilight) yeniden kuruluyor;
+     televizyonun ekranı kararıyor (§15.6). Işıklar gelince hepsi eski değerine dönüyor.
+  4. *Karanlıktaki bildirim kartı geri sayım kutusunun altına girmiyordu* ("MAKAS SENDE" satırıyla üst üste): koyu kart
+     artık kutunun altında (234 px).
+  5. Bot tutanın kesme duruşu 1,3 m yerine 1,45 m içinde (kesme menzili 1,5 m): ilk koşuda kesmeler 1,29 / 1,31 m'de,
+     sınırda oluyordu.
+- **Bot koşularında görülmeyenler** (birim testleri, LineSim ve ekran görüntüleri kapsıyor): insanın elleri (E ile alma,
+  R basılı kesme, HUD'un kendisi; botlar aynı mesajları gövdeden gönderiyor), Dürüst bir tutan (üç koşuda tutanlar
+  Karışık, Karışık, Açgözlü; ara koşularda Karışık ve Açgözlü), makas için yarışma (iki koşuda Karışık bot makasın
+  dibinde duruyordu, ilk 0,4 sn'de aldı; host'un "ikinci alan reddedilir" kuralını yalnızca birim testleri sınıyor),
+  primi 0 olan birini kesme, pano kilidine yakın kısalan karanlık (her koşuda 20 sn sığdı), ÇAT'ı duyup kurbanın
+  yanında birini bulan üçüncü kişi (kuşkuların hepsi kurbanlardan: ışıklar gelince kurbanın 2,5 m yakınında kimse
+  yoktu), botların karanlıktaki konuşma balonları (günlüğe yazılmıyor; Dürüst tutanın "Makas bende değildi." demediğini
+  yalnızca birim testleri sınıyor). `-VoiceTest speech` her sürece yapay konuşma gönderttiği için tutan da karanlıkta
+  ses gönderdi (botun "tutan susar" kuralı balonlar için).
+- **Ekran görüntüleri:** `Builds/mock/r4_1920` ve `Builds/mock/r4_1600` (`-uimock "v5.dark*"`, 19'ar kare): ışıkların
+  sönüşü (dört kare: aydınlık, titreme, karanlık, öbür yön), gri fasulyeler, makasın parıltısı ve "Makası al",
+  "Makas sende" kartı ve R istemi, kesme halkası, kurbanın kartı (ÇAT anı ve kart), ışıklar geldi afişi, tutanın
+  sonrası ("Kestin: Sarı, +2."), toplantı dosyası ("KARANLIKTA MAKAS"), İngilizce örnekler (tutan, halka, kurban,
+  ışıklar, dosya). Koşuların `shots/` kareleri de var.
+- **Kalan küçük görüntü kusurları:** karanlıkta otomatın camındaki ince parlak şerit ve mikrodalganın ekranı yanık
+  kalıyor; panonun başlığı ("HAFTA SONU NÖBETİ — 2 kişi lazım") okunuyor (isim satırları gizli).
 
 ### 15.9 Kararlar ve Brief'ten sapmalar
 
@@ -763,3 +834,10 @@ Brief'in açık bıraktığı ya da bilerek farklı yapılanlar (neden):
 - **Karanlıkta yürüyüş yavaş** (botlar × 0,7): Brief söylemiyor; körlemesine yürüyüş hissi ve tutanın kaçışını
   zorlaştırmak için.
 - **Tutan makası kimseye göstermez, bırakamaz**; ışıklar gelince makas kendiliğinden kaybolur (kimin elinde olduğu da).
+- **Dosyadaki sayı sonuçlarda yok:** "Karanlıkta makas N kez kesti." satırı yalnızca toplantının dosyasında
+  (`meeting.Dossier`), haftanın olay listesine (`Incidents`, sonuç kodu ve hash) girmiyor; motor ve hash değişmesin
+  diye böyle bırakıldı. Bu yüzden host'un sonuç satırı sayıyı yazmıyor, her istemci dosyada gördüğü sayıyı
+  "blackout: dossier … n=…" diye yazıyor ve `verify_logs.py` onu sonuçlardaki kesme sayısıyla karşılaştırıyor.
+- **Işıkların günlük satırı 1,5 sn bekliyor:** host "kim yakındaydı" bildirimini ışıklar geldikten hemen sonra
+  (sonraki karede) veriyor; istemci "blackout: lights" satırını bu bildirimi de görerek yazıyor (sesin sayaçları yine
+  ışıkların geldiği anda kesiliyor).

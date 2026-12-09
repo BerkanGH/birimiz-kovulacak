@@ -472,6 +472,7 @@ namespace BirimizKovulacak.Game
             if (!_bound) { _bound = true; lc.PhaseChanged += (from, to) => { if (to == LinePhase.None) _closed = true; }; }
             var v = lc.View;
             RevealMemory.Observe(v);
+            LogSnipDossier(lc, v);
             if (v == null || _closed)
             {
                 // the week closed (lobby; a new mock scenario may already have a view in the same frame)
@@ -609,8 +610,10 @@ namespace BirimizKovulacak.Game
 
         // "Elektrik Kesildi" in this client's log (verify_logs.py): when the lights went out and came back as this client saw
         // them, and the voice frames it sent and received in the dark (the voices keep flowing); only what this player knows
+        // (the lights line waits 1.5 s after the lights come back: the host reports who stood near me only then)
         int _boLogged, _boWeek = -1;
         long _boTx, _boRx;
+        double _boOverAt;
 
         void LogBlackout(LineClient lc, LineView v, LineBlackoutView bo)
         {
@@ -630,7 +633,14 @@ namespace BirimizKovulacak.Game
             else if (_boLogged == 1 && bo.Over)
             {
                 _boLogged = 2;
-                long tx = voice != null ? voice.TxFramesTotal - _boTx : 0, rx = voice != null ? voice.RxPacketsTotal - _boRx : 0;
+                _boOverAt = lc.Now;
+                _boTx = voice != null ? voice.TxFramesTotal - _boTx : 0;
+                _boRx = voice != null ? voice.RxPacketsTotal - _boRx : 0;
+            }
+            else if (_boLogged == 2 && lc.Now - _boOverAt >= 1.5)
+            {
+                _boLogged = 3;
+                long tx = _boTx, rx = _boRx;
                 int cut = 0;
                 foreach (var s in bo.Cut) cut += s.Amount;
                 var mine = new System.Text.StringBuilder();
@@ -639,6 +649,21 @@ namespace BirimizKovulacak.Game
                     + " cut=" + cut + " suspects=" + (bo.Suspects.Count > 0 ? string.Join("+", bo.Suspects) : "-") + " voice_tx_frames=" + tx + " voice_rx_pkts=" + rx
                     + " voice=" + (voice != null ? "on" : "off"));
             }
+        }
+
+        // the dossier's public count of the snips as this client saw it (verify_logs.py: equals the results' snips)
+        int _boDossierWeek = -1;
+
+        void LogSnipDossier(LineClient lc, LineView v)
+        {
+            if (v == null || v.Meeting == null || _boDossierWeek == v.WeekId) return;
+            foreach (var d in v.Meeting.Dossier)
+                if (d.Kind == DossierKind.Snips)
+                {
+                    _boDossierWeek = v.WeekId;
+                    MatchLog.Write("blackout: dossier week=" + v.WeekId + " slot=" + lc.MySlot + " n=" + d.N1 + " phase=" + v.Phase);
+                    return;
+                }
         }
 
         void TickOffice(IRoomPresenter rooms, LineClient lc, LineView v)

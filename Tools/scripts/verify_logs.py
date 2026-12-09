@@ -84,9 +84,10 @@ bot taking the commission or writing a number off the truth by more than 1, a lo
 an accepted Greedy / Mixed Analist, or room lines that disagree with the results (patience, coffee, bell, accepts, witnesses).
 
 Shared rooms v3, Elektrik Kesildi (§15): "host: blackout week=W start=.. end=.. spot=.. holder=.. grab=.. snips=N max=.. amount=..
-list=holder>victim:cut@t,.. noted=observer>suspect,.. prim=seat:+d,.. dossier=N margin=.." (or "none chance=.."), the hall's lines
+list=holder>victim:cut@t,.. noted=observer>suspect,.. prim=seat:+d,.. margin=.." (or "none chance=.."), the hall's lines
 (blackout start / grab / snip / noted / lights) and per process "blackout: dark ..." / "blackout: lights week=W slot=S snips=..
-holding=0|1 mine=.. cut=.. suspects=.. voice_tx_frames=.. voice_rx_pkts=.. voice=on|off". See blackout().
+holding=0|1 mine=.. cut=.. suspects=.. voice_tx_frames=.. voice_rx_pkts=.. voice=on|off" / "blackout: dossier week=W slot=S
+n=N phase=..". See blackout().
 """
 import glob
 import os
@@ -623,13 +624,14 @@ def count(logs):
 
 
 BO_HOST = re.compile(r"host: blackout week=(\d+) start=([\d.]+) end=([\d.]+) spot=(\d+) holder=(-?\d+) grab=(-?[\d.]+) snips=(\d+) max=(\d+) "
-                     r"amount=(\d+) list=(\S+) noted=(\S+) prim=(\S+) dossier=(-?\d+) margin=([\d.]+)")
+                     r"amount=(\d+) list=(\S+) noted=(\S+) prim=(\S+) margin=([\d.]+)")
 BO_NONE = re.compile(r"host: blackout week=(\d+) none chance=([\d.]+)")
 BO_START = re.compile(r"host: blackout start=([\d.]+) end=([\d.]+) spot=(\d+) at=(-?[\d.]+),(-?[\d.]+) t=([\d.]+) play=([\d.]+)-([\d.]+) lock=([\d.]+)")
 BO_GRAB = re.compile(r"host: blackout grab p=(\d+) t=([\d.]+) dist=(-?[\d.]+)")
 BO_SNIP = re.compile(r"host: blackout snip holder=(\d+) victim=(\d+) amount=(\d+) dist=(-?[\d.]+) t=([\d.]+) near=(\S+) heard=(\S+)")
 BO_NOTED = re.compile(r"host: blackout noted observer=(\d+) suspect=(\d+) victim=(\d+) t=([\d.]+) accepted=(yes|no)")
 BO_LIGHTS = re.compile(r"host: blackout lights snips=(\d+) t=([\d.]+)")
+BO_DOSSIER = re.compile(r"blackout: dossier week=(\d+) slot=(\d+) n=(-?\d+)")
 BO_DARK = re.compile(r"blackout: dark week=(\d+) slot=(\d+) spot=(\d+) start=([\d.]+) end=([\d.]+)")
 BO_BACK = re.compile(r"blackout: lights week=(\d+) slot=(\d+) snips=(-?\d+) holding=([01]) mine=(\S+) cut=(\d+) suspects=(\S+) "
                      r"voice_tx_frames=(-?\d+) voice_rx_pkts=(-?\d+) voice=(on|off)")
@@ -640,11 +642,12 @@ BO_START_MIN, BO_START_MAX, BO_MIN_SECONDS, BO_SECONDS = 0.3, 0.6, 8.0, 20.0
 
 def blackout(logs):
     """"Elektrik Kesildi" (docs/V6_SHARED_ROOMS.md §15): per match with a board the host's blackout line (window, makas,
-    snips, suspicions, the snips' prim, the dossier's count) and the room's lines (start, grab, snip, noted, lights); per
-    process its "blackout: dark / lights" lines and the events it received. Fails when a board match has no blackout
+    snips, suspicions, the snips' prim) and the room's lines (start, grab, snip, noted, lights); per process its
+    "blackout: dark / lights / dossier" lines and the events it received. Fails when a board match has no blackout
     (chance 1), the window is outside 30-60 % of the play or ends later than the lock - margin, more than one player took
     the makas, the snips exceed the limit / repeat a victim / hit the holder / fall outside the dark, the snips' prim does
-    not add up (victim -cut, holder +cut, sum 0), an Honest holder snipped, the dossier's count differs, a process that
+    not add up (victim -cut, holder +cut, sum 0), an Honest holder snipped, a process's dossier count differs (or a
+    process that played on to the meetings never saw it), a process that
     is not the holder learned who held / snipped (MakasTaken / a Snipped event with an actor / holding / mine), a victim's
     cut differs from the host's, or no voice frame flowed during the dark (with voice on)."""
     bad = []
@@ -693,8 +696,10 @@ def blackout(logs):
             per.setdefault(int(m.group(1)), {})["dark"] = m
         for m in BO_BACK.finditer(text):
             per.setdefault(int(m.group(1)), {})["back"] = m
+        for m in BO_DOSSIER.finditer(text):
+            per.setdefault(int(m.group(1)), {})["dossier"] = m
         for week, d in per.items():
-            clients.setdefault(week, []).append((name, d.get("dark"), d.get("back"), text))
+            clients.setdefault(week, []).append((name, d.get("dark"), d.get("back"), d.get("dossier"), text))
     if not host and not clients:
         print("blackout: none logged")
         return True
@@ -705,7 +710,7 @@ def blackout(logs):
             continue
         totals["matches"] += 1
         start, end, spot, holder = float(m.group(2)), float(m.group(3)), int(m.group(4)), int(m.group(5))
-        snips_n, smax, amount, margin = int(m.group(7)), int(m.group(8)), int(m.group(9)), float(m.group(14))
+        snips_n, smax, amount, margin = int(m.group(7)), int(m.group(8)), int(m.group(9)), float(m.group(13))
         listed = [] if m.group(10) == "-" else m.group(10).split(",")
         snips = []
         for it in listed:
@@ -769,9 +774,6 @@ def blackout(logs):
                 want[h] = want.get(h, 0) + cut
         if {k: x for k, x in prim.items() if x} != {k: x for k, x in want.items() if x} or sum(prim.values()) != 0:
             bad.append("match %d: the snips' prim %s, expected %s" % (week, prim, want))
-        dossier = int(m.group(13))
-        if dossier >= 0 and dossier != snips_n:
-            bad.append("match %d: the dossier says %d snips, the results %d" % (week, dossier, snips_n))
         lights = room.get("lights")
         if lights is None:
             bad.append("match %d: the hall never logged the lights coming back" % week)
@@ -792,7 +794,14 @@ def blackout(logs):
             cut_of[v] = cut_of.get(v, 0) + cut
         procs = clients.get(week, [])
         darks = 0
-        for name, dark, back, text in procs:
+        dossiers = []
+        for name, dark, back, dossier, text in procs:
+            if dossier is not None:
+                dossiers.append(int(dossier.group(3)))
+                if int(dossier.group(3)) != snips_n:
+                    bad.append("match %d: %s read %s snips in the dossier, the results %d" % (week, name, dossier.group(3), snips_n))
+            elif "results week=%d " % week in text:
+                bad.append("match %d: %s played on to the results but never saw the snips' dossier line" % (week, name))
             if dark is None or back is None:
                 bad.append("match %d: %s logged %s" % (week, name, "no dark line" if dark is None else "no lights line"))
                 continue
@@ -835,9 +844,9 @@ def blackout(logs):
         totals["cut"] += sum(s[2] for s in snips)
         totals["noted"] += len(noted)
         print("blackout match %d: dark %.1f..%.1f (%.1f s, lock %s), makas spot %d, holder %s (%s, grab %s), snips %d/%d %s, noted %s, prim %s, "
-              "dossier %d, processes %d/%d saw it"
+              "dossier %s, processes %d/%d saw it"
               % (week, start, end, end - start, st.group(9) if st else "?", spot, holder, policy.get((week, holder), "?") if holder >= 0 else "-",
-                 m.group(6), snips_n, smax, m.group(10), m.group(11), m.group(12), dossier, darks, len(procs)))
+                 m.group(6), snips_n, smax, m.group(10), m.group(11), m.group(12), "+".join(str(x) for x in dossiers) or "-", darks, len(procs)))
     if totals["matches"] and totals["tx"] + totals["rx"] == 0:
         print("   (voice off in every process: no voice frames to count)")
     print("blackout total: %d blackouts, makas taken %d, snips %d (prim cut %d), suspicions %d, voice in the dark: %d frames sent, %d packets received"

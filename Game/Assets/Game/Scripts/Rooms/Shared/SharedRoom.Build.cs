@@ -646,7 +646,10 @@ namespace BirimizKovulacak.Game
             Prop("BeanBag", -4.9f, -0.2f, 0f, Walk | Solid);
             Prop("BeanBag", -4.6f, -2.3f, 0f, Walk | Solid);
             Prop("Armchair", -7.4f, 1.3f, -140f, Walk | Solid);
-            Put("WallTv", new Vector3(-9f, 1.75f, -1.2f), -90f);
+            var tv = Put("WallTv", new Vector3(-9f, 1.75f, -1.2f), -90f);
+            // (its screen goes black when the power is cut: SharedRoom.Dark.cs)
+            foreach (var r in tv.GetComponentsInChildren<Renderer>(true))
+                if (r.name.StartsWith("TvScreen")) { _tvScreen = r; _tvOn = r.sharedMaterial; }
             Put("RmRug", new Vector3(-6.4f, 0.005f, -1.6f), 0f, null, 1.4f);
             Prop("FloorLamp", -8.5f, -3.1f, 0f, Walk);
             // games SE: the hoop with its paper basket, the foosball table
