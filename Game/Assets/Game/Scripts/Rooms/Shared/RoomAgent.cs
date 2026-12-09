@@ -39,8 +39,8 @@ namespace BirimizKovulacak.Game
         int _key = int.MinValue;
         readonly List<Vector2> _path = new List<Vector2>();
         Vector2 _goal = new Vector2(float.NaN, float.NaN);
-        float _repath, _cmdNext, _sayUntil, _lookUntil, _actUntil, _activityUntil, _waitSince = -1f, _stuckT, _lockWait = -1f;
-        int _say = -1, _activity = -1, _activityStep, _targetItem = -1, _myIndex;
+        float _repath, _cmdNext, _sayUntil, _lookUntil, _actUntil, _activityUntil, _waitSince = -1f, _stuckT, _lockWait = -1f, _lockPickUntil;
+        int _say = -1, _activity = -1, _activityStep, _targetItem = -1, _myIndex, _lockPick;
         byte _act, _actTarget;
         Vector3 _lookAt;
         bool _camPlan, _camDone, _distractPlan, _distractDone, _saidVault, _saidCamera, _fixCamera, _pickedOnce;
@@ -93,6 +93,8 @@ namespace BirimizKovulacak.Game
                 _goal = new Vector2(float.NaN, float.NaN);
                 _camDone = _distractDone = _saidVault = _saidCamera = _pickedOnce = false;
                 _lockWait = -1f;
+                _lockPick = 0;
+                _lockPickUntil = 0f;
                 _camPlan = bot.Policy == LineBotPolicy.Greedy ? Coin(1) < 0.6 : bot.Policy == LineBotPolicy.Mixed && bot.CountCameraWary(v) && Coin(1) < 0.3;
                 _distractPlan = bot.Policy != LineBotPolicy.Honest && Coin(2) < 0.45;
                 _fixCamera = bot.Policy == LineBotPolicy.Honest && Coin(3) < 0.6;
@@ -141,12 +143,22 @@ namespace BirimizKovulacak.Game
             if (!st.VaultOpen)
             {
                 // the two locks: the lowest seat takes the left one, the next the right one; a third waits by the vault and
-                // takes a lock that stays free (a roommate who does not come)
+                // takes a lock that stays free (a roommate who does not come). (r3_p5: the third took the left lock before its
+                // owner arrived, then — its own hand counted as "held" — kept turning to the right one and back, while the
+                // owner stood behind it: nobody opened the trio's vault in 60 s. The pick now ignores its own hand, takes the
+                // lock whose owner is farther from it and keeps it for 8 s before it looks again.)
                 int lockId = _myIndex == 0 || c.Members.Count == 1 ? RoomSpot.LockL : _myIndex == 1 ? RoomSpot.LockR : 0;
                 if (lockId == 0)
                 {
                     if (_lockWait < 0f) _lockWait = _clock;
-                    if (_clock - _lockWait > 6f) lockId = st.LockL < 0 ? RoomSpot.LockL : st.LockR < 0 ? RoomSpot.LockR : 0;
+                    if (_clock - _lockWait > 6f && _clock >= _lockPickUntil)
+                    {
+                        var sorted = new List<int>(c.Members);
+                        sorted.Sort();
+                        _lockPick = ThirdLock(c, st, sorted);
+                        _lockPickUntil = _clock + (_lockPick == 0 ? 1f : 8f);
+                    }
+                    lockId = _lockPick;
                     if (lockId == 0)
                     {
                         var vs = room.Spot(RoomSpot.Vault);
@@ -159,8 +171,10 @@ namespace BirimizKovulacak.Game
                 var s = room.Spot(lockId);
                 if (s == null) return;
                 goal = s.Stand;
-                // close enough to turn it (the host takes a hand within 1.9 m; two bodies at one stand both hold it)
-                if (Near(s.Stand, 0.3f) || _path.Count <= 1 && (Pose.Pos - new Vector2(s.Point.x, s.Point.z)).magnitude < 1.3f)
+                // close enough to turn it (the host takes a hand within 1.9 m; two bodies at one stand both hold it, and a body
+                // kept off its stand by a roommate's still turns it from where it stands)
+                float toLock = (Pose.Pos - new Vector2(s.Point.x, s.Point.z)).magnitude;
+                if (Near(s.Stand, 0.3f) || _path.Count <= 1 && toLock < 1.3f || Near(s.Stand, 0.9f) && toLock < 1.6f)
                 {
                     face = s.Point;
                     _act = RoomActs.Lock;
@@ -524,6 +538,27 @@ namespace BirimizKovulacak.Game
         // ------------------------------------------------------------------ walking
 
         bool Near(Vector2 p, float r) { return (Pose.Pos - p).magnitude <= r; }
+
+        /// <summary>The lock a trio's third takes (0: none, wait by the vault): one no roommate turns (its own hand does not
+        /// count) whose owner is not at its stand; of two, the one whose owner is farther away.</summary>
+        int ThirdLock(RoomAgentInput c, RoomState st, List<int> sorted)
+        {
+            int best = 0;
+            float bestAway = 0.8f;
+            for (int k = 0; k < 2 && k < sorted.Count; k++)
+            {
+                int spot = k == 0 ? RoomSpot.LockL : RoomSpot.LockR;
+                int holder = k == 0 ? st.LockL : st.LockR;
+                if (holder >= 0 && holder != c.Slot) continue;
+                var s = c.Room.Spot(spot);
+                if (s == null) continue;
+                var owner = c.PoseOf != null ? c.PoseOf(sorted[k]) : null;
+                float away = owner.HasValue ? (owner.Value.Pos - s.Stand).magnitude : 99f;
+                if (holder == c.Slot) away = Mathf.Max(away, bestAway + 0.01f); // keep the one in my hands unless the other is worse off
+                if (away > bestAway) { bestAway = away; best = spot; }
+            }
+            return best;
+        }
 
         void Move(RoomAgentInput c, Vector2? goal, Vector3? face, float speed, bool watch)
         {

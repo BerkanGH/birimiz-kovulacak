@@ -688,8 +688,9 @@ namespace BirimizKovulacak.Game
                     default: held++; break;
                 }
             }
-            int logged = 0;
-            foreach (var b in r.BlameLog) if (b.Reason == BlameReason.InvestigationGuilty || b.Reason == BlameReason.Whistled || b.Reason == BlameReason.ShiftErased) logged += b.Delta;
+            int logged = 0; // (every file reason: the bonus, the cash / count, the board's erase, the offer's commission)
+            foreach (var b in r.BlameLog)
+                if (b.Reason == BlameReason.InvestigationGuilty || b.Reason == BlameReason.Whistled || b.Reason == BlameReason.ShiftErased || b.Reason == BlameReason.Commission) logged += b.Delta;
             MatchLog.Write("host: files week=" + r.WeekId + " enabled=" + (config.FilesOn() ? "yes" : "no") + " total=" + r.Files.Count + " opened=" + opened + " shredded=" + shredded
                 + " void=" + voided + " expired=" + expired + " held=" + held + " suc=" + blame + "/" + logged + " list=" + (list.Length > 0 ? list.ToString() : "-"));
         }

@@ -174,7 +174,7 @@ namespace BirimizKovulacak.Game
             var arrow = new Color(0.2f, 0.12f, 0.05f);
             Label(up, new Vector3(0f, 0.005f, -0.034f), new Vector2(0.14f, 0.13f), "+", 2.4f, arrow);
             Label(down, new Vector3(0f, 0.01f, -0.034f), new Vector2(0.14f, 0.13f), "−", 2.4f, arrow);
-            _priceText = Label(_flap, new Vector3(0f, 0f, -0.012f), new Vector2(0.38f, 0.46f), "-", 5.5f, new Color(1f, 0.93f, 0.7f));
+            _priceText = Label(_flap, new Vector3(0f, 0f, -0.012f), new Vector2(0.38f, 0.46f), "?", 5.5f, new Color(1f, 0.93f, 0.7f));
             _priceText.name = "Price";
             _priceHead = Label(root, new Vector3(0f, 1.83f, -0.01f), new Vector2(0.92f, 0.14f), "", 1.3f, new Color(1f, 0.9f, 0.6f));
             _priceHead.name = "Header";
@@ -326,7 +326,7 @@ namespace BirimizKovulacak.Game
             {
                 if (_priceShown >= 0) _flapT = 1f;
                 _priceShown = price;
-                _priceText.text = price > 0 ? price.ToString() : "-";
+                _priceText.text = price > 0 ? price.ToString() : "?";
                 if (_priceHead != null) _priceHead.text = Loc.T("v5.offer.board.price");
             }
             _flapT = Mathf.Max(0f, _flapT - dt * 4f);

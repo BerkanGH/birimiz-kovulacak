@@ -406,7 +406,7 @@ def count(logs):
             policy[(int(m.group(3)), int(m.group(1)))] = m.group(2)
     seen_any = False
     totals = {"bundles": 0, "fed": 0, "pockets": 0, "direct": 0, "monitor": 0, "files": 0, "opened": 0, "bonus_rooms": 0, "rooms": 0,
-              "vaults": 0, "alone": 0, "camera": 0, "throws": 0, "swishes": 0, "toys": 0,
+              "vaults": 0, "alone": 0, "camera": 0, "throws": 0, "swishes": 0, "toys": 0, "sight_direct": 0, "sight_monitor": 0,
               "boards": 0, "writes": 0, "wipes": 0, "erases": 0, "erase_seen": 0, "erase_files": 0, "locks": 0}
     for path in logs:
         text = open(path, encoding="utf-8", errors="replace").read()
@@ -442,6 +442,7 @@ def count(logs):
                 feeds, pockets, sealed_keys, vault_open, cams = {}, {}, set(), {}, 0
                 fed_bundles, pocketed_bundles = set(), set()
                 seen = {}  # (witness, thief) -> source of the accepted sighting
+                sights = {"direct": 0, "monitor": 0}  # every accepted sighting (a pair seen again counts again)
                 for later in play:
                     mf = COUNT_FEED.search(later)
                     if mf:
@@ -460,6 +461,7 @@ def count(logs):
                     ms = COUNT_SEEN.search(later)
                     if ms and ms.group(5) == "yes":
                         seen.setdefault((int(ms.group(2)), int(ms.group(1))), ms.group(3))
+                        sights[ms.group(3)] += 1
                     mz = COUNT_SEALED.search(later)
                     if mz:
                         sealed_keys.add(int(mz.group(1)))
@@ -511,6 +513,8 @@ def count(logs):
                 totals["pockets"] += pockets_n
                 totals["direct"] += direct
                 totals["monitor"] += monitor
+                totals["sight_direct"] += sights["direct"]
+                totals["sight_monitor"] += sights["monitor"]
                 totals["files"] += files_n
                 totals["opened"] += int(m.group(11))
                 totals["bonus_rooms"] += int(m.group(6))
@@ -518,9 +522,9 @@ def count(logs):
                 totals["vaults"] += len(vault_open)
                 totals["camera"] += cams
                 print("count match %d: %d rooms (%d bundles, %d fed), vaults opened %d, sealed %s, bonus in %s rooms, pockets %d, witnesses "
-                      "%d direct + %d monitor, files %d (opened %d), camera turns %d: %s"
+                      "%d direct + %d monitor (sightings %d direct + %d monitor), files %d (opened %d), camera turns %d: %s"
                       % (week, len(rooms), bundles_total, fed_total, len(vault_open), sorted(sealed_keys) or "-", "%s/%s" % (m.group(6), m.group(7)),
-                         pockets_n, direct, monitor, files_n, int(m.group(11)), cams, m.group(12)))
+                         pockets_n, direct, monitor, sights["direct"], sights["monitor"], files_n, int(m.group(11)), cams, m.group(12)))
             # ---------------------------------------------------------------- the toys (every shared room of the match)
             for later in play:
                 mr = ROOM_SUMMARY.search(later)
@@ -601,9 +605,10 @@ def count(logs):
     if not seen_any:
         print("count: none logged (shared rooms off)")
         return True
-    print("count total: %d bundles, %d fed, vaults opened %d (%d alone), pockets %d, witnesses %d direct + %d monitor, files %d (opened %d), "
-          "rooms with the bonus %d/%d, camera turns %d, throws %d (swishes %d), other toy uses %d"
-          % (totals["bundles"], totals["fed"], totals["vaults"], totals["alone"], totals["pockets"], totals["direct"], totals["monitor"], totals["files"],
+    print("count total: %d bundles, %d fed, vaults opened %d (%d alone), pockets %d, witnesses %d direct + %d monitor (sightings %d direct + "
+          "%d monitor), files %d (opened %d), rooms with the bonus %d/%d, camera turns %d, throws %d (swishes %d), other toy uses %d"
+          % (totals["bundles"], totals["fed"], totals["vaults"], totals["alone"], totals["pockets"], totals["direct"], totals["monitor"],
+             totals["sight_direct"], totals["sight_monitor"], totals["files"],
              totals["opened"], totals["bonus_rooms"], totals["rooms"], totals["camera"], totals["throws"], totals["swishes"], totals["toys"]))
     print("board total: %d boards, writes %d, wipes %d, erases %d, erase witnesses %d, files %d, locks %d"
           % (totals["boards"], totals["writes"], totals["wipes"], totals["erases"], totals["erase_seen"], totals["erase_files"], totals["locks"]))
@@ -674,8 +679,10 @@ def offer(logs):
                     bad.append("%s: budget %d outside %d-%d" % (where, b, lo, hi))
                 if t != (b - gap if b - gap >= lo else -1):
                     bad.append("%s: threshold %d for budget %d (gap %d, min %d)" % (where, t, b, gap, lo))
-                if bell != max(1, b + coffee * cb - lost):
+                if rung and bell != max(1, b + coffee * cb - lost):
                     bad.append("%s: budget at the bell %d, want max(1, %d + %d - %d)" % (where, bell, b, coffee * cb, lost))
+                if not rung and bell != -1:
+                    bad.append("%s: no bell, but a budget at the bell %d" % (where, bell))
                 if deal != (rung and 1 <= price <= bell):
                     bad.append("%s: deal %s with price %d, bell budget %d, rung %s" % (where, deal, price, bell, rung))
                 if rung and (price < 1 or f["contract"] != "1"):

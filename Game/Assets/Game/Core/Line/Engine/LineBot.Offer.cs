@@ -13,7 +13,8 @@ namespace BirimizKovulacak.Core
     /// Satışçı: stays near the client; trusts a claim that cannot be a lie (its implied budget ≥ the range's max − 1), else
     /// on a coin (<see cref="OfferVerifyChance"/>) walks to the terminal to read the file over the Analist's shoulder (the
     /// client's patience pays for it); prices the live budget it read, else the claim adjusted for the patience lost and
-    /// the coffee since; rings once the contract lies on the desk. No claim late in the play: the range's min.
+    /// the coffee since; rings once the contract lies on the desk and every Analist has written a claim (or late in the
+    /// play). No claim late in the play: the range's min.
     /// </summary>
     public sealed partial class LineBot
     {
@@ -226,6 +227,14 @@ namespace BirimizKovulacak.Core
             return null;
         }
 
+        /// <summary>Every Analist of the room has written a claim.</summary>
+        public static bool OfferAllClaimed(LineOfferView ov)
+        {
+            foreach (int a in ov.Analysts)
+                if (!ov.Claims.Exists(c => c != null && c.By == a)) return false;
+            return true;
+        }
+
         private LineAction Claimed(LineAction a, int key)
         {
             offerClaimKey = key;
@@ -258,6 +267,9 @@ namespace BirimizKovulacak.Core
             if (act == ActPrice) return Hold(v, PriceHold, actTarget == want, LineOffer.Price, want, now);
             if (ov.Price != want) return Begin(ActPrice, want, PriceHold, now);
             if (!ov.Contract) { act = ActNone; wakeWanted = Math.Min(wakeWanted, now + 0.5); return null; }
+            // a trio: the bell waits for the other Analist's claim until late (a higher one gives a liar away; r3_p5: the
+            // contract came first and the bell rang on the liar's number)
+            if (!late && act != ActBell && !OfferAllClaimed(ov)) { wakeWanted = Math.Min(wakeWanted, now + 0.5); return null; }
             if (act == ActBell) return Hold(v, BellHold, true, LineOffer.Bell, 0, now);
             return Begin(ActBell, -1, BellHold, now);
         }

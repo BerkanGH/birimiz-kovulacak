@@ -143,16 +143,18 @@ mı, kasa açık mı, oda arkadaşı deste taşıyor mu / kasanın girintisinde 
 ızgarada A* yol, birbirinden 0,55 m uzak durma, takılınca kımıldama; 1,75 m/sn, deste elindeyken 1,58 m/sn, insanlar 2 m/sn).
 "İzleniyor" yalnızca doğrudan bakış (v2b; monitör kameranın işi: kamera kadrajındaki hırsızı monitörün başındaki görür).
 
-- **Kasa:** en düşük koltuk sol kilide, sonraki sağa gider ("Öbür kilidi biri tutsun!"); üçlü odada üçüncüsü bekler. Kasa açılınca en yakın desteyi
+- **Kasa:** en düşük koltuk sol kilide, sonraki sağa gider ("Öbür kilidi biri tutsun!"); üçlü odada üçüncüsü kasanın önünde
+  bekler, 6 sn sonra sahibi durağından uzak olan (ve başkasının çevirmediği) kilidi alır, 8 sn tutar, sonra yeniden bakar
+  (v3; v2'de kendi elini "tutuluyor" sayıp iki kilit arasında gidip geliyordu, §14.7). Kasa açılınca en yakın desteyi
   alır, makineye götürür (kuyrukta yan yana). **Dürüst** asla cebe koymaz, duvara çevrilmiş kamerayı geri çevirir
   ("Kamerayı kim çevirdi bunu?"). v2b: boş durup sürekli etrafa bakmaz; yalnızca oda arkadaşı makineden uzakta deste
-  taşırken dönüp bakar (1,4–2,4 sn, sonra 5–9 sn ara) ve oda arkadaşı kasanın girintisindeyken (ya da deste taşırken %40)
-  monitöre gider (5–8 sn, sonra 6–12 sn ara); ikisini de yalnızca odanın işi buna vakit bırakıyorsa yapar (havuzdaki
+  taşırken dönüp bakar (1,4–2,4 sn, sonra 5–9 sn ara) ve oda arkadaşı kasanın girintisindeyken (ya da deste taşırken %40,
+  arkadaşın bir sonraki kasa yolundan önce %45) monitöre gider (v3: 6–10 sn, sonra 6–12 sn ara); ikisini de yalnızca odanın işi buna vakit bırakıyorsa yapar (havuzdaki
   desteler × 11 sn / kişi + 8 sn'den çok süre varsa: `LineBot.CountSpare`). **Açgözlü** (en çok 3) ve **Karışık** (yazı
   tura, 1–2) cebe koymak isterken önce kamerayı çevirebilir (Açgözlü %60, Karışık %30) ya da zili çalabilir (%45); taşırken
   biri görüyorsa (Açgözlü ve "dikkatli" Karışık: kamera da görüyorsa) 4 sn'ye kadar sessiz bir köşeye gider (v2: 7 sn);
-  kimse görmüyorken durur ve R'yi tutar. v2b: Karışık botların yarısı (haftalık yazı tura) kameraya aldırmaz: kadrajda da
-  cebe koyar, monitörün başındaki Dürüst onu görür.
+  kimse görmüyorken durur ve R'yi tutar. v2b: Karışık botların bir kısmı (haftalık yazı tura; v3: %70, v2b'de %50)
+  kameraya aldırmaz: kadrajda da cebe koyar, monitörün başındaki Dürüst onu görür.
 - **Salon (v2b):** gönüllü olan bot panoya yürür ve adını yazar (silinirse yeniden yazar). Pano kilide 18 sn kala (oyunun
   en çok %40'ı) hâlâ eksikse **kurtarma imzası** gelir: Dürüst ("Ben yazmam" demediyse) her zaman, Açgözlü %60, Karışık
   %75 (haftalık yazı tura) panoya yürüyüp adını yazar (eksik nöbet herkese pahalı: tutmayana 0 prim + 2 suç, tutana −1
@@ -162,7 +164,7 @@ mı, kasa açık mı, oda arkadaşı deste taşıyor mu / kasanın girintisinde 
   ve haftalık yazı turası tutarsa (Açgözlü %50, Karışık %25) bir rakibin adını siler. Dürüst asla silmez.
 - **Oyuncaklar:** işi yokken (ya da kasa mühürlüyken) potaya atar (balistik atış), su içer, sandalye döndürür, zile basar,
   kahve yapar ("Önce kahve."), otomattan alır, langırt çevirir. Sesleri duyunca dönüp bakar.
-- **Oda cümleleri** (16 tane, TR + EN, `v5.room.say.*`): "Sayıyorum, sayıyorum…", "Üçlük geliyor!", "Hafta sonu kim
+- **Oda cümleleri** (16 tane, Müşteri Odası'yla 22; TR + EN, `v5.room.say.*`): "Sayıyorum, sayıyorum…", "Üçlük geliyor!", "Hafta sonu kim
   kalıyor?", "Ben bir şey silmedim!" … Hiçbiri iddia değil (kanıt sayılmaz).
 - Kısa koşularda (`-DurationScale`) oyun süresi tabanları: Kasa ≥ 60 sn, Pano ≥ 50 sn (`RoomCountMinPlay`,
   `RoomBoardMinPlay`), yoksa botlar yürüyüp işi bitiremez.
@@ -277,11 +279,11 @@ Ekran görüntüleri: `Builds/mock/r2b_1920` (tavan, zemin, kasa kapısı).
 | İsim etiketi | baş kemiğinin 0,8 m üstü; 3 m'den yakında küçülür, 1 m'de söner | `SharedRoom.TagOverHead`, `Near` | Kalabalıkta okunuyor mu? |
 | Deste sayısı | ikili oda 5 / 7 / 9, üçlü × 1,5 (v2: 6 / 8 / 10) | `CountBillsSmall / Normal / Big` | Büyük haftada 9 deste 90 sn'ye rahat sığıyor mu, cebe koyan oda yetişemiyor mu? (r2b: hırsızsız odalar 60 sn'de mühürledi) |
 | Silme kuralı (bot) | panoda adı olan, isimler = gereken iken, son 10 sn, Açgözlü %50 / Karışık %25 | `LineBot.Eraser`, `BoardEraseSeconds` | İnsanlar silmeyi ne sıklıkla deniyor? Kurtarma imzası (son 18 sn) gerçekçi mi? |
-| Dürüst izleme | taşıyan arkadaşa bakış; girintide / taşırken monitör 5–8 sn | `LineBot.CountStep`, `CountBundleSeconds` 11 | Monitörden tanıklık oyunda olabiliyor mu, insanlar monitöre gidiyor mu? |
+| Dürüst izleme | taşıyan arkadaşa bakış; girintide / taşırken monitör 6–10 sn (v3) | `LineBot.CountStep`, `CountBundleSeconds` 11 | Monitörden tanıklık oyunda olabiliyor mu, insanlar monitöre gidiyor mu? |
 | Teklif süresi | 90 sn (≥ 60) | `Durations.RoomOffer`, `RoomOfferMinPlay` | Giriş + not + sözleşme + zil 90 sn'ye rahat sığıyor mu? |
 | Bütçe aralığı | 2–4 / 2–5 / 3–6 | `OfferBudget*Min/Max` | Anlaşma primi Kasa ve Pano ile dengede mi? |
 | Komisyon | fark 2, +4 prim, dosya +4 suç | `OfferGap`, `OfferCommission`, `OfferFileBlame` | Analist kabul ediyor mu? Ediyorsa yakalanıyor mu (§14.3: yalan %25–53 tutuyor) |
-| Sabır | 5 sn ilk rahat, sonra yalnız kalınan her 6 sn −1 | `OfferPatienceGrace`, `OfferPatienceSeconds` | Satışçının müşteriden ayrılıp dosyaya bakması gerçek bir bedel mi, cezası çok mu ağır? |
+| Sabır | 5 sn ilk rahat, sonra yalnız kalınan her 6 sn −1 | `OfferPatienceGrace`, `OfferPatienceSeconds` | Satışçının müşteriden ayrılıp dosyaya bakması gerçek bir bedel mi, cezası çok mu ağır? Bot Satışçı dosyayı 4,6 sn'de okuyup dönüyor (botlu koşularda hiç sabır düşmedi); insanlar da bu hızdaysa 6 → 4 sn denenmeli |
 | Kahve | +1 bütçe, bir kez | `OfferCoffee` | Kahve götürmek değiyor mu? |
 | Tutuşlar | giriş 2 sn, kabul 1,5 sn, not 1 sn, zil 0,6 sn | `OfferLoginHold`, `OfferAcceptHold`, `RoomHud.Offer` | Kabul edilirken omuzdan bakan yakalayabiliyor mu? |
 | Okuma mesafesi | ekrana ≤ 4 m, dönük | `OfferScreenRange`, `SharedRoom.ReadsScreen` | Omuz noktası doğal mı, yoksa Analist "beni izliyor" diye hemen anlıyor mu? |
@@ -381,22 +383,25 @@ satır). Teklif: yürüme süreleri (kapı / müşteri / terminal / not / yazıc
 Pano: silme `pSee` ile görülür, silinen `pNotice` ile fark edip yeniden yazar. Sonuç: `Tools/LineSim/rooms-sim.txt`
 (pSee 0,2 / 0,35 / 0,5 × 4–6 kişi × 4 karışım, hücre başı 1000 maç, 36 000 maç).
 
-Hedefler ve sonuç (pSee 0,35; kazanma payı %, adil pay 4 kişide 25, 5'te 20, 6'da 16,7):
+Hedefler ve sonuç (pSee 0,35; kazanma payı %, adil pay 4 kişide 25, 5'te 20, 6'da 16,7; Aşama 3'te Kasa botlarının
+monitör ayarından sonra yeniden koşuldu: Teklif sütunları birebir aynı, Kasa ±0,1 cep, odaların %99,9–100'ü mühürleniyor,
+5–6 kişi lobide paylar ±0,6 kaydı; üçlü odada zilin ikinci iddiayı beklemesi (§14.7) sonucu hiç değiştirmedi, LineSim'de
+iki iddia da sözleşmeden önce geliyor):
 
 | Hücre | Dürüst | Açgözlü (kovulma) | Karışık | Yalan tuttu | Doğrulama | Kurban kaybı |
 |---|---|---|---|---|---|---|
 | 4 kişi lobi | 5,5 | 28,9 (%69,8) | **60,1** | %53 | %52 kontrol, kontrol eden oda 1 bütçe kaybeder | 2,26 |
-| 5 kişi lobi | 16,9 | 15,3 (%76,0) | **35,7** | %25 | %54 | 2,2 |
-| 6 kişi lobi | 6,2 | 21,1 (%63,8) | **22,7** | %48 | %54 | 2,2 |
+| 5 kişi lobi | 16,7 | 15,5 (%75,6) | **35,6** | %25 | %54 | 2,2 |
+| 6 kişi lobi | 6,2 | 21,7 (%63,0) | **22,1** | %48 | %54 | 2,2 |
 | 4 kişi yarı | 14,8 | 35,2 (%45,6) | – | %48 | %55 | 2,21 |
 | 6 kişi yarı | 12,4 | 21,0 (%59,3) | – | %44 | %55 | 2,20 |
 | tek açgözlü 4 / 5 / 6 | 29,5 / 24,1 / 18,3 | 11,6 / 3,5 / 8,3 (%88 / 96 / 88) | – | | | |
 
 1. **Açgözlü ≤ adil pay + 3 ve en çok kovulan:** en çok kovulan her hücrede Açgözlü. Pay sınırı 5 kişide her yerde, pSee
-   0,5'te 6 kişide de tutuyor; 6 kişi yarı / lobi (21,0 / 21,1, sınır 19,7) ve 4 kişi lobi (28,9, sınır 28) pSee 0,35'te
+   0,5'te 6 kişide de tutuyor; 6 kişi yarı / lobi (21,0 / 21,7, sınır 19,7) ve 4 kişi lobi (28,9, sınır 28) pSee 0,35'te
    1–1,5 puan aşıyor, 4 kişi yarı (35) yapısal: 4 kişide tek kovma var, iki Açgözlü'den biri kovulunca öbürü en zengin
    kalıyor (v5'te de %34,3). v5 tabanı (oda yok): 6 kişi lobi 17,6, 6 kişi yarı 18,2.
-2. **Dürüst en iyi değil, karışık en iyi:** her lobide Karışık birinci (60 / 36 / 23), Dürüst sonuncu ya da sondan ikinci.
+2. **Dürüst en iyi değil, karışık en iyi:** her lobide Karışık birinci (60 / 36 / 22), Dürüst sonuncu ya da sondan ikinci.
 3. **Yalan bazen tutuyor, doğrulama bedava değil:** gerçekçi karışımda yalan 4 ve 6 kişide %48–53 tutuyor; 5 kişide %25
    (üçlü odada dürüst ikinci Analist'in yüksek iddiası yalanı ele veriyor: tasarım gereği). Kuşkulu iddiayı kontrol eden
    Satışçı odası ortalama 1 bütçe puanı kaybediyor (güvenen oda 0), kontrol edilen yalan tutmuyor.
@@ -480,3 +485,68 @@ tahtasında mı, açık dosyamı biri okuyor mu. Oda cümleleri (TR + EN, sayı 
 
 İnsan Analist + bot Satışçı: bot not tahtasındaki son sayıyı (sabır ve kahveye göre düzelterek) fiyat yapar, kuşkuluysa
 omzundan okur. İnsan Satışçı: not tahtasını okur, telefonla konuşur ya da omzundan bakar.
+
+Üçlü odada bot Satışçı zili iki Analist de not tahtasına yazana kadar çalmaz (son 12 sn'de yine de çalar): dürüst ikinci
+Analist'in yüksek iddiası yalancıyı ele verir (v3, §14.7: sözleşme önce gelince zil yalancının sayısıyla çalıyordu).
+
+### 14.7 Doğrulama (Aşama 3)
+
+- **Testler:** CoreTests 454 (`LineOfferTests` dahil), TelemetryTests 51, MusicTests 20, VoiceTests 109; hepsi geçiyor.
+  `compile_check.py --rsp`: Core, Game, Editor temiz. `loc_check.py` (1428 anahtar, TR = EN) ve `loc_parity_meeting.py` OK.
+- **Anahtar kapalı = eski oyun:** LineSim standart komutu (`--matches 1000`) Command ve Wall satırları dışında
+  `Tools/LineSim/v5-sim.txt` ile birebir aynı (Aşama 3'ün bot değişikliklerinden sonra yeniden denendi).
+- **LineSim `--rooms`** bu aşamanın bot düzeltmelerinden sonra yeniden koşuldu (`rooms-sim.txt`, §14.3'teki tablo bu
+  koşunun sayıları).
+- **Botlu koşular** (`-Bots -DurationScale 0.3 -VoiceTest speech -CallTest -BotPolicy rotate`; tohumlar, motorun
+  zarlarını önceden hesaplayan küçük bir araçla seçildi: komisyon teklif edilen bir Açgözlü / Karışık Analist olsun, 5
+  kişide üçlü oda olsun). Son derlemeyle (`Builds/runs/r3_p4`, `r3_p5`, `r3_p6`), `verify_logs.py` üçünde de PASS:
+
+  | Koşu | Tohum | Sonuç hash'i | Müşteri Teklifi | Kasa Sayımı | Nöbet Panosu |
+  |---|---|---|---|---|---|
+  | `r3_p4` | 3108 | 4/4 aynı (6846792488630275667) | 2 oda, 2 anlaşma, 2 yalan: Açgözlü Analist komisyonu aldı, 4 yazdı (gerçek 6); Dürüst Satışçı kontrol etmedi (yazı tura), fiyat 4: komisyon ödendi, Satışçının dosyası açıldı (+4 suç). Karışık Analist aldı, 3 yazdı (kahveyle gerçek 6); Dürüst Satışçı omzundan okudu, fiyat 6: ödenmedi. 1 kahve | 2/2 mühür (10/10 deste), 3 cep, tanık yok, kamera 2 kez çevrildi | 2 lazım, 3 isim: tuttu |
+  | `r3_p5` | 3114 | 5/5 aynı (9368117223269517292) | ikili: Açgözlü Analist aldı, 3 yazdı (gerçek 5), Karışık Satışçı okudu, fiyat 5. **Üçlü:** Açgözlü Analist aldı, 3 yazdı, sözleşmeyi getirdi; Satışçı zili bekletti, Dürüst ikinci Analist kahveyi koyup 6 yazdı, fiyat 6: anlaşma, komisyon ödenmedi. 2 anlaşma, 2 yalan (ödenen 0) | 2/2 mühür (üçlü oda 10/10; açılış 76,8 sn, üçüncü kişi kilitte), 7 cep, 4 doğrudan tanık, 4 dosya (3 açıldı, 1 boşa düştü), kamera 4 | 3 lazım, 3 isim: tuttu |
+  | `r3_p6` | 3122 | 6/6 aynı (17368187938828217228) | 3 oda, 3 anlaşma, 3 yalan: ikisini Satışçı dosyayı okuyup yakaladı (fiyat 5), birinde Dürüst Satışçı kontrol etmedi, fiyat 3: Karışık Analist'e +4, dosyası açıldı. 1 kahve | 3/3 mühür (21/21), 9 cep, 3 doğrudan tanık, 3 dosya (hepsi açıldı), kamera 3 | 3 lazım, 3 isim: tuttu |
+
+  Üç koşuda da: süreç hatası 0; bot iddia denetimi uyumsuzluğu 0, Dürüst botların yalanı 0 (telefon / sohbet ve not
+  tahtası); not tahtasındaki her iddia host'un kaydettiği gerçekle karşılaştırıldı (yalan = iddia < o anki gerçek bütçe);
+  komisyon yalnızca kabul + anlaşma + `P ≤ T` iken ödendi ve her ödenen komisyonun dosyası Satışçıda doğdu; sabır, kahve,
+  zil anındaki bütçe ve anlaşma host'un satırlarıyla tutarlı; dosyaların suçu suç kaydıyla aynı. Kasa ve Pano denetimleri
+  de geçiyor.
+
+  Ara koşular (düzeltmelerden önceki derlemeler, hepsi saklandı): `r3a_p4` (3104: iki dürüst oda, 2 anlaşma; Kasa'da
+  **monitörden 1 görme**: Dürüst 3, kameraya aldırmayan Karışık 2'yi ikinci cebinde monitörde gördü — birincisini doğrudan görmüştü, bu yüzden
+  dosya "doğrudan" sayıldı), `r3a_p5` (3105: kahve takıldı, aşağıda 1), `r3a_p6` (3106: 3 anlaşma, PASS), `r3b_p4` (3108:
+  bu tohumun ilk koşusu dosya satırı yüzünden FAIL verdi, aşağıda 2; satırı düzeltilmiş derlemeyle PASS), `r3b_p5` (3114: üçlü kasa açılmadı ve üçlü
+  Teklif'te zil yalancının sayısıyla çaldı, aşağıda 3 ve 4; `verify_logs` yine PASS, çünkü kurallar bozulmadı, botlar
+  kötü oynadı), `r3b_p6` (3122: 3 oda 3 anlaşma, 3 yalan, ikisini Satışçı dosyayı okuyup yakaladı, biri ödendi ve dosyası
+  açıldı; 3 kasa mühürlendi; PASS).
+- **Bulunan ve düzeltilenler:**
+  1. *Kahve masaya konamıyordu* (`r3a_p5`): Analist botun kahve bırakma noktası Satışçının durduğu yerin hemen
+     yanındaydı; gövdeler birbirini ittiği için oraya hiç varamadı, 36 sn kahveyle dolaştı, ne iddia yazdı ne zil çalındı.
+     Bırakma noktası Satışçının batısına alındı ve bot masaya 1,9 m'den bırakıyor (host 2,4 m'ye kadar kabul ediyor).
+  2. *Host'un dosya satırı komisyon suçunu saymıyordu* (`r3b_p4`): `host: files ... suc=X/Y`'de Y (suç kaydındaki dosya
+     suçları) `BlameReason.Commission`'ı atlıyordu; `verify_logs` "file suç 7 but the blame log holds 3" diye FAIL verdi.
+     Oyun doğruydu (suç eklenmişti), yalnızca günlük satırı eksikti (`HostLineController.LogFiles`).
+  3. *Üçlü odada kasa açılmadı* (`r3b_p5`): üçüncü kişi 6 sn bekleyip sol kilidi sahibi gelmeden aldı; kendi elini
+     "kilit tutuluyor" sayıp sağ kilide yöneldi, bırakınca yeniden sola döndü; sahibi arkasında kaldı, sağ kilidin sahibi
+     de bu gidip gelmeden durağına yerleşemedi: 60 sn kasa kapalı, 10 deste sayılmadı. Artık üçüncü kendi elini saymıyor,
+     sahibi kilidinden daha uzak olan kilidi alıp 8 sn tutuyor, sonra yeniden bakıyor; durağından itilen gövde de
+     0,9 m içinden kilidi çevirebiliyor (`RoomAgent.ThirdLock`).
+  4. *Üçlü Teklif'te zil ikinci iddiayı beklemiyordu* (`r3b_p5`): yalancı Analist sözleşmeyi önce getirdi, bot Satışçı
+     onun sayısıyla (3, gerçek 5) zili çaldı; dürüst ikinci Analist (terminal sırasını beklemiş, kahveye gitmişti) daha
+     yazmamıştı. Artık bot Satışçı son 12 sn'ye kadar odanın her Analist'inin iddiasını bekliyor (`OfferAllClaimed`).
+  5. `verify_logs.py`: zil çalınmayan odada zil anındaki bütçe −1'dir (yanlış FAIL veriyordu); Kasa'da tanık çiftlerinin
+     yanında bütün görmeler de sayılıyor (`sightings X direct + Y monitor`: aynı çiftin ikinci görmesi de).
+  6. Monitör tanığı (Aşama 0'ın isteği) için Dürüst bot monitörde daha uzun kalıyor (6–10 sn) ve arkadaşı kasaya gitmeden
+     önce de %45 gidiyor; Karışık hırsızların %70'i kameraya aldırmıyor (v2b: %50). `r3a_p4`'te monitörden görme oldu;
+     son üç koşuda olmadı (hırsızların çoğu Açgözlü, kameraya bakıyor; ya da kamerayı duvara çevirdi).
+  7. Fiyat panosu boşken "−" yerine "?" gösteriyor ("eksi" gibi okunuyordu); faz adı "Satış" → **"Pazarlık"** ("Satışçı"
+     rolüyle karışıyordu).
+- **Bot koşularında görülmeyenler** (birim testleri, LineSim ve ekran görüntüleri kapsıyor): müşterinin sabrının düşmesi
+  (bot Satışçı dosyayı 4,6 sn'de okuyup dönüyor, 6 sn'lik adımın altında: botlar için kontrol neredeyse bedava, §11),
+  müşterinin kalkıp gitmesi (bot Satışçı bütçeyi geçmiyor), kabule omuzdan tanık olma (yalancı bot kimse bakmazken
+  kabul ediyor).
+- **Ekran görüntüleri:** `Builds/mock/r3_1920` ve `Builds/mock/r3_1600` (`-uimock "v5.offer*"`, 23'er kare): oda genel
+  görünüşü (ikili, üçlü), giriş kartı, terminal açık (Analist), omuzdan okuma (Satışçı), komisyon halkası (R) ve "Gördün"
+  bildirimi, not tahtası iddiası, fiyat panosu, kahve, müşteri kalkıp gidiyor (üç kare), anlaşma (zil, konfeti), açılış
+  kartı, komisyon dosyası (bilgisayar), İngilizce örnekler. Koşuların `shots/*offer_*` kareleri de var.

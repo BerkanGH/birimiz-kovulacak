@@ -93,10 +93,12 @@ namespace BirimizKovulacak.Game
             {
                 var d = room.Spot(RoomSpot.ClientDesk);
                 if (d == null) return;
-                var stand = d.Stand + new Vector2(carried.Kind == RoomItem.KindCoffee ? 0.45f : -0.2f, 0f);
+                // (west of the Satışçı's spot: a stand next to it was never reached, the bodies keep apart)
+                var stand = d.Stand + new Vector2(carried.Kind == RoomItem.KindCoffee ? -0.45f : -0.2f, 0f);
                 goal = stand;
                 if (carried.Kind == RoomItem.KindContract) SayOnce(ref _saidContract, LineBot.SayClientContract);
-                if (Near(stand, 0.45f))
+                float toDesk = new Vector2(Pose.Pos.x - d.Point.x, Pose.Pos.y - d.Point.z).magnitude;
+                if (Near(stand, 0.45f) || toDesk <= 1.9f) // the host puts it within 2.4 m
                 {
                     face = d.Point;
                     if (_clock >= _cmdNext) { _cmdNext = _clock + 0.8f; c.Command(RoomCmd.Use, RoomSpot.ClientDesk, Vector3.zero, Pose.Yaw, Pose.Pitch); }

@@ -1053,9 +1053,11 @@ tests and LineSim are the v5.3 ones; the lobby option "Ortak odalar" is on by de
 The Game layer's body walks; the bot decides the verbs from `SetRoomSense(LineRoomSense)` (in its room, the bundle it
 carries, at the machine / board, watched, on camera) and shows `RoomAct` (`ActPocket / ActWrite / ActWipe / ActErase`, target,
 start), `CountWantsPocket`, `CountWatching(now)`, `CountMonitorCheck(now)`, `BoardWantsBoard`, `BoardEraseTarget`,
-`RoomSay(now)` (`SayLines` = 16, loc `v5.room.say.<id>`). Kasa: a pocket (hold `CountPocketHold`) on a carried bundle it has
+`RoomSay(now)` (`SayLines` = 22, loc `v5.room.say.<id>`; 16–21 are the client room's lines, said by the Game layer's body
+`RoomAgent.Client`). Kasa: a pocket (hold `CountPocketHold`) on a carried bundle it has
 not touched when nobody and no camera sees it (`CountPocketPlan`: Honest 0, Greedy max, Mixed 1–2 on a coin), then the
-bundle into the machine; Honest glances round and walks to the monitor while there is time. Board: the Weekend Shift's own
+bundle into the machine (the camera counts for Greedy always, for Mixed on a 30% weekly coin: `CountCameraWary`; v3, was
+50%); Honest glances round and walks to the monitor (6–10 s; v3, was 5–8 s) while there is time. Board: the Weekend Shift's own
 choice (same draw, so `PlannedTaskChoice` previews it); a volunteer writes (hold `BoardWriteHold`) and writes again when
 erased; Greedy (Mixed on a coin) erases a rival in [lock − min(12 s, 0.3 × play), lock − 1 s] when the names are ≤ Needed,
 never starting while watched (hold `BoardEraseHold`). Honest never pockets or erases.
@@ -1110,5 +1112,6 @@ Without erases nothing changes (the switch-off game and LineSim are untouched).
   the live budget; a coffee first on a coin (Honest 0.5 / Greedy 0.25 / Mixed 0.4); the claim; the contract last (reopen the file 3.5 s, print, carry). Satışçı: stays near the
   client; a claim whose implied budget is ≥ range max − 1 is trusted, else checked on a coin (Honest 0.4 / Greedy 0.7 /
   Mixed 0.55) by reading the reopened file over the shoulder; prices the live budget it read, else the claim adjusted for
-  patience and coffee since (the highest implied claim in a trio); with 12 s left and nothing to go on it prices the range's min; rings when the contract is on the desk. `LineBotLedger`
+  patience and coffee since (the highest implied claim in a trio); with 12 s left and nothing to go on it prices the range's min; rings when the contract is on the desk and every Analist
+  has written a claim (a trio's second claim can give a liar away; with 12 s left it rings anyway; v3). `LineBotLedger`
   counts room prices, commissions it saw or holds a file on. LineSim `--rooms` (Tools/LineSim/Rooms.cs) plays it.

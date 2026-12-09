@@ -1017,11 +1017,11 @@ namespace BirimizKovulacak.Core
                 // bundle, or (v2c) a look before the next trip to the vault: the monitor shows them while they do not see
                 // anybody looking (a walk there after the trigger is often too late for a pocket slipped at once)
                 double pick = Coin(v.WeekId, "monitorpick", cv.MyFed * 8 + cv.Fed, seat);
-                bool monitor = sense.RoommateAtVault || sense.RoommateCarrying && pick < 0.4 || !sense.RoommateCarrying && pick < 0.3;
+                bool monitor = sense.RoommateAtVault || sense.RoommateCarrying && pick < 0.4 || !sense.RoommateCarrying && pick < 0.45;
                 if (spare && monitor && carrying < 0 && now >= nextMonitor)
                 {
                     double u = Coin(v.WeekId, "monitorlen", cv.MyFed, seat);
-                    monitorUntil = now + 5.0 + 3.0 * u;
+                    monitorUntil = now + 6.0 + 4.0 * u;
                     nextMonitor = monitorUntil + 6.0 + 6.0 * Coin(v.WeekId, "monitorgap", cv.MyFed, seat);
                     Say(SayMonitor, now);
                     wakeWanted = Math.Min(monitorUntil, now + 0.25);
@@ -1078,7 +1078,7 @@ namespace BirimizKovulacak.Core
         public bool CountCameraWary(LineView v)
         {
             if (policy != LineBotPolicy.Mixed) return true;
-            return v == null || Coin(v.WeekId, "camwary", 0, seat) < 0.5;
+            return v == null || Coin(v.WeekId, "camwary", 0, seat) < 0.3;
         }
 
         /// <summary>Whether this bot would erase a rival's name when the erase makes the shift short (a seeded coin per week):

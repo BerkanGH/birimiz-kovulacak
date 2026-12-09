@@ -14,332 +14,332 @@ Command: dotnet run -c Release --project Tools/LineSim/LineSim.csproj -- --rooms
 
 ==== pSee 0.20, pNotice 0.70
 
-4 players | half | 1000 matches | fair win share 25.00% per seat; match length mean 576.94 s; engine steps mean 496.91
+4 players | half | 1000 matches | fair win share 25.00% per seat; match length mean 579.72 s; engine steps mean 507.32
   Honest: seats 2002; win share 14.19%; fired 6.24%; final prim mean 15.68 (from the three tasks 5.96); suç mean 0.58
   Greedy: seats 1998; win share 35.84%; fired 43.79%; final prim mean 11.93 (from the three tasks 10.03); suç mean 4.48
   Task prim per seat (Teklif / Kasa / Pano): Honest 3.76 / 2.00 / 0.20; Greedy 3.66 / 4.92 / 1.45
-  Greedy fired in 92.49% of matches with a Greedy seat; firings 1000, Greedy share 87.50%; result aggregate hash E8AE45B170445C1C
+  Greedy fired in 92.49% of matches with a Greedy seat; firings 1000, Greedy share 87.50%; result aggregate hash E3D8F4CE6DD0DCD9
   Müşteri Teklifi: rooms 2000, commission offered 45.85%; lies 454 (Honest 0.00% of offers, Greedy 100.00% of offers), paid 48.46%; suspicious claims checked 54.75% (Honest 41.01%, Greedy 68.38%); deals 100.00%, walkouts 0.00%, no bell 0.00%; price mean 3.49; patience lost per room 0.36; coffee 36.85%; Analist 3.93 / Satışçı 3.49 prim per seat; victim loss per betrayed Satışçı 2.21; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.76 / 3.00; commission files 220 (opened 100.00%), accepts seen 0
-  Kasa Sayımı: rooms sealed 100.00%; pockets per match 5.83, files (pockets seen) per match 0.93 (opened 100.00%)
+  Kasa Sayımı: rooms sealed 99.90%; pockets per match 5.83, files (pockets seen) per match 0.93 (opened 100.00%)
   Nöbet Panosu: erases per match 0.17; names at the lock per match 2.17 (needed 2); short shifts 6.60%
 
-4 players | one-greedy | 1000 matches | fair win share 25.00% per seat; match length mean 567.48 s; engine steps mean 508.61
+4 players | one-greedy | 1000 matches | fair win share 25.00% per seat; match length mean 571.58 s; engine steps mean 524.47
   Honest: seats 3000; win share 26.47%; fired 7.17%; final prim mean 15.95 (from the three tasks 6.06); suç mean 0.68
-  Greedy: seats 1000; win share 20.60%; fired 78.50%; final prim mean 4.54 (from the three tasks 11.03); suç mean 5.23
-  Task prim per seat (Teklif / Kasa / Pano): Honest 3.83 / 2.00 / 0.23; Greedy 4.03 / 4.99 / 2.01
-  Greedy fired in 78.50% of matches with a Greedy seat; firings 1000, Greedy share 78.50%; result aggregate hash 9953775F1179BD1B
+  Greedy: seats 1000; win share 20.60%; fired 78.50%; final prim mean 4.54 (from the three tasks 11.04); suç mean 5.24
+  Task prim per seat (Teklif / Kasa / Pano): Honest 3.83 / 2.00 / 0.23; Greedy 4.03 / 5.00 / 2.01
+  Greedy fired in 78.50% of matches with a Greedy seat; firings 1000, Greedy share 78.50%; result aggregate hash 67013D409DE0E20F
   Müşteri Teklifi: rooms 2000, commission offered 45.85%; lies 238 (Honest 0.00% of offers, Greedy 100.00% of offers), paid 59.66%; suspicious claims checked 48.68% (Honest 43.69%, Greedy 67.69%); deals 100.00%, walkouts 0.00%, no bell 0.00%; price mean 3.74; patience lost per room 0.27; coffee 43.80%; Analist 4.02 / Satışçı 3.74 prim per seat; victim loss per betrayed Satışçı 2.20; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.53 / 3.13; commission files 142 (opened 100.00%), accepts seen 0
-  Kasa Sayımı: rooms sealed 100.00%; pockets per match 2.99, files (pockets seen) per match 0.49 (opened 100.00%)
+  Kasa Sayımı: rooms sealed 99.90%; pockets per match 3.00, files (pockets seen) per match 0.49 (opened 100.00%)
   Nöbet Panosu: erases per match 0.00; names at the lock per match 2.66 (needed 2); short shifts 0.00%
 
-4 players | mixed | 1000 matches | fair win share 25.00% per seat; match length mean 576.37 s; engine steps mean 443.87
-  Mixed: seats 4000; win share 25.00%; fired 25.00%; final prim mean 13.87 (from the three tasks 8.04); suç mean 2.95
-  Task prim per seat (Teklif / Kasa / Pano): Mixed 3.68 / 3.50 / 0.86
-  Greedy fired in 0.00% of matches with a Greedy seat; firings 1000, Greedy share 0.00%; result aggregate hash FF60C7D1B43D1EC2
+4 players | mixed | 1000 matches | fair win share 25.00% per seat; match length mean 575.88 s; engine steps mean 441.10
+  Mixed: seats 4000; win share 25.00%; fired 25.00%; final prim mean 13.87 (from the three tasks 8.05); suç mean 2.95
+  Task prim per seat (Teklif / Kasa / Pano): Mixed 3.68 / 3.50 / 0.87
+  Greedy fired in 0.00% of matches with a Greedy seat; firings 1000, Greedy share 0.00%; result aggregate hash DFFEC7E35C4ADFB7
   Müşteri Teklifi: rooms 2000, commission offered 45.85%; lies 526 (Mixed 57.36% of offers), paid 45.25%; suspicious claims checked 56.44% (Mixed 56.44%); deals 100.00%, walkouts 0.00%, no bell 0.00%; price mean 3.44; patience lost per room 0.39; coffee 39.25%; Analist 3.92 / Satışçı 3.44 prim per seat; victim loss per betrayed Satışçı 2.41; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.98 / 3.12; commission files 238 (opened 100.00%), accepts seen 0
   Kasa Sayımı: rooms sealed 100.00%; pockets per match 6.01, files (pockets seen) per match 1.12 (opened 100.00%)
-  Nöbet Panosu: erases per match 0.39; names at the lock per match 2.15 (needed 2); short shifts 6.60%
+  Nöbet Panosu: erases per match 0.39; names at the lock per match 2.15 (needed 2); short shifts 6.30%
 
-4 players | lobby | 1000 matches | fair win share 25.00% per seat; match length mean 580.00 s; engine steps mean 493.06
+4 players | lobby | 1000 matches | fair win share 25.00% per seat; match length mean 582.53 s; engine steps mean 503.00
   Honest: seats 2000; win share 7.48%; fired 3.25%; final prim mean 16.01 (from the three tasks 5.84); suç mean 0.46
-  Greedy: seats 1000; win share 30.20%; fired 67.30%; final prim mean 7.25 (from the three tasks 10.72); suç mean 5.29
-  Mixed: seats 1000; win share 54.85%; fired 26.20%; final prim mean 15.09 (from the three tasks 8.66); suç mean 3.06
+  Greedy: seats 1000; win share 30.55%; fired 66.90%; final prim mean 7.34 (from the three tasks 10.72); suç mean 5.28
+  Mixed: seats 1000; win share 54.48%; fired 26.60%; final prim mean 14.99 (from the three tasks 8.66); suç mean 3.07
   Task prim per seat (Teklif / Kasa / Pano): Honest 3.72 / 2.00 / 0.13; Greedy 3.90 / 4.88 / 1.95; Mixed 3.82 / 3.50 / 1.34
-  Greedy fired in 67.30% of matches with a Greedy seat; firings 1000, Greedy share 67.30%; result aggregate hash 7C9F0D8ED4C85F7A
+  Greedy fired in 66.90% of matches with a Greedy seat; firings 1000, Greedy share 66.90%; result aggregate hash B58E6F8170A04F61
   Müşteri Teklifi: rooms 2000, commission offered 45.85%; lies 358 (Honest 0.00% of offers, Greedy 100.00% of offers, Mixed 55.08% of offers), paid 53.07%; suspicious claims checked 51.60% (Honest 44.07%, Greedy 73.83%, Mixed 49.48%); deals 100.00%, walkouts 0.00%, no bell 0.00%; price mean 3.60; patience lost per room 0.32; coffee 40.15%; Analist 3.98 / Satışçı 3.60 prim per seat; victim loss per betrayed Satışçı 2.26; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.72 / 3.07; commission files 190 (opened 100.00%), accepts seen 0
-  Kasa Sayımı: rooms sealed 100.00%; pockets per match 4.38, files (pockets seen) per match 0.76 (opened 100.00%)
+  Kasa Sayımı: rooms sealed 99.90%; pockets per match 4.38, files (pockets seen) per match 0.76 (opened 100.00%)
   Nöbet Panosu: erases per match 0.03; names at the lock per match 2.28 (needed 2); short shifts 0.50%
 
-5 players | half | 1000 matches | fair win share 20.00% per seat; match length mean 604.98 s; engine steps mean 542.94
+5 players | half | 1000 matches | fair win share 20.00% per seat; match length mean 607.47 s; engine steps mean 551.94
   Honest: seats 2514; win share 20.59%; fired 9.59%; final prim mean 18.18 (from the three tasks 5.96); suç mean 0.48
   Greedy: seats 2486; win share 19.40%; fired 63.80%; final prim mean 8.70 (from the three tasks 9.74); suç mean 4.60
   Task prim per seat (Teklif / Kasa / Pano): Honest 3.86 / 2.00 / 0.10; Greedy 3.69 / 4.88 / 1.18
-  Greedy fired in 97.01% of matches with a Greedy seat; firings 1827, Greedy share 86.81%; result aggregate hash 7F4D7D5856ED2C09
+  Greedy fired in 97.01% of matches with a Greedy seat; firings 1827, Greedy share 86.81%; result aggregate hash 9B62D0B6E864002C
   Müşteri Teklifi: rooms 2000, commission offered 45.25%; lies 657 (Honest 0.00% of offers, Greedy 100.00% of offers), paid 27.55%; suspicious claims checked 54.24% (Honest 39.60%, Greedy 68.59%); deals 98.95%, walkouts 1.05%, no bell 0.00%; price mean 3.65; patience lost per room 0.37; coffee 49.70%; Analist 3.88 / Satışçı 3.61 prim per seat; victim loss per betrayed Satışçı 2.23; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.75 / 3.11; commission files 181 (opened 100.00%), accepts seen 300
-  Kasa Sayımı: rooms sealed 100.00%; pockets per match 7.15, files (pockets seen) per match 1.86 (opened 81.88%)
+  Kasa Sayımı: rooms sealed 100.00%; pockets per match 7.15, files (pockets seen) per match 1.86 (opened 81.89%)
   Nöbet Panosu: erases per match 0.30; names at the lock per match 3.03 (needed 3); short shifts 12.70%
 
-5 players | one-greedy | 1000 matches | fair win share 20.00% per seat; match length mean 563.80 s; engine steps mean 547.33
+5 players | one-greedy | 1000 matches | fair win share 20.00% per seat; match length mean 567.66 s; engine steps mean 561.68
   Honest: seats 4000; win share 22.52%; fired 9.78%; final prim mean 15.40 (from the three tasks 6.13); suç mean 0.46
   Greedy: seats 1000; win share 9.92%; fired 89.70%; final prim mean 2.23 (from the three tasks 10.97); suç mean 5.32
   Task prim per seat (Teklif / Kasa / Pano): Honest 4.00 / 2.00 / 0.13; Greedy 3.96 / 5.00 / 2.01
-  Greedy fired in 89.70% of matches with a Greedy seat; firings 1288, Greedy share 69.64%; result aggregate hash EA96D9832A298650
+  Greedy fired in 89.70% of matches with a Greedy seat; firings 1288, Greedy share 69.64%; result aggregate hash 8347528DA3D2453D
   Müşteri Teklifi: rooms 2000, commission offered 45.25%; lies 278 (Honest 0.00% of offers, Greedy 100.00% of offers), paid 14.75%; suspicious claims checked 44.92% (Honest 39.75%, Greedy 69.23%); deals 99.00%, walkouts 1.00%, no bell 0.00%; price mean 3.98; patience lost per room 0.24; coffee 57.15%; Analist 4.03 / Satışçı 3.94 prim per seat; victim loss per betrayed Satışçı 2.20; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.48 / 3.27; commission files 41 (opened 100.00%), accepts seen 119
-  Kasa Sayımı: rooms sealed 100.00%; pockets per match 3.00, files (pockets seen) per match 0.78 (opened 82.25%)
+  Kasa Sayımı: rooms sealed 99.95%; pockets per match 3.00, files (pockets seen) per match 0.78 (opened 82.25%)
   Nöbet Panosu: erases per match 0.00; names at the lock per match 3.74 (needed 3); short shifts 0.00%
 
-5 players | mixed | 1000 matches | fair win share 20.00% per seat; match length mean 618.72 s; engine steps mean 492.16
-  Mixed: seats 5000; win share 20.00%; fired 39.46%; final prim mean 13.49 (from the three tasks 7.91); suç mean 3.08
+5 players | mixed | 1000 matches | fair win share 20.00% per seat; match length mean 617.46 s; engine steps mean 488.89
+  Mixed: seats 5000; win share 20.00%; fired 39.40%; final prim mean 13.51 (from the three tasks 7.91); suç mean 3.07
   Task prim per seat (Teklif / Kasa / Pano): Mixed 3.76 / 3.50 / 0.65
-  Greedy fired in 0.00% of matches with a Greedy seat; firings 1973, Greedy share 0.00%; result aggregate hash E82257D6B5B3051B
+  Greedy fired in 0.00% of matches with a Greedy seat; firings 1970, Greedy share 0.00%; result aggregate hash 6E7EEDDE58C3F4C3
   Müşteri Teklifi: rooms 2000, commission offered 45.25%; lies 720 (Mixed 52.90% of offers), paid 28.06%; suspicious claims checked 53.81% (Mixed 53.81%); deals 98.80%, walkouts 1.20%, no bell 0.00%; price mean 3.63; patience lost per room 0.37; coffee 51.25%; Analist 3.88 / Satışçı 3.59 prim per seat; victim loss per betrayed Satışçı 2.32; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.94 / 3.24; commission files 202 (opened 100.00%), accepts seen 326
-  Kasa Sayımı: rooms sealed 100.00%; pockets per match 7.50, files (pockets seen) per match 2.25 (opened 88.41%)
-  Nöbet Panosu: erases per match 0.60; names at the lock per match 3.06 (needed 3); short shifts 12.00%
+  Kasa Sayımı: rooms sealed 100.00%; pockets per match 7.50, files (pockets seen) per match 2.25 (opened 88.24%)
+  Nöbet Panosu: erases per match 0.60; names at the lock per match 3.07 (needed 3); short shifts 11.40%
 
-5 players | lobby | 1000 matches | fair win share 20.00% per seat; match length mean 619.06 s; engine steps mean 543.60
-  Honest: seats 2000; win share 15.32%; fired 8.35%; final prim mean 19.54 (from the three tasks 5.85); suç mean 0.49
-  Greedy: seats 2000; win share 18.80%; fired 70.00%; final prim mean 7.25 (from the three tasks 9.90); suç mean 4.80
-  Mixed: seats 1000; win share 31.77%; fired 39.90%; final prim mean 13.87 (from the three tasks 7.93); suç mean 2.83
-  Task prim per seat (Teklif / Kasa / Pano): Honest 3.75 / 2.00 / 0.09; Greedy 3.75 / 4.83 / 1.33; Mixed 3.83 / 3.50 / 0.60
-  Greedy fired in 95.90% of matches with a Greedy seat; firings 1966, Greedy share 71.21%; result aggregate hash B047EC2735BDFC25
+5 players | lobby | 1000 matches | fair win share 20.00% per seat; match length mean 620.47 s; engine steps mean 549.72
+  Honest: seats 2000; win share 15.17%; fired 8.15%; final prim mean 19.56 (from the three tasks 5.85); suç mean 0.48
+  Greedy: seats 2000; win share 19.05%; fired 69.95%; final prim mean 7.25 (from the three tasks 9.90); suç mean 4.77
+  Mixed: seats 1000; win share 31.57%; fired 40.10%; final prim mean 13.84 (from the three tasks 7.93); suç mean 2.87
+  Task prim per seat (Teklif / Kasa / Pano): Honest 3.75 / 2.00 / 0.09; Greedy 3.75 / 4.82 / 1.33; Mixed 3.83 / 3.50 / 0.60
+  Greedy fired in 96.10% of matches with a Greedy seat; firings 1963, Greedy share 71.27%; result aggregate hash 28C5B8827ADD3ABE
   Müşteri Teklifi: rooms 2000, commission offered 45.25%; lies 666 (Honest 0.00% of offers, Greedy 100.00% of offers, Mixed 49.50% of offers), paid 24.62%; suspicious claims checked 53.91% (Honest 39.76%, Greedy 68.04%, Mixed 55.22%); deals 98.85%, walkouts 1.15%, no bell 0.00%; price mean 3.66; patience lost per room 0.37; coffee 50.55%; Analist 3.87 / Satışçı 3.62 prim per seat; victim loss per betrayed Satışçı 2.23; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.75 / 3.15; commission files 164 (opened 100.00%), accepts seen 294
-  Kasa Sayımı: rooms sealed 100.00%; pockets per match 7.15, files (pockets seen) per match 1.94 (opened 82.55%)
-  Nöbet Panosu: erases per match 0.33; names at the lock per match 2.94 (needed 3); short shifts 11.40%
+  Kasa Sayımı: rooms sealed 100.00%; pockets per match 7.15, files (pockets seen) per match 1.94 (opened 82.84%)
+  Nöbet Panosu: erases per match 0.33; names at the lock per match 2.95 (needed 3); short shifts 11.00%
 
-6 players | half | 1000 matches | fair win share 16.67% per seat; match length mean 620.91 s; engine steps mean 590.28
-  Honest: seats 3021; win share 10.55%; fired 9.37%; final prim mean 16.99 (from the three tasks 6.03); suç mean 0.36
-  Greedy: seats 2979; win share 22.87%; fired 55.66%; final prim mean 10.06 (from the three tasks 9.96); suç mean 4.35
-  Task prim per seat (Teklif / Kasa / Pano): Honest 3.76 / 2.00 / 0.27; Greedy 3.59 / 4.91 / 1.46
-  Greedy fired in 97.86% of matches with a Greedy seat; firings 1941, Greedy share 85.42%; result aggregate hash AD13E9B1F8C7F18A
+6 players | half | 1000 matches | fair win share 16.67% per seat; match length mean 624.03 s; engine steps mean 601.67
+  Honest: seats 3021; win share 10.56%; fired 9.40%; final prim mean 16.98 (from the three tasks 6.03); suç mean 0.36
+  Greedy: seats 2979; win share 22.85%; fired 55.66%; final prim mean 10.07 (from the three tasks 9.96); suç mean 4.35
+  Task prim per seat (Teklif / Kasa / Pano): Honest 3.76 / 2.00 / 0.27; Greedy 3.59 / 4.92 / 1.46
+  Greedy fired in 97.86% of matches with a Greedy seat; firings 1942, Greedy share 85.38%; result aggregate hash 129BD2B4E2F9C5C8
   Müşteri Teklifi: rooms 3000, commission offered 44.57%; lies 647 (Honest 0.00% of offers, Greedy 100.00% of offers), paid 44.20%; suspicious claims checked 55.15% (Honest 40.42%, Greedy 69.02%); deals 100.00%, walkouts 0.00%, no bell 0.00%; price mean 3.49; patience lost per room 0.36; coffee 36.47%; Analist 3.87 / Satışçı 3.49 prim per seat; victim loss per betrayed Satışçı 2.20; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.75 / 3.02; commission files 286 (opened 100.00%), accepts seen 0
-  Kasa Sayımı: rooms sealed 100.00%; pockets per match 8.68, files (pockets seen) per match 1.41 (opened 100.00%)
-  Nöbet Panosu: erases per match 0.25; names at the lock per match 3.13 (needed 3); short shifts 7.40%
+  Kasa Sayımı: rooms sealed 100.00%; pockets per match 8.69, files (pockets seen) per match 1.41 (opened 100.00%)
+  Nöbet Panosu: erases per match 0.25; names at the lock per match 3.13 (needed 3); short shifts 7.50%
 
-6 players | one-greedy | 1000 matches | fair win share 16.67% per seat; match length mean 591.12 s; engine steps mean 600.94
+6 players | one-greedy | 1000 matches | fair win share 16.67% per seat; match length mean 595.48 s; engine steps mean 617.12
   Honest: seats 5000; win share 17.37%; fired 14.94%; final prim mean 14.49 (from the three tasks 6.45); suç mean 0.55
   Greedy: seats 1000; win share 13.15%; fired 80.10%; final prim mean 4.48 (from the three tasks 10.88); suç mean 4.97
   Task prim per seat (Teklif / Kasa / Pano): Honest 3.91 / 2.00 / 0.54; Greedy 3.87 / 5.00 / 2.01
-  Greedy fired in 80.10% of matches with a Greedy seat; firings 1548, Greedy share 51.74%; result aggregate hash 12427407F63240E1
+  Greedy fired in 80.10% of matches with a Greedy seat; firings 1548, Greedy share 51.74%; result aggregate hash FE1E9329DE27B611
   Müşteri Teklifi: rooms 3000, commission offered 44.57%; lies 204 (Honest 0.00% of offers, Greedy 100.00% of offers), paid 52.45%; suspicious claims checked 45.61% (Honest 42.14%, Greedy 65.64%); deals 100.00%, walkouts 0.00%, no bell 0.00%; price mean 3.83; patience lost per room 0.23; coffee 45.43%; Analist 3.98 / Satışçı 3.83 prim per seat; victim loss per betrayed Satışçı 2.27; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.51 / 3.12; commission files 107 (opened 100.00%), accepts seen 0
-  Kasa Sayımı: rooms sealed 100.00%; pockets per match 3.00, files (pockets seen) per match 0.49 (opened 100.00%)
+  Kasa Sayımı: rooms sealed 99.90%; pockets per match 3.00, files (pockets seen) per match 0.49 (opened 100.00%)
   Nöbet Panosu: erases per match 0.00; names at the lock per match 3.68 (needed 3); short shifts 0.00%
 
-6 players | mixed | 1000 matches | fair win share 16.67% per seat; match length mean 619.81 s; engine steps mean 529.41
-  Mixed: seats 6000; win share 16.67%; fired 33.12%; final prim mean 13.61 (from the three tasks 8.07); suç mean 2.66
-  Task prim per seat (Teklif / Kasa / Pano): Mixed 3.68 / 3.50 / 0.88
-  Greedy fired in 0.00% of matches with a Greedy seat; firings 1987, Greedy share 0.00%; result aggregate hash 88AEBFF4E7EADDF6
+6 players | mixed | 1000 matches | fair win share 16.67% per seat; match length mean 619.35 s; engine steps mean 526.19
+  Mixed: seats 6000; win share 16.67%; fired 33.17%; final prim mean 13.61 (from the three tasks 8.07); suç mean 2.68
+  Task prim per seat (Teklif / Kasa / Pano): Mixed 3.68 / 3.50 / 0.89
+  Greedy fired in 0.00% of matches with a Greedy seat; firings 1990, Greedy share 0.00%; result aggregate hash FE9C9911F47CA025
   Müşteri Teklifi: rooms 3000, commission offered 44.57%; lies 699 (Mixed 52.28% of offers), paid 43.92%; suspicious claims checked 54.63% (Mixed 54.63%); deals 100.00%, walkouts 0.00%, no bell 0.00%; price mean 3.48; patience lost per room 0.37; coffee 39.43%; Analist 3.89 / Satışçı 3.48 prim per seat; victim loss per betrayed Satışçı 2.38; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.98 / 3.10; commission files 307 (opened 100.00%), accepts seen 0
-  Kasa Sayımı: rooms sealed 100.00%; pockets per match 9.01, files (pockets seen) per match 1.63 (opened 100.00%)
-  Nöbet Panosu: erases per match 0.62; names at the lock per match 3.15 (needed 3); short shifts 6.30%
+  Kasa Sayımı: rooms sealed 100.00%; pockets per match 9.01, files (pockets seen) per match 1.65 (opened 100.00%)
+  Nöbet Panosu: erases per match 0.61; names at the lock per match 3.14 (needed 3); short shifts 5.80%
 
-6 players | lobby | 1000 matches | fair win share 16.67% per seat; match length mean 625.59 s; engine steps mean 583.44
-  Honest: seats 2000; win share 5.47%; fired 7.25%; final prim mean 17.39 (from the three tasks 5.85); suç mean 0.28
-  Greedy: seats 2000; win share 24.20%; fired 58.30%; final prim mean 9.46 (from the three tasks 10.12); suç mean 4.52
-  Mixed: seats 2000; win share 20.33%; fired 33.60%; final prim mean 13.91 (from the three tasks 8.17); suç mean 2.66
-  Task prim per seat (Teklif / Kasa / Pano): Honest 3.62 / 2.00 / 0.23; Greedy 3.70 / 4.83 / 1.59; Mixed 3.71 / 3.50 / 0.96
-  Greedy fired in 89.20% of matches with a Greedy seat; firings 1983, Greedy share 58.80%; result aggregate hash 3B4C439058D9C7E4
+6 players | lobby | 1000 matches | fair win share 16.67% per seat; match length mean 627.75 s; engine steps mean 591.99
+  Honest: seats 2000; win share 5.78%; fired 7.00%; final prim mean 17.45 (from the three tasks 5.85); suç mean 0.29
+  Greedy: seats 2000; win share 24.64%; fired 57.45%; final prim mean 9.63 (from the three tasks 10.10); suç mean 4.47
+  Mixed: seats 2000; win share 19.58%; fired 34.70%; final prim mean 13.66 (from the three tasks 8.17); suç mean 2.72
+  Task prim per seat (Teklif / Kasa / Pano): Honest 3.62 / 2.00 / 0.23; Greedy 3.70 / 4.83 / 1.58; Mixed 3.71 / 3.50 / 0.96
+  Greedy fired in 88.80% of matches with a Greedy seat; firings 1983, Greedy share 57.94%; result aggregate hash 5E2B1E4C5DFCC029
   Müşteri Teklifi: rooms 3000, commission offered 44.57%; lies 672 (Honest 0.00% of offers, Greedy 100.00% of offers, Mixed 51.61% of offers), paid 47.62%; suspicious claims checked 54.21% (Honest 43.78%, Greedy 70.62%, Mixed 50.46%); deals 100.00%, walkouts 0.00%, no bell 0.00%; price mean 3.46; patience lost per room 0.36; coffee 37.33%; Analist 3.89 / Satışçı 3.46 prim per seat; victim loss per betrayed Satışçı 2.28; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.82 / 3.03; commission files 320 (opened 100.00%), accepts seen 0
   Kasa Sayımı: rooms sealed 100.00%; pockets per match 8.67, files (pockets seen) per match 1.50 (opened 100.00%)
-  Nöbet Panosu: erases per match 0.33; names at the lock per match 3.11 (needed 3); short shifts 3.50%
+  Nöbet Panosu: erases per match 0.35; names at the lock per match 3.11 (needed 3); short shifts 3.70%
 
 ==== pSee 0.35, pNotice 0.70
 
-4 players | half | 1000 matches | fair win share 25.00% per seat; match length mean 569.06 s; engine steps mean 493.75
-  Honest: seats 2002; win share 14.80%; fired 4.45%; final prim mean 15.97 (from the three tasks 5.90); suç mean 0.38
-  Greedy: seats 1998; win share 35.22%; fired 45.60%; final prim mean 11.60 (from the three tasks 10.06); suç mean 5.13
+4 players | half | 1000 matches | fair win share 25.00% per seat; match length mean 571.76 s; engine steps mean 504.13
+  Honest: seats 2002; win share 14.80%; fired 4.45%; final prim mean 15.96 (from the three tasks 5.89); suç mean 0.38
+  Greedy: seats 1998; win share 35.22%; fired 45.60%; final prim mean 11.60 (from the three tasks 10.07); suç mean 5.13
   Task prim per seat (Teklif / Kasa / Pano): Honest 3.76 / 2.00 / 0.13; Greedy 3.66 / 4.92 / 1.49
-  Greedy fired in 96.30% of matches with a Greedy seat; firings 1000, Greedy share 91.10%; result aggregate hash C9B4F03C705C012D
+  Greedy fired in 96.30% of matches with a Greedy seat; firings 1000, Greedy share 91.10%; result aggregate hash D8EC26D99AE7358D
   Müşteri Teklifi: rooms 2000, commission offered 45.85%; lies 454 (Honest 0.00% of offers, Greedy 100.00% of offers), paid 48.46%; suspicious claims checked 54.75% (Honest 41.01%, Greedy 68.38%); deals 100.00%, walkouts 0.00%, no bell 0.00%; price mean 3.49; patience lost per room 0.36; coffee 36.85%; Analist 3.93 / Satışçı 3.49 prim per seat; victim loss per betrayed Satışçı 2.21; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.76 / 3.00; commission files 220 (opened 100.00%), accepts seen 0
-  Kasa Sayımı: rooms sealed 100.00%; pockets per match 5.83, files (pockets seen) per match 1.42 (opened 100.00%)
+  Kasa Sayımı: rooms sealed 99.90%; pockets per match 5.83, files (pockets seen) per match 1.42 (opened 100.00%)
   Nöbet Panosu: erases per match 0.16; names at the lock per match 2.22 (needed 2); short shifts 6.20%
 
-4 players | one-greedy | 1000 matches | fair win share 25.00% per seat; match length mean 558.17 s; engine steps mean 506.42
-  Honest: seats 3000; win share 29.47%; fired 4.13%; final prim mean 16.48 (from the three tasks 5.96); suç mean 0.43
-  Greedy: seats 1000; win share 11.60%; fired 87.60%; final prim mean 2.60 (from the three tasks 11.03); suç mean 6.12
-  Task prim per seat (Teklif / Kasa / Pano): Honest 3.83 / 2.00 / 0.13; Greedy 4.03 / 4.99 / 2.01
-  Greedy fired in 87.60% of matches with a Greedy seat; firings 1000, Greedy share 87.60%; result aggregate hash 70DDDE16971F2753
+4 players | one-greedy | 1000 matches | fair win share 25.00% per seat; match length mean 562.21 s; engine steps mean 522.27
+  Honest: seats 3000; win share 29.47%; fired 4.13%; final prim mean 16.48 (from the three tasks 5.95); suç mean 0.43
+  Greedy: seats 1000; win share 11.60%; fired 87.60%; final prim mean 2.60 (from the three tasks 11.04); suç mean 6.13
+  Task prim per seat (Teklif / Kasa / Pano): Honest 3.83 / 2.00 / 0.12; Greedy 4.03 / 5.00 / 2.01
+  Greedy fired in 87.60% of matches with a Greedy seat; firings 1000, Greedy share 87.60%; result aggregate hash 12BDB157FA5CFD65
   Müşteri Teklifi: rooms 2000, commission offered 45.85%; lies 238 (Honest 0.00% of offers, Greedy 100.00% of offers), paid 59.66%; suspicious claims checked 48.68% (Honest 43.69%, Greedy 67.69%); deals 100.00%, walkouts 0.00%, no bell 0.00%; price mean 3.74; patience lost per room 0.27; coffee 43.80%; Analist 4.02 / Satışçı 3.74 prim per seat; victim loss per betrayed Satışçı 2.20; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.53 / 3.13; commission files 142 (opened 100.00%), accepts seen 0
-  Kasa Sayımı: rooms sealed 100.00%; pockets per match 2.99, files (pockets seen) per match 0.73 (opened 100.00%)
+  Kasa Sayımı: rooms sealed 99.90%; pockets per match 3.00, files (pockets seen) per match 0.73 (opened 100.00%)
   Nöbet Panosu: erases per match 0.00; names at the lock per match 2.82 (needed 2); short shifts 0.00%
 
-4 players | mixed | 1000 matches | fair win share 25.00% per seat; match length mean 575.35 s; engine steps mean 443.64
-  Mixed: seats 4000; win share 25.00%; fired 25.00%; final prim mean 13.85 (from the three tasks 8.04); suç mean 3.52
-  Task prim per seat (Teklif / Kasa / Pano): Mixed 3.68 / 3.50 / 0.86
-  Greedy fired in 0.00% of matches with a Greedy seat; firings 1000, Greedy share 0.00%; result aggregate hash AFBF8DD8AA6A80A7
+4 players | mixed | 1000 matches | fair win share 25.00% per seat; match length mean 574.64 s; engine steps mean 440.49
+  Mixed: seats 4000; win share 25.00%; fired 25.00%; final prim mean 13.85 (from the three tasks 8.03); suç mean 3.52
+  Task prim per seat (Teklif / Kasa / Pano): Mixed 3.68 / 3.50 / 0.85
+  Greedy fired in 0.00% of matches with a Greedy seat; firings 1000, Greedy share 0.00%; result aggregate hash FA956CF78FBDDB86
   Müşteri Teklifi: rooms 2000, commission offered 45.85%; lies 526 (Mixed 57.36% of offers), paid 45.25%; suspicious claims checked 56.44% (Mixed 56.44%); deals 100.00%, walkouts 0.00%, no bell 0.00%; price mean 3.44; patience lost per room 0.39; coffee 39.25%; Analist 3.92 / Satışçı 3.44 prim per seat; victim loss per betrayed Satışçı 2.41; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.98 / 3.12; commission files 238 (opened 100.00%), accepts seen 0
-  Kasa Sayımı: rooms sealed 100.00%; pockets per match 6.01, files (pockets seen) per match 1.85 (opened 100.00%)
-  Nöbet Panosu: erases per match 0.40; names at the lock per match 2.16 (needed 2); short shifts 6.20%
+  Kasa Sayımı: rooms sealed 100.00%; pockets per match 6.01, files (pockets seen) per match 1.86 (opened 100.00%)
+  Nöbet Panosu: erases per match 0.40; names at the lock per match 2.15 (needed 2); short shifts 6.80%
 
-4 players | lobby | 1000 matches | fair win share 25.00% per seat; match length mean 573.87 s; engine steps mean 489.73
-  Honest: seats 2000; win share 5.48%; fired 1.60%; final prim mean 16.21 (from the three tasks 5.77); suç mean 0.26
-  Greedy: seats 1000; win share 28.90%; fired 69.80%; final prim mean 6.81 (from the three tasks 10.77); suç mean 5.92
-  Mixed: seats 1000; win share 60.13%; fired 27.00%; final prim mean 15.12 (from the three tasks 8.77); suç mean 3.52
+4 players | lobby | 1000 matches | fair win share 25.00% per seat; match length mean 576.40 s; engine steps mean 499.70
+  Honest: seats 2000; win share 5.50%; fired 1.60%; final prim mean 16.21 (from the three tasks 5.77); suç mean 0.26
+  Greedy: seats 1000; win share 28.90%; fired 69.80%; final prim mean 6.81 (from the three tasks 10.76); suç mean 5.95
+  Mixed: seats 1000; win share 60.10%; fired 27.00%; final prim mean 15.10 (from the three tasks 8.77); suç mean 3.50
   Task prim per seat (Teklif / Kasa / Pano): Honest 3.72 / 2.00 / 0.05; Greedy 3.90 / 4.88 / 1.99; Mixed 3.82 / 3.50 / 1.45
-  Greedy fired in 69.80% of matches with a Greedy seat; firings 1000, Greedy share 69.80%; result aggregate hash 9229C03331EA6CE2
+  Greedy fired in 69.80% of matches with a Greedy seat; firings 1000, Greedy share 69.80%; result aggregate hash CF3D4209D48F3408
   Müşteri Teklifi: rooms 2000, commission offered 45.85%; lies 358 (Honest 0.00% of offers, Greedy 100.00% of offers, Mixed 55.08% of offers), paid 53.07%; suspicious claims checked 51.60% (Honest 44.07%, Greedy 73.83%, Mixed 49.48%); deals 100.00%, walkouts 0.00%, no bell 0.00%; price mean 3.60; patience lost per room 0.32; coffee 40.15%; Analist 3.98 / Satışçı 3.60 prim per seat; victim loss per betrayed Satışçı 2.26; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.72 / 3.07; commission files 190 (opened 100.00%), accepts seen 0
-  Kasa Sayımı: rooms sealed 100.00%; pockets per match 4.38, files (pockets seen) per match 1.18 (opened 100.00%)
+  Kasa Sayımı: rooms sealed 99.90%; pockets per match 4.38, files (pockets seen) per match 1.18 (opened 100.00%)
   Nöbet Panosu: erases per match 0.01; names at the lock per match 2.28 (needed 2); short shifts 0.20%
 
-5 players | half | 1000 matches | fair win share 20.00% per seat; match length mean 597.63 s; engine steps mean 538.59
-  Honest: seats 2514; win share 23.23%; fired 5.09%; final prim mean 19.12 (from the three tasks 5.93); suç mean 0.27
+5 players | half | 1000 matches | fair win share 20.00% per seat; match length mean 600.12 s; engine steps mean 547.61
+  Honest: seats 2514; win share 23.23%; fired 5.09%; final prim mean 19.13 (from the three tasks 5.93); suç mean 0.27
   Greedy: seats 2486; win share 16.73%; fired 68.26%; final prim mean 7.73 (from the three tasks 9.75); suç mean 5.05
   Task prim per seat (Teklif / Kasa / Pano): Honest 3.86 / 2.00 / 0.07; Greedy 3.69 / 4.88 / 1.18
-  Greedy fired in 99.38% of matches with a Greedy seat; firings 1825, Greedy share 92.99%; result aggregate hash 9E4185E81A7D5BA2
+  Greedy fired in 99.38% of matches with a Greedy seat; firings 1825, Greedy share 92.99%; result aggregate hash 857E3B03F790CDE9
   Müşteri Teklifi: rooms 2000, commission offered 45.25%; lies 657 (Honest 0.00% of offers, Greedy 100.00% of offers), paid 27.55%; suspicious claims checked 54.24% (Honest 39.60%, Greedy 68.59%); deals 98.95%, walkouts 1.05%, no bell 0.00%; price mean 3.65; patience lost per room 0.37; coffee 49.70%; Analist 3.88 / Satışçı 3.61 prim per seat; victim loss per betrayed Satışçı 2.23; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.75 / 3.11; commission files 181 (opened 100.00%), accepts seen 300
-  Kasa Sayımı: rooms sealed 100.00%; pockets per match 7.15, files (pockets seen) per match 2.82 (opened 73.50%)
+  Kasa Sayımı: rooms sealed 100.00%; pockets per match 7.15, files (pockets seen) per match 2.82 (opened 73.48%)
   Nöbet Panosu: erases per match 0.28; names at the lock per match 3.07 (needed 3); short shifts 12.60%
 
-5 players | one-greedy | 1000 matches | fair win share 20.00% per seat; match length mean 551.88 s; engine steps mean 543.78
+5 players | one-greedy | 1000 matches | fair win share 20.00% per seat; match length mean 555.74 s; engine steps mean 558.13
   Honest: seats 4000; win share 24.13%; fired 4.93%; final prim mean 15.69 (from the three tasks 6.05); suç mean 0.21
   Greedy: seats 1000; win share 3.48%; fired 96.20%; final prim mean 0.78 (from the three tasks 10.97); suç mean 6.30
   Task prim per seat (Teklif / Kasa / Pano): Honest 4.00 / 2.00 / 0.05; Greedy 3.96 / 5.00 / 2.01
-  Greedy fired in 96.20% of matches with a Greedy seat; firings 1159, Greedy share 83.00%; result aggregate hash 58716A93A5CE7733
+  Greedy fired in 96.20% of matches with a Greedy seat; firings 1159, Greedy share 83.00%; result aggregate hash 199EAE77B35B06DE
   Müşteri Teklifi: rooms 2000, commission offered 45.25%; lies 278 (Honest 0.00% of offers, Greedy 100.00% of offers), paid 14.75%; suspicious claims checked 44.92% (Honest 39.75%, Greedy 69.23%); deals 99.00%, walkouts 1.00%, no bell 0.00%; price mean 3.98; patience lost per room 0.24; coffee 57.15%; Analist 4.03 / Satışçı 3.94 prim per seat; victim loss per betrayed Satışçı 2.20; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.48 / 3.27; commission files 41 (opened 100.00%), accepts seen 119
-  Kasa Sayımı: rooms sealed 100.00%; pockets per match 3.00, files (pockets seen) per match 1.15 (opened 73.96%)
+  Kasa Sayımı: rooms sealed 99.95%; pockets per match 3.00, files (pockets seen) per match 1.15 (opened 73.96%)
   Nöbet Panosu: erases per match 0.00; names at the lock per match 3.90 (needed 3); short shifts 0.00%
 
-5 players | mixed | 1000 matches | fair win share 20.00% per seat; match length mean 622.78 s; engine steps mean 491.99
-  Mixed: seats 5000; win share 20.00%; fired 39.94%; final prim mean 13.50 (from the three tasks 7.91); suç mean 3.67
-  Task prim per seat (Teklif / Kasa / Pano): Mixed 3.76 / 3.50 / 0.65
-  Greedy fired in 0.00% of matches with a Greedy seat; firings 1997, Greedy share 0.00%; result aggregate hash C472E82FBD766058
+5 players | mixed | 1000 matches | fair win share 20.00% per seat; match length mean 622.26 s; engine steps mean 489.23
+  Mixed: seats 5000; win share 20.00%; fired 39.94%; final prim mean 13.51 (from the three tasks 7.92); suç mean 3.66
+  Task prim per seat (Teklif / Kasa / Pano): Mixed 3.76 / 3.50 / 0.66
+  Greedy fired in 0.00% of matches with a Greedy seat; firings 1997, Greedy share 0.00%; result aggregate hash 4AD537A1E7B84EFF
   Müşteri Teklifi: rooms 2000, commission offered 45.25%; lies 720 (Mixed 52.90% of offers), paid 28.06%; suspicious claims checked 53.81% (Mixed 53.81%); deals 98.80%, walkouts 1.20%, no bell 0.00%; price mean 3.63; patience lost per room 0.37; coffee 51.25%; Analist 3.88 / Satışçı 3.59 prim per seat; victim loss per betrayed Satışçı 2.32; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.94 / 3.24; commission files 202 (opened 100.00%), accepts seen 326
-  Kasa Sayımı: rooms sealed 100.00%; pockets per match 7.50, files (pockets seen) per match 3.73 (opened 80.89%)
-  Nöbet Panosu: erases per match 0.60; names at the lock per match 3.07 (needed 3); short shifts 11.60%
+  Kasa Sayımı: rooms sealed 100.00%; pockets per match 7.50, files (pockets seen) per match 3.73 (opened 81.09%)
+  Nöbet Panosu: erases per match 0.62; names at the lock per match 3.06 (needed 3); short shifts 11.30%
 
-5 players | lobby | 1000 matches | fair win share 20.00% per seat; match length mean 615.97 s; engine steps mean 540.77
-  Honest: seats 2000; win share 16.86%; fired 3.90%; final prim mean 20.64 (from the three tasks 5.84); suç mean 0.30
-  Greedy: seats 2000; win share 15.28%; fired 75.95%; final prim mean 5.88 (from the three tasks 9.90); suç mean 5.33
-  Mixed: seats 1000; win share 35.73%; fired 38.90%; final prim mean 14.41 (from the three tasks 7.94); suç mean 3.20
-  Task prim per seat (Teklif / Kasa / Pano): Honest 3.75 / 2.00 / 0.08; Greedy 3.75 / 4.83 / 1.33; Mixed 3.83 / 3.50 / 0.61
-  Greedy fired in 98.30% of matches with a Greedy seat; firings 1986, Greedy share 76.49%; result aggregate hash 222C28FCE5158BB6
+5 players | lobby | 1000 matches | fair win share 20.00% per seat; match length mean 617.33 s; engine steps mean 546.80
+  Honest: seats 2000; win share 16.70%; fired 3.90%; final prim mean 20.62 (from the three tasks 5.83); suç mean 0.30
+  Greedy: seats 2000; win share 15.53%; fired 75.60%; final prim mean 5.96 (from the three tasks 9.90); suç mean 5.29
+  Mixed: seats 1000; win share 35.55%; fired 39.50%; final prim mean 14.29 (from the three tasks 7.94); suç mean 3.27
+  Task prim per seat (Teklif / Kasa / Pano): Honest 3.75 / 2.00 / 0.08; Greedy 3.75 / 4.82 / 1.33; Mixed 3.83 / 3.50 / 0.61
+  Greedy fired in 98.50% of matches with a Greedy seat; firings 1985, Greedy share 76.17%; result aggregate hash C094F3541EF9FC8F
   Müşteri Teklifi: rooms 2000, commission offered 45.25%; lies 666 (Honest 0.00% of offers, Greedy 100.00% of offers, Mixed 49.50% of offers), paid 24.62%; suspicious claims checked 53.91% (Honest 39.76%, Greedy 68.04%, Mixed 55.22%); deals 98.85%, walkouts 1.15%, no bell 0.00%; price mean 3.66; patience lost per room 0.37; coffee 50.55%; Analist 3.87 / Satışçı 3.62 prim per seat; victim loss per betrayed Satışçı 2.23; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.75 / 3.15; commission files 164 (opened 100.00%), accepts seen 294
-  Kasa Sayımı: rooms sealed 100.00%; pockets per match 7.15, files (pockets seen) per match 2.97 (opened 75.43%)
-  Nöbet Panosu: erases per match 0.32; names at the lock per match 2.95 (needed 3); short shifts 10.50%
+  Kasa Sayımı: rooms sealed 100.00%; pockets per match 7.15, files (pockets seen) per match 2.97 (opened 75.72%)
+  Nöbet Panosu: erases per match 0.31; names at the lock per match 2.95 (needed 3); short shifts 10.50%
 
-6 players | half | 1000 matches | fair win share 16.67% per seat; match length mean 613.90 s; engine steps mean 585.12
-  Honest: seats 3021; win share 12.36%; fired 5.20%; final prim mean 17.68 (from the three tasks 5.95); suç mean 0.19
-  Greedy: seats 2979; win share 21.03%; fired 59.28%; final prim mean 9.33 (from the three tasks 10.00); suç mean 4.86
-  Task prim per seat (Teklif / Kasa / Pano): Honest 3.76 / 2.00 / 0.19; Greedy 3.59 / 4.91 / 1.50
-  Greedy fired in 98.78% of matches with a Greedy seat; firings 1923, Greedy share 91.84%; result aggregate hash 8FFED52A10C4A0B0
+6 players | half | 1000 matches | fair win share 16.67% per seat; match length mean 616.95 s; engine steps mean 596.46
+  Honest: seats 3021; win share 12.36%; fired 5.23%; final prim mean 17.68 (from the three tasks 5.95); suç mean 0.19
+  Greedy: seats 2979; win share 21.03%; fired 59.25%; final prim mean 9.33 (from the three tasks 10.01); suç mean 4.86
+  Task prim per seat (Teklif / Kasa / Pano): Honest 3.76 / 2.00 / 0.19; Greedy 3.59 / 4.92 / 1.50
+  Greedy fired in 98.78% of matches with a Greedy seat; firings 1923, Greedy share 91.78%; result aggregate hash 8450A83E12027649
   Müşteri Teklifi: rooms 3000, commission offered 44.57%; lies 647 (Honest 0.00% of offers, Greedy 100.00% of offers), paid 44.20%; suspicious claims checked 55.15% (Honest 40.42%, Greedy 69.02%); deals 100.00%, walkouts 0.00%, no bell 0.00%; price mean 3.49; patience lost per room 0.36; coffee 36.47%; Analist 3.87 / Satışçı 3.49 prim per seat; victim loss per betrayed Satışçı 2.20; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.75 / 3.02; commission files 286 (opened 100.00%), accepts seen 0
-  Kasa Sayımı: rooms sealed 100.00%; pockets per match 8.68, files (pockets seen) per match 2.12 (opened 100.00%)
-  Nöbet Panosu: erases per match 0.22; names at the lock per match 3.22 (needed 3); short shifts 6.50%
+  Kasa Sayımı: rooms sealed 100.00%; pockets per match 8.69, files (pockets seen) per match 2.12 (opened 100.00%)
+  Nöbet Panosu: erases per match 0.22; names at the lock per match 3.22 (needed 3); short shifts 6.40%
 
-6 players | one-greedy | 1000 matches | fair win share 16.67% per seat; match length mean 570.94 s; engine steps mean 594.31
+6 players | one-greedy | 1000 matches | fair win share 16.67% per seat; match length mean 575.31 s; engine steps mean 610.49
   Honest: seats 5000; win share 18.34%; fired 8.82%; final prim mean 14.83 (from the three tasks 6.39); suç mean 0.31
   Greedy: seats 1000; win share 8.32%; fired 88.30%; final prim mean 2.66 (from the three tasks 10.88); suç mean 5.96
   Task prim per seat (Teklif / Kasa / Pano): Honest 3.91 / 2.00 / 0.48; Greedy 3.87 / 5.00 / 2.01
-  Greedy fired in 88.30% of matches with a Greedy seat; firings 1324, Greedy share 66.69%; result aggregate hash 611F7D9728D4E30B
+  Greedy fired in 88.30% of matches with a Greedy seat; firings 1324, Greedy share 66.69%; result aggregate hash 850ED0CEA105602D
   Müşteri Teklifi: rooms 3000, commission offered 44.57%; lies 204 (Honest 0.00% of offers, Greedy 100.00% of offers), paid 52.45%; suspicious claims checked 45.61% (Honest 42.14%, Greedy 65.64%); deals 100.00%, walkouts 0.00%, no bell 0.00%; price mean 3.83; patience lost per room 0.23; coffee 45.43%; Analist 3.98 / Satışçı 3.83 prim per seat; victim loss per betrayed Satışçı 2.27; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.51 / 3.12; commission files 107 (opened 100.00%), accepts seen 0
-  Kasa Sayımı: rooms sealed 100.00%; pockets per match 3.00, files (pockets seen) per match 0.72 (opened 100.00%)
+  Kasa Sayımı: rooms sealed 99.90%; pockets per match 3.00, files (pockets seen) per match 0.72 (opened 100.00%)
   Nöbet Panosu: erases per match 0.00; names at the lock per match 3.82 (needed 3); short shifts 0.00%
 
-6 players | mixed | 1000 matches | fair win share 16.67% per seat; match length mean 624.36 s; engine steps mean 530.20
-  Mixed: seats 6000; win share 16.67%; fired 33.32%; final prim mean 13.60 (from the three tasks 8.05); suç mean 3.29
-  Task prim per seat (Teklif / Kasa / Pano): Mixed 3.68 / 3.50 / 0.87
-  Greedy fired in 0.00% of matches with a Greedy seat; firings 1999, Greedy share 0.00%; result aggregate hash EB7E87D9A5091F96
+6 players | mixed | 1000 matches | fair win share 16.67% per seat; match length mean 623.45 s; engine steps mean 526.60
+  Mixed: seats 6000; win share 16.67%; fired 33.32%; final prim mean 13.61 (from the three tasks 8.07); suç mean 3.27
+  Task prim per seat (Teklif / Kasa / Pano): Mixed 3.68 / 3.50 / 0.89
+  Greedy fired in 0.00% of matches with a Greedy seat; firings 1999, Greedy share 0.00%; result aggregate hash 09A110BC937A139E
   Müşteri Teklifi: rooms 3000, commission offered 44.57%; lies 699 (Mixed 52.28% of offers), paid 43.92%; suspicious claims checked 54.63% (Mixed 54.63%); deals 100.00%, walkouts 0.00%, no bell 0.00%; price mean 3.48; patience lost per room 0.37; coffee 39.43%; Analist 3.89 / Satışçı 3.48 prim per seat; victim loss per betrayed Satışçı 2.38; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.98 / 3.10; commission files 307 (opened 100.00%), accepts seen 0
-  Kasa Sayımı: rooms sealed 100.00%; pockets per match 9.01, files (pockets seen) per match 2.77 (opened 100.00%)
-  Nöbet Panosu: erases per match 0.65; names at the lock per match 3.13 (needed 3); short shifts 7.70%
+  Kasa Sayımı: rooms sealed 100.00%; pockets per match 9.01, files (pockets seen) per match 2.76 (opened 100.00%)
+  Nöbet Panosu: erases per match 0.63; names at the lock per match 3.13 (needed 3); short shifts 6.40%
 
-6 players | lobby | 1000 matches | fair win share 16.67% per seat; match length mean 626.50 s; engine steps mean 581.91
-  Honest: seats 2000; win share 6.23%; fired 2.65%; final prim mean 18.37 (from the three tasks 5.78); suç mean 0.16
-  Greedy: seats 2000; win share 21.10%; fired 63.75%; final prim mean 8.26 (from the three tasks 10.14); suç mean 5.26
-  Mixed: seats 2000; win share 22.67%; fired 33.25%; final prim mean 14.09 (from the three tasks 8.20); suç mean 3.21
+6 players | lobby | 1000 matches | fair win share 16.67% per seat; match length mean 628.12 s; engine steps mean 589.80
+  Honest: seats 2000; win share 6.15%; fired 2.55%; final prim mean 18.38 (from the three tasks 5.77); suç mean 0.16
+  Greedy: seats 2000; win share 21.73%; fired 62.95%; final prim mean 8.45 (from the three tasks 10.12); suç mean 5.23
+  Mixed: seats 2000; win share 22.13%; fired 34.15%; final prim mean 13.88 (from the three tasks 8.20); suç mean 3.24
   Task prim per seat (Teklif / Kasa / Pano): Honest 3.62 / 2.00 / 0.16; Greedy 3.70 / 4.83 / 1.60; Mixed 3.71 / 3.50 / 0.98
-  Greedy fired in 93.50% of matches with a Greedy seat; firings 1993, Greedy share 63.97%; result aggregate hash ACA162EB19F87112
+  Greedy fired in 93.30% of matches with a Greedy seat; firings 1993, Greedy share 63.17%; result aggregate hash 2F9333EABA275A20
   Müşteri Teklifi: rooms 3000, commission offered 44.57%; lies 672 (Honest 0.00% of offers, Greedy 100.00% of offers, Mixed 51.61% of offers), paid 47.62%; suspicious claims checked 54.21% (Honest 43.78%, Greedy 70.62%, Mixed 50.46%); deals 100.00%, walkouts 0.00%, no bell 0.00%; price mean 3.46; patience lost per room 0.36; coffee 37.33%; Analist 3.89 / Satışçı 3.46 prim per seat; victim loss per betrayed Satışçı 2.28; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.82 / 3.03; commission files 320 (opened 100.00%), accepts seen 0
-  Kasa Sayımı: rooms sealed 100.00%; pockets per match 8.67, files (pockets seen) per match 2.31 (opened 100.00%)
-  Nöbet Panosu: erases per match 0.31; names at the lock per match 3.11 (needed 3); short shifts 4.20%
+  Kasa Sayımı: rooms sealed 100.00%; pockets per match 8.67, files (pockets seen) per match 2.32 (opened 100.00%)
+  Nöbet Panosu: erases per match 0.31; names at the lock per match 3.11 (needed 3); short shifts 4.50%
 
 ==== pSee 0.50, pNotice 0.70
 
-4 players | half | 1000 matches | fair win share 25.00% per seat; match length mean 562.18 s; engine steps mean 490.94
-  Honest: seats 2002; win share 15.33%; fired 3.70%; final prim mean 16.11 (from the three tasks 5.86); suç mean 0.29
+4 players | half | 1000 matches | fair win share 25.00% per seat; match length mean 564.87 s; engine steps mean 501.31
+  Honest: seats 2002; win share 15.33%; fired 3.70%; final prim mean 16.11 (from the three tasks 5.85); suç mean 0.29
   Greedy: seats 1998; win share 34.69%; fired 46.35%; final prim mean 11.41 (from the three tasks 10.07); suç mean 5.34
   Task prim per seat (Teklif / Kasa / Pano): Honest 3.76 / 2.00 / 0.10; Greedy 3.66 / 4.92 / 1.50
-  Greedy fired in 97.89% of matches with a Greedy seat; firings 1000, Greedy share 92.60%; result aggregate hash 5BC492ADFF854382
+  Greedy fired in 97.89% of matches with a Greedy seat; firings 1000, Greedy share 92.60%; result aggregate hash EC2FC60F863CB483
   Müşteri Teklifi: rooms 2000, commission offered 45.85%; lies 454 (Honest 0.00% of offers, Greedy 100.00% of offers), paid 48.46%; suspicious claims checked 54.75% (Honest 41.01%, Greedy 68.38%); deals 100.00%, walkouts 0.00%, no bell 0.00%; price mean 3.49; patience lost per room 0.36; coffee 36.85%; Analist 3.93 / Satışçı 3.49 prim per seat; victim loss per betrayed Satışçı 2.21; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.76 / 3.00; commission files 220 (opened 100.00%), accepts seen 0
-  Kasa Sayımı: rooms sealed 100.00%; pockets per match 5.83, files (pockets seen) per match 1.72 (opened 100.00%)
-  Nöbet Panosu: erases per match 0.16; names at the lock per match 2.24 (needed 2); short shifts 5.90%
+  Kasa Sayımı: rooms sealed 99.90%; pockets per match 5.83, files (pockets seen) per match 1.72 (opened 100.00%)
+  Nöbet Panosu: erases per match 0.16; names at the lock per match 2.25 (needed 2); short shifts 5.90%
 
-4 players | one-greedy | 1000 matches | fair win share 25.00% per seat; match length mean 551.81 s; engine steps mean 505.06
-  Honest: seats 3000; win share 31.18%; fired 2.40%; final prim mean 16.77 (from the three tasks 5.89); suç mean 0.27
-  Greedy: seats 1000; win share 6.45%; fired 92.80%; final prim mean 1.50 (from the three tasks 11.03); suç mean 6.71
-  Task prim per seat (Teklif / Kasa / Pano): Honest 3.83 / 2.00 / 0.06; Greedy 4.03 / 4.99 / 2.01
-  Greedy fired in 92.80% of matches with a Greedy seat; firings 1000, Greedy share 92.80%; result aggregate hash C9FDEB272A121C96
+4 players | one-greedy | 1000 matches | fair win share 25.00% per seat; match length mean 555.80 s; engine steps mean 520.90
+  Honest: seats 3000; win share 31.18%; fired 2.40%; final prim mean 16.77 (from the three tasks 5.89); suç mean 0.26
+  Greedy: seats 1000; win share 6.45%; fired 92.80%; final prim mean 1.50 (from the three tasks 11.04); suç mean 6.71
+  Task prim per seat (Teklif / Kasa / Pano): Honest 3.83 / 2.00 / 0.06; Greedy 4.03 / 5.00 / 2.01
+  Greedy fired in 92.80% of matches with a Greedy seat; firings 1000, Greedy share 92.80%; result aggregate hash 261304AAA99B1576
   Müşteri Teklifi: rooms 2000, commission offered 45.85%; lies 238 (Honest 0.00% of offers, Greedy 100.00% of offers), paid 59.66%; suspicious claims checked 48.68% (Honest 43.69%, Greedy 67.69%); deals 100.00%, walkouts 0.00%, no bell 0.00%; price mean 3.74; patience lost per room 0.27; coffee 43.80%; Analist 4.02 / Satışçı 3.74 prim per seat; victim loss per betrayed Satışçı 2.20; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.53 / 3.13; commission files 142 (opened 100.00%), accepts seen 0
-  Kasa Sayımı: rooms sealed 100.00%; pockets per match 2.99, files (pockets seen) per match 0.87 (opened 100.00%)
+  Kasa Sayımı: rooms sealed 99.90%; pockets per match 3.00, files (pockets seen) per match 0.87 (opened 100.00%)
   Nöbet Panosu: erases per match 0.00; names at the lock per match 2.91 (needed 2); short shifts 0.00%
 
-4 players | mixed | 1000 matches | fair win share 25.00% per seat; match length mean 573.17 s; engine steps mean 442.25
-  Mixed: seats 4000; win share 25.00%; fired 25.00%; final prim mean 13.84 (from the three tasks 8.03); suç mean 3.91
+4 players | mixed | 1000 matches | fair win share 25.00% per seat; match length mean 572.04 s; engine steps mean 439.15
+  Mixed: seats 4000; win share 25.00%; fired 25.00%; final prim mean 13.84 (from the three tasks 8.02); suç mean 3.91
   Task prim per seat (Teklif / Kasa / Pano): Mixed 3.68 / 3.50 / 0.85
-  Greedy fired in 0.00% of matches with a Greedy seat; firings 1000, Greedy share 0.00%; result aggregate hash C47042213A93346A
+  Greedy fired in 0.00% of matches with a Greedy seat; firings 1000, Greedy share 0.00%; result aggregate hash 19D19073FD2B4EFE
   Müşteri Teklifi: rooms 2000, commission offered 45.85%; lies 526 (Mixed 57.36% of offers), paid 45.25%; suspicious claims checked 56.44% (Mixed 56.44%); deals 100.00%, walkouts 0.00%, no bell 0.00%; price mean 3.44; patience lost per room 0.39; coffee 39.25%; Analist 3.92 / Satışçı 3.44 prim per seat; victim loss per betrayed Satışçı 2.41; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.98 / 3.12; commission files 238 (opened 100.00%), accepts seen 0
   Kasa Sayımı: rooms sealed 100.00%; pockets per match 6.01, files (pockets seen) per match 2.51 (opened 100.00%)
-  Nöbet Panosu: erases per match 0.38; names at the lock per match 2.15 (needed 2); short shifts 7.50%
+  Nöbet Panosu: erases per match 0.38; names at the lock per match 2.15 (needed 2); short shifts 7.60%
 
-4 players | lobby | 1000 matches | fair win share 25.00% per seat; match length mean 567.72 s; engine steps mean 486.91
-  Honest: seats 2000; win share 5.24%; fired 0.80%; final prim mean 16.40 (from the three tasks 5.74); suç mean 0.14
-  Greedy: seats 1000; win share 23.73%; fired 75.30%; final prim mean 5.56 (from the three tasks 10.78); suç mean 6.39
-  Mixed: seats 1000; win share 65.78%; fired 23.10%; final prim mean 15.90 (from the three tasks 8.80); suç mean 3.63
-  Task prim per seat (Teklif / Kasa / Pano): Honest 3.72 / 2.00 / 0.02; Greedy 3.90 / 4.88 / 2.00; Mixed 3.82 / 3.50 / 1.47
-  Greedy fired in 75.30% of matches with a Greedy seat; firings 1000, Greedy share 75.30%; result aggregate hash AD230FF0A604EFE1
+4 players | lobby | 1000 matches | fair win share 25.00% per seat; match length mean 570.33 s; engine steps mean 496.90
+  Honest: seats 2000; win share 5.29%; fired 0.80%; final prim mean 16.40 (from the three tasks 5.74); suç mean 0.14
+  Greedy: seats 1000; win share 23.63%; fired 75.40%; final prim mean 5.54 (from the three tasks 10.78); suç mean 6.40
+  Mixed: seats 1000; win share 65.78%; fired 23.00%; final prim mean 15.92 (from the three tasks 8.80); suç mean 3.62
+  Task prim per seat (Teklif / Kasa / Pano): Honest 3.72 / 2.00 / 0.02; Greedy 3.90 / 4.88 / 2.00; Mixed 3.82 / 3.50 / 1.48
+  Greedy fired in 75.40% of matches with a Greedy seat; firings 1000, Greedy share 75.40%; result aggregate hash AC0E823CD8EAF94B
   Müşteri Teklifi: rooms 2000, commission offered 45.85%; lies 358 (Honest 0.00% of offers, Greedy 100.00% of offers, Mixed 55.08% of offers), paid 53.07%; suspicious claims checked 51.60% (Honest 44.07%, Greedy 73.83%, Mixed 49.48%); deals 100.00%, walkouts 0.00%, no bell 0.00%; price mean 3.60; patience lost per room 0.32; coffee 40.15%; Analist 3.98 / Satışçı 3.60 prim per seat; victim loss per betrayed Satışçı 2.26; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.72 / 3.07; commission files 190 (opened 100.00%), accepts seen 0
-  Kasa Sayımı: rooms sealed 100.00%; pockets per match 4.38, files (pockets seen) per match 1.49 (opened 100.00%)
+  Kasa Sayımı: rooms sealed 99.90%; pockets per match 4.38, files (pockets seen) per match 1.49 (opened 100.00%)
   Nöbet Panosu: erases per match 0.00; names at the lock per match 2.29 (needed 2); short shifts 0.00%
 
-5 players | half | 1000 matches | fair win share 20.00% per seat; match length mean 593.28 s; engine steps mean 536.37
-  Honest: seats 2514; win share 24.20%; fired 3.14%; final prim mean 19.51 (from the three tasks 5.91); suç mean 0.19
-  Greedy: seats 2486; win share 15.75%; fired 70.11%; final prim mean 7.30 (from the three tasks 9.76); suç mean 5.13
+5 players | half | 1000 matches | fair win share 20.00% per seat; match length mean 595.77 s; engine steps mean 545.43
+  Honest: seats 2514; win share 24.12%; fired 3.14%; final prim mean 19.51 (from the three tasks 5.91); suç mean 0.19
+  Greedy: seats 2486; win share 15.83%; fired 70.11%; final prim mean 7.31 (from the three tasks 9.76); suç mean 5.13
   Task prim per seat (Teklif / Kasa / Pano): Honest 3.86 / 2.00 / 0.05; Greedy 3.69 / 4.88 / 1.19
-  Greedy fired in 99.79% of matches with a Greedy seat; firings 1822, Greedy share 95.66%; result aggregate hash C29164C8F7E56C1E
+  Greedy fired in 99.79% of matches with a Greedy seat; firings 1822, Greedy share 95.66%; result aggregate hash C9C205189F087D7A
   Müşteri Teklifi: rooms 2000, commission offered 45.25%; lies 657 (Honest 0.00% of offers, Greedy 100.00% of offers), paid 27.55%; suspicious claims checked 54.24% (Honest 39.60%, Greedy 68.59%); deals 98.95%, walkouts 1.05%, no bell 0.00%; price mean 3.65; patience lost per room 0.37; coffee 49.70%; Analist 3.88 / Satışçı 3.61 prim per seat; victim loss per betrayed Satışçı 2.23; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.75 / 3.11; commission files 181 (opened 100.00%), accepts seen 300
-  Kasa Sayımı: rooms sealed 100.00%; pockets per match 7.15, files (pockets seen) per match 3.40 (opened 67.84%)
-  Nöbet Panosu: erases per match 0.28; names at the lock per match 3.08 (needed 3); short shifts 12.90%
+  Kasa Sayımı: rooms sealed 100.00%; pockets per match 7.15, files (pockets seen) per match 3.40 (opened 67.82%)
+  Nöbet Panosu: erases per match 0.28; names at the lock per match 3.08 (needed 3); short shifts 12.80%
 
-5 players | one-greedy | 1000 matches | fair win share 20.00% per seat; match length mean 546.93 s; engine steps mean 542.43
+5 players | one-greedy | 1000 matches | fair win share 20.00% per seat; match length mean 550.79 s; engine steps mean 556.77
   Honest: seats 4000; win share 24.78%; fired 2.98%; final prim mean 15.81 (from the three tasks 6.02); suç mean 0.11
   Greedy: seats 1000; win share 0.90%; fired 98.90%; final prim mean 0.24 (from the three tasks 10.97); suç mean 6.71
   Task prim per seat (Teklif / Kasa / Pano): Honest 4.00 / 2.00 / 0.02; Greedy 3.96 / 5.00 / 2.01
-  Greedy fired in 98.90% of matches with a Greedy seat; firings 1108, Greedy share 89.26%; result aggregate hash 7177EEF85111AA06
+  Greedy fired in 98.90% of matches with a Greedy seat; firings 1108, Greedy share 89.26%; result aggregate hash 576EA90C9F9481FD
   Müşteri Teklifi: rooms 2000, commission offered 45.25%; lies 278 (Honest 0.00% of offers, Greedy 100.00% of offers), paid 14.75%; suspicious claims checked 44.92% (Honest 39.75%, Greedy 69.23%); deals 99.00%, walkouts 1.00%, no bell 0.00%; price mean 3.98; patience lost per room 0.24; coffee 57.15%; Analist 4.03 / Satışçı 3.94 prim per seat; victim loss per betrayed Satışçı 2.20; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.48 / 3.27; commission files 41 (opened 100.00%), accepts seen 119
-  Kasa Sayımı: rooms sealed 100.00%; pockets per match 3.00, files (pockets seen) per match 1.41 (opened 67.21%)
+  Kasa Sayımı: rooms sealed 99.95%; pockets per match 3.00, files (pockets seen) per match 1.41 (opened 67.21%)
   Nöbet Panosu: erases per match 0.00; names at the lock per match 3.97 (needed 3); short shifts 0.00%
 
-5 players | mixed | 1000 matches | fair win share 20.00% per seat; match length mean 622.40 s; engine steps mean 489.83
-  Mixed: seats 5000; win share 20.00%; fired 39.98%; final prim mean 13.50 (from the three tasks 7.92); suç mean 3.95
+5 players | mixed | 1000 matches | fair win share 20.00% per seat; match length mean 621.85 s; engine steps mean 486.58
+  Mixed: seats 5000; win share 20.00%; fired 39.98%; final prim mean 13.50 (from the three tasks 7.91); suç mean 3.96
   Task prim per seat (Teklif / Kasa / Pano): Mixed 3.76 / 3.50 / 0.65
-  Greedy fired in 0.00% of matches with a Greedy seat; firings 1999, Greedy share 0.00%; result aggregate hash 3006BF8DE660FE20
+  Greedy fired in 0.00% of matches with a Greedy seat; firings 1999, Greedy share 0.00%; result aggregate hash 65887139C9D82A28
   Müşteri Teklifi: rooms 2000, commission offered 45.25%; lies 720 (Mixed 52.90% of offers), paid 28.06%; suspicious claims checked 53.81% (Mixed 53.81%); deals 98.80%, walkouts 1.20%, no bell 0.00%; price mean 3.63; patience lost per room 0.37; coffee 51.25%; Analist 3.88 / Satışçı 3.59 prim per seat; victim loss per betrayed Satışçı 2.32; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.94 / 3.24; commission files 202 (opened 100.00%), accepts seen 326
-  Kasa Sayımı: rooms sealed 100.00%; pockets per match 7.50, files (pockets seen) per match 5.00 (opened 75.22%)
-  Nöbet Panosu: erases per match 0.60; names at the lock per match 3.06 (needed 3); short shifts 11.80%
+  Kasa Sayımı: rooms sealed 100.00%; pockets per match 7.50, files (pockets seen) per match 5.03 (opened 75.29%)
+  Nöbet Panosu: erases per match 0.60; names at the lock per match 3.05 (needed 3); short shifts 12.50%
 
-5 players | lobby | 1000 matches | fair win share 20.00% per seat; match length mean 611.13 s; engine steps mean 537.98
-  Honest: seats 2000; win share 16.62%; fired 1.90%; final prim mean 21.07 (from the three tasks 5.85); suç mean 0.19
-  Greedy: seats 2000; win share 14.39%; fired 78.35%; final prim mean 5.39 (from the three tasks 9.92); suç mean 5.36
-  Mixed: seats 1000; win share 37.98%; fired 39.10%; final prim mean 14.60 (from the three tasks 7.91); suç mean 3.42
-  Task prim per seat (Teklif / Kasa / Pano): Honest 3.75 / 2.00 / 0.09; Greedy 3.75 / 4.83 / 1.35; Mixed 3.83 / 3.50 / 0.58
-  Greedy fired in 99.00% of matches with a Greedy seat; firings 1996, Greedy share 78.51%; result aggregate hash E53AAA64707294A8
+5 players | lobby | 1000 matches | fair win share 20.00% per seat; match length mean 612.70 s; engine steps mean 544.25
+  Honest: seats 2000; win share 16.82%; fired 1.80%; final prim mean 21.08 (from the three tasks 5.85); suç mean 0.18
+  Greedy: seats 2000; win share 14.47%; fired 78.05%; final prim mean 5.45 (from the three tasks 9.92); suç mean 5.36
+  Mixed: seats 1000; win share 37.43%; fired 39.70%; final prim mean 14.44 (from the three tasks 7.92); suç mean 3.45
+  Task prim per seat (Teklif / Kasa / Pano): Honest 3.75 / 2.00 / 0.09; Greedy 3.75 / 4.82 / 1.35; Mixed 3.83 / 3.50 / 0.59
+  Greedy fired in 99.00% of matches with a Greedy seat; firings 1994, Greedy share 78.28%; result aggregate hash 70E7BC18B4DC213C
   Müşteri Teklifi: rooms 2000, commission offered 45.25%; lies 666 (Honest 0.00% of offers, Greedy 100.00% of offers, Mixed 49.50% of offers), paid 24.62%; suspicious claims checked 53.91% (Honest 39.76%, Greedy 68.04%, Mixed 55.22%); deals 98.85%, walkouts 1.15%, no bell 0.00%; price mean 3.66; patience lost per room 0.37; coffee 50.55%; Analist 3.87 / Satışçı 3.62 prim per seat; victim loss per betrayed Satışçı 2.23; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.75 / 3.15; commission files 164 (opened 100.00%), accepts seen 294
-  Kasa Sayımı: rooms sealed 100.00%; pockets per match 7.15, files (pockets seen) per match 3.72 (opened 70.11%)
-  Nöbet Panosu: erases per match 0.32; names at the lock per match 2.95 (needed 3); short shifts 10.40%
+  Kasa Sayımı: rooms sealed 100.00%; pockets per match 7.15, files (pockets seen) per match 3.72 (opened 70.31%)
+  Nöbet Panosu: erases per match 0.32; names at the lock per match 2.95 (needed 3); short shifts 10.30%
 
-6 players | half | 1000 matches | fair win share 16.67% per seat; match length mean 607.96 s; engine steps mean 581.23
-  Honest: seats 3021; win share 13.81%; fired 2.95%; final prim mean 18.09 (from the three tasks 5.91); suç mean 0.11
-  Greedy: seats 2979; win share 19.56%; fired 61.30%; final prim mean 8.87 (from the three tasks 10.01); suç mean 4.99
-  Task prim per seat (Teklif / Kasa / Pano): Honest 3.76 / 2.00 / 0.15; Greedy 3.59 / 4.91 / 1.51
-  Greedy fired in 99.29% of matches with a Greedy seat; firings 1915, Greedy share 95.35%; result aggregate hash 3AEEDB217A38514F
+6 players | half | 1000 matches | fair win share 16.67% per seat; match length mean 610.98 s; engine steps mean 592.57
+  Honest: seats 3021; win share 13.80%; fired 2.95%; final prim mean 18.10 (from the three tasks 5.91); suç mean 0.11
+  Greedy: seats 2979; win share 19.58%; fired 61.30%; final prim mean 8.87 (from the three tasks 10.02); suç mean 4.99
+  Task prim per seat (Teklif / Kasa / Pano): Honest 3.76 / 2.00 / 0.15; Greedy 3.59 / 4.92 / 1.51
+  Greedy fired in 99.29% of matches with a Greedy seat; firings 1915, Greedy share 95.35%; result aggregate hash 3CDABC262BA048B9
   Müşteri Teklifi: rooms 3000, commission offered 44.57%; lies 647 (Honest 0.00% of offers, Greedy 100.00% of offers), paid 44.20%; suspicious claims checked 55.15% (Honest 40.42%, Greedy 69.02%); deals 100.00%, walkouts 0.00%, no bell 0.00%; price mean 3.49; patience lost per room 0.36; coffee 36.47%; Analist 3.87 / Satışçı 3.49 prim per seat; victim loss per betrayed Satışçı 2.20; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.75 / 3.02; commission files 286 (opened 100.00%), accepts seen 0
-  Kasa Sayımı: rooms sealed 100.00%; pockets per match 8.68, files (pockets seen) per match 2.55 (opened 100.00%)
+  Kasa Sayımı: rooms sealed 100.00%; pockets per match 8.69, files (pockets seen) per match 2.56 (opened 100.00%)
   Nöbet Panosu: erases per match 0.22; names at the lock per match 3.26 (needed 3); short shifts 6.60%
 
-6 players | one-greedy | 1000 matches | fair win share 16.67% per seat; match length mean 558.59 s; engine steps mean 590.29
-  Honest: seats 5000; win share 19.34%; fired 4.70%; final prim mean 15.11 (from the three tasks 6.35); suç mean 0.16
-  Greedy: seats 1000; win share 3.32%; fired 95.00%; final prim mean 1.13 (from the three tasks 10.88); suç mean 6.62
+6 players | one-greedy | 1000 matches | fair win share 16.67% per seat; match length mean 562.87 s; engine steps mean 606.44
+  Honest: seats 5000; win share 19.34%; fired 4.68%; final prim mean 15.11 (from the three tasks 6.35); suç mean 0.16
+  Greedy: seats 1000; win share 3.32%; fired 95.00%; final prim mean 1.13 (from the three tasks 10.88); suç mean 6.63
   Task prim per seat (Teklif / Kasa / Pano): Honest 3.91 / 2.00 / 0.44; Greedy 3.87 / 5.00 / 2.01
-  Greedy fired in 95.00% of matches with a Greedy seat; firings 1185, Greedy share 80.17%; result aggregate hash A7DDB17360E7365E
+  Greedy fired in 95.00% of matches with a Greedy seat; firings 1184, Greedy share 80.24%; result aggregate hash CD7AD5F7D470D0BB
   Müşteri Teklifi: rooms 3000, commission offered 44.57%; lies 204 (Honest 0.00% of offers, Greedy 100.00% of offers), paid 52.45%; suspicious claims checked 45.61% (Honest 42.14%, Greedy 65.64%); deals 100.00%, walkouts 0.00%, no bell 0.00%; price mean 3.83; patience lost per room 0.23; coffee 45.43%; Analist 3.98 / Satışçı 3.83 prim per seat; victim loss per betrayed Satışçı 2.27; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.51 / 3.12; commission files 107 (opened 100.00%), accepts seen 0
-  Kasa Sayımı: rooms sealed 100.00%; pockets per match 3.00, files (pockets seen) per match 0.87 (opened 100.00%)
+  Kasa Sayımı: rooms sealed 99.90%; pockets per match 3.00, files (pockets seen) per match 0.87 (opened 100.00%)
   Nöbet Panosu: erases per match 0.00; names at the lock per match 3.92 (needed 3); short shifts 0.00%
 
-6 players | mixed | 1000 matches | fair win share 16.67% per seat; match length mean 625.99 s; engine steps mean 528.93
-  Mixed: seats 6000; win share 16.67%; fired 33.33%; final prim mean 13.61 (from the three tasks 8.06); suç mean 3.70
-  Task prim per seat (Teklif / Kasa / Pano): Mixed 3.68 / 3.50 / 0.88
-  Greedy fired in 0.00% of matches with a Greedy seat; firings 2000, Greedy share 0.00%; result aggregate hash A91FBCEBAA8442B5
+6 players | mixed | 1000 matches | fair win share 16.67% per seat; match length mean 625.50 s; engine steps mean 526.75
+  Mixed: seats 6000; win share 16.67%; fired 33.33%; final prim mean 13.62 (from the three tasks 8.07); suç mean 3.69
+  Task prim per seat (Teklif / Kasa / Pano): Mixed 3.68 / 3.50 / 0.89
+  Greedy fired in 0.00% of matches with a Greedy seat; firings 2000, Greedy share 0.00%; result aggregate hash F0BC1181990F41E1
   Müşteri Teklifi: rooms 3000, commission offered 44.57%; lies 699 (Mixed 52.28% of offers), paid 43.92%; suspicious claims checked 54.63% (Mixed 54.63%); deals 100.00%, walkouts 0.00%, no bell 0.00%; price mean 3.48; patience lost per room 0.37; coffee 39.43%; Analist 3.89 / Satışçı 3.48 prim per seat; victim loss per betrayed Satışçı 2.38; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.98 / 3.10; commission files 307 (opened 100.00%), accepts seen 0
-  Kasa Sayımı: rooms sealed 100.00%; pockets per match 9.01, files (pockets seen) per match 3.76 (opened 100.00%)
-  Nöbet Panosu: erases per match 0.64; names at the lock per match 3.12 (needed 3); short shifts 7.60%
+  Kasa Sayımı: rooms sealed 100.00%; pockets per match 9.01, files (pockets seen) per match 3.74 (opened 100.00%)
+  Nöbet Panosu: erases per match 0.64; names at the lock per match 3.11 (needed 3); short shifts 7.00%
 
-6 players | lobby | 1000 matches | fair win share 16.67% per seat; match length mean 624.28 s; engine steps mean 579.44
-  Honest: seats 2000; win share 7.47%; fired 0.50%; final prim mean 18.82 (from the three tasks 5.76); suç mean 0.07
-  Greedy: seats 2000; win share 20.23%; fired 65.05%; final prim mean 8.04 (from the three tasks 10.14); suç mean 5.55
-  Mixed: seats 2000; win share 22.31%; fired 34.30%; final prim mean 13.93 (from the three tasks 8.24); suç mean 3.48
-  Task prim per seat (Teklif / Kasa / Pano): Honest 3.62 / 2.00 / 0.14; Greedy 3.70 / 4.83 / 1.61; Mixed 3.71 / 3.50 / 1.02
-  Greedy fired in 94.00% of matches with a Greedy seat; firings 1997, Greedy share 65.15%; result aggregate hash 13C4A6899C7684B2
+6 players | lobby | 1000 matches | fair win share 16.67% per seat; match length mean 626.00 s; engine steps mean 587.61
+  Honest: seats 2000; win share 8.13%; fired 0.55%; final prim mean 18.81 (from the three tasks 5.76); suç mean 0.07
+  Greedy: seats 2000; win share 20.24%; fired 64.20%; final prim mean 8.20 (from the three tasks 10.13); suç mean 5.53
+  Mixed: seats 2000; win share 21.63%; fired 35.10%; final prim mean 13.80 (from the three tasks 8.25); suç mean 3.48
+  Task prim per seat (Teklif / Kasa / Pano): Honest 3.62 / 2.00 / 0.15; Greedy 3.70 / 4.83 / 1.60; Mixed 3.71 / 3.50 / 1.03
+  Greedy fired in 93.60% of matches with a Greedy seat; firings 1997, Greedy share 64.30%; result aggregate hash E03AC9E1FFE6F8ED
   Müşteri Teklifi: rooms 3000, commission offered 44.57%; lies 672 (Honest 0.00% of offers, Greedy 100.00% of offers, Mixed 51.61% of offers), paid 47.62%; suspicious claims checked 54.21% (Honest 43.78%, Greedy 70.62%, Mixed 50.46%); deals 100.00%, walkouts 0.00%, no bell 0.00%; price mean 3.46; patience lost per room 0.36; coffee 37.33%; Analist 3.89 / Satışçı 3.46 prim per seat; victim loss per betrayed Satışçı 2.28; suspicious rooms checked / trusted: patience lost 1.00 / 0.00, price 2.82 / 3.03; commission files 320 (opened 100.00%), accepts seen 0
   Kasa Sayımı: rooms sealed 100.00%; pockets per match 8.67, files (pockets seen) per match 2.96 (opened 100.00%)
-  Nöbet Panosu: erases per match 0.29; names at the lock per match 3.11 (needed 3); short shifts 3.80%
+  Nöbet Panosu: erases per match 0.30; names at the lock per match 3.11 (needed 3); short shifts 3.90%
 
-Completed 36000 matches without a stall. Wall seconds: 591.24
+Completed 36000 matches without a stall. Wall seconds: 779.50
