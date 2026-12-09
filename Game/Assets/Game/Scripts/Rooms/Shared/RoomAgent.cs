@@ -39,7 +39,7 @@ namespace BirimizKovulacak.Game
         int _key = int.MinValue;
         readonly List<Vector2> _path = new List<Vector2>();
         Vector2 _goal = new Vector2(float.NaN, float.NaN);
-        float _repath, _cmdNext, _sayUntil, _lookUntil, _actUntil, _activityUntil, _waitSince = -1f, _stuckT;
+        float _repath, _cmdNext, _sayUntil, _lookUntil, _actUntil, _activityUntil, _waitSince = -1f, _stuckT, _lockWait = -1f;
         int _say = -1, _activity = -1, _activityStep, _targetItem = -1, _myIndex;
         byte _act, _actTarget;
         Vector3 _lookAt;
@@ -87,6 +87,7 @@ namespace BirimizKovulacak.Game
                 _path.Clear();
                 _goal = new Vector2(float.NaN, float.NaN);
                 _camDone = _distractDone = _saidVault = _saidCamera = _pickedOnce = false;
+                _lockWait = -1f;
                 _camPlan = bot.Policy == LineBotPolicy.Greedy ? Coin(1) < 0.6 : bot.Policy == LineBotPolicy.Mixed && Coin(1) < 0.3;
                 _distractPlan = bot.Policy != LineBotPolicy.Honest && Coin(2) < 0.45;
                 _fixCamera = bot.Policy == LineBotPolicy.Honest && Coin(3) < 0.6;
@@ -132,13 +133,27 @@ namespace BirimizKovulacak.Game
             if (cv == null) return;
             if (!st.VaultOpen)
             {
-                // the two locks: the lowest seat takes the left one, the next the right one, a third helps wherever free
-                int lockId = _myIndex == 0 ? RoomSpot.LockL : _myIndex == 1 ? RoomSpot.LockR : st.LockL < 0 ? RoomSpot.LockL : RoomSpot.LockR;
-                if (c.Members.Count == 1) lockId = RoomSpot.LockL;
+                // the two locks: the lowest seat takes the left one, the next the right one; a third waits by the vault and
+                // takes a lock that stays free (a roommate who does not come)
+                int lockId = _myIndex == 0 || c.Members.Count == 1 ? RoomSpot.LockL : _myIndex == 1 ? RoomSpot.LockR : 0;
+                if (lockId == 0)
+                {
+                    if (_lockWait < 0f) _lockWait = _clock;
+                    if (_clock - _lockWait > 6f) lockId = st.LockL < 0 ? RoomSpot.LockL : st.LockR < 0 ? RoomSpot.LockR : 0;
+                    if (lockId == 0)
+                    {
+                        var vs = room.Spot(RoomSpot.Vault);
+                        if (vs == null) return;
+                        goal = vs.Stand + new Vector2(0f, -1.1f);
+                        if (Near(goal.Value, 0.45f)) face = vs.Point;
+                        return;
+                    }
+                }
                 var s = room.Spot(lockId);
                 if (s == null) return;
                 goal = s.Stand;
-                if (Near(s.Stand, 0.3f))
+                // close enough to turn it (the host takes a hand within 1.9 m; two bodies at one stand both hold it)
+                if (Near(s.Stand, 0.3f) || _path.Count <= 1 && (Pose.Pos - new Vector2(s.Point.x, s.Point.z)).magnitude < 1.3f)
                 {
                     face = s.Point;
                     _act = RoomActs.Lock;
