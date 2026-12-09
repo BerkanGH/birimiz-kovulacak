@@ -1059,4 +1059,8 @@ choice (same draw, so `PlannedTaskChoice` previews it); a volunteer writes (hold
 erased; Greedy (Mixed on a coin) erases a rival in [lock − min(12 s, 0.3 × play), lock − 1 s] when the names are ≤ Needed,
 never starting while watched (hold `BoardEraseHold`). Honest never pockets or erases.
 
+Bot talk (`LineBotTalker`) checks its claims at Results; a Weekend Shift "I sign" claim (`bot.shift.*`, Volunteer) of a
+bot whose name someone erased off the board counts as kept (it did sign; `LineWeekResult.Erases` names it the victim).
+Without erases nothing changes (the switch-off game and LineSim are untouched).
+
 - Tests: `LineCashCountTests`, `LineBoardTests`.
