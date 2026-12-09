@@ -108,6 +108,7 @@ namespace BirimizKovulacak.Game
             _sense.RoommateAtVault = mateAtVault;
             _sense.AtClient = _sense.AtTerminal = _sense.FileOpen = false;
             if (room.Kind == SharedRoom.KindClient) RoomAgent.OfferSense(room, st, me, _body.Pose, _input.Members, _input.PoseOf, lc.Config, _sense);
+            RoomAgent.BlackoutSense(room, v.Task.Board != null ? v.Task.Board.Blackout : null, me, _body.Pose, _input.Members, _input.PoseOf, lc.Config, _body.HeardSnip, _sense);
             _bot.SetRoomSense(_sense);
             RoomsPresenter.BotPose = _body.Pose;
         }
@@ -476,6 +477,7 @@ namespace BirimizKovulacak.Game
                 // the week closed (lobby; a new mock scenario may already have a view in the same frame)
                 _closed = false;
                 _officeKey = _meetingKey = -1; _firedShown = -2; _boxRound = double.NaN;
+                if (RoomsPresenter.Instance != null && RoomsPresenter.Instance.Lighting != null) RoomsPresenter.Instance.Lighting.SetBlackout(0f);
                 if (ShownPlace != Place.None) { ShownPlace = Place.None; ScreenFade.To(0f, 0f); }
                 if (v == null) return;
             }
@@ -544,6 +546,10 @@ namespace BirimizKovulacak.Game
             _roommates.Clear();
             foreach (int id in group) if (id != me || MockShowSelf) _roommates.Add(id);
             room.SyncAvatars(_roommates, id => lc.ColorOf(id), id => lc.NameOf(id));
+            // "Elektrik Kesildi": the lights, the grey colleagues, the makas (SharedRoom.Dark.cs)
+            var bo = v.Task.Board != null && v.Phase == LinePhase.TaskPlay ? v.Task.Board.Blackout : null;
+            room.ShowBlackout(bo, Time.deltaTime);
+            LogBlackout(lc, v, bo);
             var cam = world.PovCamera;
             float dt = Time.deltaTime;
             float hold = lc.Config != null ? lc.Config.CountPocketHold : 1.5f;
@@ -594,6 +600,45 @@ namespace BirimizKovulacak.Game
             RoomsPresenter.LocalSay = -1;
             RoomsPresenter.BotPose = null;
             _roomKey = -1;
+            // (the lights are on wherever I go next)
+            var world = RoomsPresenter.Instance;
+            if (world != null && world.Shared != null) world.Shared.ClearDark();
+            if (world != null && world.Lighting != null) world.Lighting.SetBlackout(0f);
+            _boLogged = 0;
+        }
+
+        // "Elektrik Kesildi" in this client's log (verify_logs.py): when the lights went out and came back as this client saw
+        // them, and the voice frames it sent and received in the dark (the voices keep flowing); only what this player knows
+        int _boLogged, _boWeek = -1;
+        long _boTx, _boRx;
+
+        void LogBlackout(LineClient lc, LineView v, LineBlackoutView bo)
+        {
+            if (bo == null) return;
+            int key = v.WeekId * 10 + v.Task.Number;
+            if (_boWeek != key) { _boWeek = key; _boLogged = 0; }
+            var voice = VoiceSystem.Instance;
+            bool dark = bo.Dark && !bo.Over;
+            if (_boLogged == 0 && dark)
+            {
+                _boLogged = 1;
+                _boTx = voice != null ? voice.TxFramesTotal : 0;
+                _boRx = voice != null ? voice.RxPacketsTotal : 0;
+                MatchLog.Write("blackout: dark week=" + v.WeekId + " slot=" + lc.MySlot + " spot=" + bo.Spot + " start=" + bo.Start.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)
+                    + " end=" + bo.End.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
+            }
+            else if (_boLogged == 1 && bo.Over)
+            {
+                _boLogged = 2;
+                long tx = voice != null ? voice.TxFramesTotal - _boTx : 0, rx = voice != null ? voice.RxPacketsTotal - _boRx : 0;
+                int cut = 0;
+                foreach (var s in bo.Cut) cut += s.Amount;
+                var mine = new System.Text.StringBuilder();
+                foreach (var s in bo.Mine) { if (mine.Length > 0) mine.Append(','); mine.Append(s.Victim).Append(':').Append(s.Amount); }
+                MatchLog.Write("blackout: lights week=" + v.WeekId + " slot=" + lc.MySlot + " snips=" + bo.Snips + " holding=" + (bo.Holding ? 1 : 0) + " mine=" + (mine.Length > 0 ? mine.ToString() : "-")
+                    + " cut=" + cut + " suspects=" + (bo.Suspects.Count > 0 ? string.Join("+", bo.Suspects) : "-") + " voice_tx_frames=" + tx + " voice_rx_pkts=" + rx
+                    + " voice=" + (voice != null ? "on" : "off"));
+            }
         }
 
         void TickOffice(IRoomPresenter rooms, LineClient lc, LineView v)

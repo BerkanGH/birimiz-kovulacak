@@ -82,6 +82,11 @@ the budget plus coffee minus patience, a deal that does not follow price <= budg
 price <= threshold, a payout that is not price (+ commission), offer files that are not paid Analist x Satışçı, an Honest
 bot taking the commission or writing a number off the truth by more than 1, a low claim (2+ under the truth) by anyone but
 an accepted Greedy / Mixed Analist, or room lines that disagree with the results (patience, coffee, bell, accepts, witnesses).
+
+Shared rooms v3, Elektrik Kesildi (§15): "host: blackout week=W start=.. end=.. spot=.. holder=.. grab=.. snips=N max=.. amount=..
+list=holder>victim:cut@t,.. noted=observer>suspect,.. prim=seat:+d,.. dossier=N margin=.." (or "none chance=.."), the hall's lines
+(blackout start / grab / snip / noted / lights) and per process "blackout: dark ..." / "blackout: lights week=W slot=S snips=..
+holding=0|1 mine=.. cut=.. suspects=.. voice_tx_frames=.. voice_rx_pkts=.. voice=on|off". See blackout().
 """
 import glob
 import os
@@ -617,6 +622,231 @@ def count(logs):
     return not bad
 
 
+BO_HOST = re.compile(r"host: blackout week=(\d+) start=([\d.]+) end=([\d.]+) spot=(\d+) holder=(-?\d+) grab=(-?[\d.]+) snips=(\d+) max=(\d+) "
+                     r"amount=(\d+) list=(\S+) noted=(\S+) prim=(\S+) dossier=(-?\d+) margin=([\d.]+)")
+BO_NONE = re.compile(r"host: blackout week=(\d+) none chance=([\d.]+)")
+BO_START = re.compile(r"host: blackout start=([\d.]+) end=([\d.]+) spot=(\d+) at=(-?[\d.]+),(-?[\d.]+) t=([\d.]+) play=([\d.]+)-([\d.]+) lock=([\d.]+)")
+BO_GRAB = re.compile(r"host: blackout grab p=(\d+) t=([\d.]+) dist=(-?[\d.]+)")
+BO_SNIP = re.compile(r"host: blackout snip holder=(\d+) victim=(\d+) amount=(\d+) dist=(-?[\d.]+) t=([\d.]+) near=(\S+) heard=(\S+)")
+BO_NOTED = re.compile(r"host: blackout noted observer=(\d+) suspect=(\d+) victim=(\d+) t=([\d.]+) accepted=(yes|no)")
+BO_LIGHTS = re.compile(r"host: blackout lights snips=(\d+) t=([\d.]+)")
+BO_DARK = re.compile(r"blackout: dark week=(\d+) slot=(\d+) spot=(\d+) start=([\d.]+) end=([\d.]+)")
+BO_BACK = re.compile(r"blackout: lights week=(\d+) slot=(\d+) snips=(-?\d+) holding=([01]) mine=(\S+) cut=(\d+) suspects=(\S+) "
+                     r"voice_tx_frames=(-?\d+) voice_rx_pkts=(-?\d+) voice=(on|off)")
+EVENT = re.compile(r"event (\w+)@([\d.]+) a=(-?\d+) t=(-?\d+) A=(-?\d+)(?: B=(-?\d+))?(?: C=(-?\d+))?(?: \[Audience:(-?\d+)\])?")
+# (the start-to-end window of the board's play in which the lights may go out, the tuned numbers: line_config.json)
+BO_START_MIN, BO_START_MAX, BO_MIN_SECONDS, BO_SECONDS = 0.3, 0.6, 8.0, 20.0
+
+
+def blackout(logs):
+    """"Elektrik Kesildi" (docs/V6_SHARED_ROOMS.md §15): per match with a board the host's blackout line (window, makas,
+    snips, suspicions, the snips' prim, the dossier's count) and the room's lines (start, grab, snip, noted, lights); per
+    process its "blackout: dark / lights" lines and the events it received. Fails when a board match has no blackout
+    (chance 1), the window is outside 30-60 % of the play or ends later than the lock - margin, more than one player took
+    the makas, the snips exceed the limit / repeat a victim / hit the holder / fall outside the dark, the snips' prim does
+    not add up (victim -cut, holder +cut, sum 0), an Honest holder snipped, the dossier's count differs, a process that
+    is not the holder learned who held / snipped (MakasTaken / a Snipped event with an actor / holding / mine), a victim's
+    cut differs from the host's, or no voice frame flowed during the dark (with voice on)."""
+    bad = []
+    policy = {}
+    for path in logs:
+        for m in BOT_POLICY.finditer(open(path, encoding="utf-8", errors="replace").read()):
+            policy[(int(m.group(3)), int(m.group(1)))] = m.group(2)
+    host = {}     # week -> parsed host line
+    rooms = {}    # week -> room lines
+    for path in logs:
+        text = open(path, encoding="utf-8", errors="replace").read()
+        lines = text.splitlines()
+        for i, line in enumerate(lines):
+            none = BO_NONE.search(line)
+            if none:
+                week = int(none.group(1))
+                host[week] = None
+                if float(none.group(2)) >= 1.0:
+                    bad.append("match %d: chance %s but the lights never went out" % (week, none.group(2)))
+                continue
+            m = BO_HOST.search(line)
+            if not m:
+                continue
+            week = int(m.group(1))
+            host[week] = m
+            # the room's own lines follow the host's results lines (up to the next match)
+            mine = {"start": None, "grabs": [], "snips": [], "noted": [], "lights": None}
+            for later in lines[i + 1:]:
+                if "host: blackout week=" in later or "host: count week=" in later:
+                    break
+                for key, rx in (("start", BO_START), ("lights", BO_LIGHTS)):
+                    x = rx.search(later)
+                    if x:
+                        mine[key] = x
+                for key, rx in (("grabs", BO_GRAB), ("snips", BO_SNIP), ("noted", BO_NOTED)):
+                    x = rx.search(later)
+                    if x:
+                        mine[key].append(x)
+            rooms[week] = mine
+    clients = {}  # week -> [(log name, dark, back, events)]
+    for path in logs:
+        name = os.path.basename(path)
+        text = open(path, encoding="utf-8", errors="replace").read()
+        per = {}
+        for m in BO_DARK.finditer(text):
+            per.setdefault(int(m.group(1)), {})["dark"] = m
+        for m in BO_BACK.finditer(text):
+            per.setdefault(int(m.group(1)), {})["back"] = m
+        for week, d in per.items():
+            clients.setdefault(week, []).append((name, d.get("dark"), d.get("back"), text))
+    if not host and not clients:
+        print("blackout: none logged")
+        return True
+    totals = {"matches": 0, "grabs": 0, "snips": 0, "cut": 0, "noted": 0, "tx": 0, "rx": 0}
+    for week in sorted(host):
+        m = host[week]
+        if m is None:
+            continue
+        totals["matches"] += 1
+        start, end, spot, holder = float(m.group(2)), float(m.group(3)), int(m.group(4)), int(m.group(5))
+        snips_n, smax, amount, margin = int(m.group(7)), int(m.group(8)), int(m.group(9)), float(m.group(14))
+        listed = [] if m.group(10) == "-" else m.group(10).split(",")
+        snips = []
+        for it in listed:
+            pair, rest = it.split(":")
+            h, v = (int(x) for x in pair.split(">"))
+            cut, t = rest.split("@")
+            snips.append((h, v, int(cut), float(t)))
+        room = rooms.get(week, {})
+        st = room.get("start")
+        # the window
+        if end - start < BO_MIN_SECONDS - 0.05 or end - start > BO_SECONDS + 0.05:
+            bad.append("match %d: the dark lasted %.1f s (%.0f..%.0f)" % (week, end - start, BO_MIN_SECONDS, BO_SECONDS))
+        if st is None:
+            bad.append("match %d: no start line from the hall" % week)
+        else:
+            p0, p1, lock = float(st.group(7)), float(st.group(8)), float(st.group(9))
+            play = p1 - p0
+            lo, hi = p0 + BO_START_MIN * play - 0.05, p0 + BO_START_MAX * play + 0.05
+            if start < lo or (start > hi and end - start >= BO_SECONDS - 0.05):
+                bad.append("match %d: the lights went out at %.1f, outside %.1f..%.1f of the play %.1f..%.1f" % (week, start, lo, hi, p0, p1))
+            if end > lock - margin + 0.05:
+                bad.append("match %d: the lights came back at %.1f, later than the lock %.1f - %.0f" % (week, end, lock, margin))
+            if int(st.group(3)) != spot or abs(float(st.group(1)) - start) > 0.05:
+                bad.append("match %d: the hall's start line %s disagrees with the results" % (week, st.group(0)))
+        # one makas
+        grabs = room.get("grabs", [])
+        if len(grabs) > 1:
+            bad.append("match %d: %d players took the makas: %s" % (week, len(grabs), [g.group(1) for g in grabs]))
+        if (holder >= 0) != (len(grabs) == 1) or grabs and int(grabs[0].group(1)) != holder:
+            bad.append("match %d: holder %d but grab lines %s" % (week, holder, [g.group(1) for g in grabs]))
+        for g in grabs:
+            if not (start - 0.05 <= float(g.group(2)) <= end + 0.05):
+                bad.append("match %d: the makas was taken at %s outside the dark" % (week, g.group(2)))
+        # the snips
+        if snips_n != len(snips) or snips_n > smax:
+            bad.append("match %d: %d snips (list %d, max %d)" % (week, snips_n, len(snips), smax))
+        victims = [s[1] for s in snips]
+        if len(set(victims)) != len(victims):
+            bad.append("match %d: a victim snipped twice: %s" % (week, victims))
+        for h, v, cut, t in snips:
+            if h != holder or v == holder:
+                bad.append("match %d: snip %d>%d by someone who is not the holder %d (or on the holder)" % (week, h, v, holder))
+            if cut < 0 or cut > amount:
+                bad.append("match %d: snip %d>%d cut %d (amount %d)" % (week, h, v, cut, amount))
+            if not (start - 0.05 <= t <= end + 0.05):
+                bad.append("match %d: snip at %.1f outside the dark %.1f..%.1f" % (week, t, start, end))
+        lines = room.get("snips", [])
+        if sorted((int(x.group(1)), int(x.group(2)), int(x.group(3))) for x in lines) != sorted((h, v, c) for h, v, c, t in snips):
+            bad.append("match %d: the hall's snip lines %s are not the results %s" % (week, [x.group(0)[19:60] for x in lines], snips))
+        if snips and policy.get((week, holder)) == "Honest":
+            bad.append("match %d: an Honest bot (seat %d) snipped" % (week, holder))
+        # the prim: every cut leaves its victim and reaches the holder, nothing else
+        prim = {}
+        for it in ([] if m.group(12) == "-" else m.group(12).split(",")):
+            p, d = it.split(":")
+            prim[int(p)] = prim.get(int(p), 0) + int(d)
+        want = {}
+        for h, v, cut, t in snips:
+            if cut > 0:
+                want[v] = want.get(v, 0) - cut
+                want[h] = want.get(h, 0) + cut
+        if {k: x for k, x in prim.items() if x} != {k: x for k, x in want.items() if x} or sum(prim.values()) != 0:
+            bad.append("match %d: the snips' prim %s, expected %s" % (week, prim, want))
+        dossier = int(m.group(13))
+        if dossier >= 0 and dossier != snips_n:
+            bad.append("match %d: the dossier says %d snips, the results %d" % (week, dossier, snips_n))
+        lights = room.get("lights")
+        if lights is None:
+            bad.append("match %d: the hall never logged the lights coming back" % week)
+        elif int(lights.group(1)) != snips_n:
+            bad.append("match %d: the hall counted %s snips, the results %d" % (week, lights.group(1), snips_n))
+        noted = [] if m.group(11) == "-" else [tuple(int(x) for x in it.split(">")) for it in m.group(11).split(",")]
+        for o, q in noted:
+            if o == q:
+                bad.append("match %d: seat %d suspects itself" % (week, o))
+        if len(set(noted)) != len(noted):
+            bad.append("match %d: a suspicion noted twice: %s" % (week, noted))
+        accepted = {(int(x.group(1)), int(x.group(2))) for x in room.get("noted", []) if x.group(5) == "yes"}
+        if accepted != set(noted):
+            bad.append("match %d: the hall's accepted suspicions %s are not the results %s" % (week, sorted(accepted), noted))
+        # what each process learned (nobody but the holder knows who held / snipped; the victim its cut, never who)
+        cut_of = {}
+        for h, v, cut, t in snips:
+            cut_of[v] = cut_of.get(v, 0) + cut
+        procs = clients.get(week, [])
+        darks = 0
+        for name, dark, back, text in procs:
+            if dark is None or back is None:
+                bad.append("match %d: %s logged %s" % (week, name, "no dark line" if dark is None else "no lights line"))
+                continue
+            darks += 1
+            slot = int(dark.group(2))
+            if int(dark.group(3)) != spot or abs(float(dark.group(4)) - start) > 0.05:
+                bad.append("match %d: %s saw another blackout (%s)" % (week, name, dark.group(0)))
+            holding = back.group(4) == "1"
+            if holding != (slot == holder):
+                bad.append("match %d: %s (slot %d) holding=%s, holder %d" % (week, name, slot, back.group(4), holder))
+            if back.group(5) != "-" and slot != holder:
+                bad.append("match %d: %s (slot %d) knows snips it did not make: %s" % (week, name, slot, back.group(5)))
+            if int(back.group(6)) != cut_of.get(slot, 0):
+                bad.append("match %d: %s (slot %d) was cut %s, the results %d" % (week, name, slot, back.group(6), cut_of.get(slot, 0)))
+            if int(back.group(3)) != snips_n:
+                bad.append("match %d: %s heard %s snips, the results %d" % (week, name, back.group(3), snips_n))
+            suspects = [] if back.group(7) == "-" else [int(x) for x in back.group(7).split("+")]
+            if sorted(suspects) != sorted(q for o, q in noted if o == slot):
+                bad.append("match %d: %s (slot %d) suspects %s, the results %s" % (week, name, slot, suspects, [q for o, q in noted if o == slot]))
+            if back.group(10) == "on":
+                tx, rx = int(back.group(8)), int(back.group(9))
+                totals["tx"] += max(0, tx)
+                totals["rx"] += max(0, rx)
+                if rx <= 0:
+                    bad.append("match %d: %s received no voice packet during the dark" % (week, name))
+            for ev in EVENT.finditer(text):
+                kind, t, actor, target, aud = ev.group(1), float(ev.group(2)), int(ev.group(3)), int(ev.group(4)), ev.group(8)
+                if not (start - 0.05 <= t <= end + 0.5):
+                    continue
+                if kind == "MakasTaken" and slot != holder:
+                    bad.append("match %d: %s (slot %d) was told who took the makas" % (week, name, slot))
+                if kind == "Snipped" and slot != holder and actor >= 0:
+                    bad.append("match %d: %s (slot %d) was told who snipped (actor %d)" % (week, name, slot, actor))
+                if kind == "Snipped" and slot != holder and target != slot:
+                    bad.append("match %d: %s (slot %d) was told of a snip on %d" % (week, name, slot, target))
+        if host and procs and darks == 0:
+            bad.append("match %d: no process logged the dark" % week)
+        totals["grabs"] += len(grabs)
+        totals["snips"] += snips_n
+        totals["cut"] += sum(s[2] for s in snips)
+        totals["noted"] += len(noted)
+        print("blackout match %d: dark %.1f..%.1f (%.1f s, lock %s), makas spot %d, holder %s (%s, grab %s), snips %d/%d %s, noted %s, prim %s, "
+              "dossier %d, processes %d/%d saw it"
+              % (week, start, end, end - start, st.group(9) if st else "?", spot, holder, policy.get((week, holder), "?") if holder >= 0 else "-",
+                 m.group(6), snips_n, smax, m.group(10), m.group(11), m.group(12), dossier, darks, len(procs)))
+    if totals["matches"] and totals["tx"] + totals["rx"] == 0:
+        print("   (voice off in every process: no voice frames to count)")
+    print("blackout total: %d blackouts, makas taken %d, snips %d (prim cut %d), suspicions %d, voice in the dark: %d frames sent, %d packets received"
+          % (totals["matches"], totals["grabs"], totals["snips"], totals["cut"], totals["noted"], totals["tx"], totals["rx"]))
+    for b in bad[:14]:
+        print("   BLACKOUT PROBLEM:", b)
+    return not bad
+
+
 def ids(text):
     return [] if text == "-" else [int(x) for x in text.split("+")]
 
@@ -1114,6 +1344,8 @@ def main(run):
     if not count(logs):
         ok = False
     if not offer(logs):
+        ok = False
+    if not blackout(logs):
         ok = False
     if any(ruleset_at_least(r, 3) for r in weeks.values()):
         for path in logs:

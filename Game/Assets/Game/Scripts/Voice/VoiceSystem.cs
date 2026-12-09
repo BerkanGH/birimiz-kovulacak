@@ -90,6 +90,14 @@ namespace BirimizKovulacak.Game
         /// (30 ms), 120 ms release, independent of volume settings. Poll every frame; allocation-free.</summary>
         public float GetSpeechLevel(int slot) { return slot >= 0 && slot < Slots ? _level[slot] : 0f; }
 
+        /// <summary>Frames this client encoded and voice packets it received so far (the blackout's log line: the voices
+        /// keep flowing in the dark, docs/V6_SHARED_ROOMS.md §15).</summary>
+        public long TxFramesTotal => _capture != null ? _capture.FramesEncoded : 0;
+        public long RxPacketsTotal
+        {
+            get { long n = 0; foreach (var ch in _channels) if (ch != null) n += ch.Jitter.Received; return n; }
+        }
+
         /// <summary>How the local player hears <paramref name="slot"/> right now (UI icons: phone, tap, wall...).</summary>
         public VoiceHearing GetHearing(int slot)
         {

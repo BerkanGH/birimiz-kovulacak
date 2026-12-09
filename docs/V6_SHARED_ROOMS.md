@@ -689,6 +689,47 @@ Denenenler (pSee 0,35, hücre başı 1000 maç; Açgözlü payı, Brief 2'ye gö
 
 Başlangıç değerleri (`SnipAmount` 2, `SnipMax` 2) kaldı: her hücrede hedefler tutan tek bileşim bu.
 
+### 15.6 Salon karanlıkta (`SharedRoom.Dark.cs`, `RoomLighting.SetBlackout`)
+
+- **Işık:** tavan lambaları ve panelleri titreyerek söner (0,7 sn; ışıklar gelirken 0,6 sn), ortam ışığı gece mavisine,
+  sis ve pozlama aşağı iner (`RoomLighting.SetBlackout`); geriye üç kırmızı **ÇIKIŞ** tabelası (güney, doğu, batı duvar;
+  içten aydınlık, kırmızı nokta ışık) ve batı duvarındaki üç **yüksek pencereden** soluk mavi ay ışığı kalır (salonda
+  pencere yoktu: gündüz ışıklı cam, karanlıkta ay). Ses: elektrik kesilme ("power_down") ve geri gelme ("power_up")
+  sentez sesleri.
+- **Gri fasulyeler:** her arkadaş aynı gri gövde (rengi, dokusu, aksesuarları — bere, gözlük, kulaklık, atkı, kravat… —
+  gider, boyu tek boy olur), isim etiketi kapanır; göz ve ağız kalır (konuşan ağız oynar, ses mekânsal). Işıklar
+  gelince herkes kendi görünüşüne döner.
+- **Pano:** isim satırları karanlıkta gizli (okunmuyor); E istemi "Pano karanlıkta okunmuyor".
+- **Makas:** iki çelik ağız, kırmızı saplar; 8 noktadan birinde (kahve masası, mutfak masası, yerde altı nokta) yatar,
+  arada bir parlayan küçük bir yıldız ve 1 m'lik sıcak bir ışık; alınınca kaybolur (herkes için).
+- **ÇAT:** kurbanın yerinde yüksek, mekânsal metal "çat" (`RoomNoise.Snip`, sentez "snip"); host kimseyi aktör yazmaz.
+
+### 15.7 Arayüz ve kontroller (`RoomHud.Blackout.cs`, `OfficeUi`)
+
+- **Karanlıkta HUD:** üstte yalnızca "ELEKTRİK KESİLDİ" ve ışıklara kalan süre (0:14); makas sendeyse altında "MAKAS SENDE
+  · kalan kesme: 2". Saklananlar: görev paneli, giriş kartı, pano bildirimi, şerit (faz, süre, prim, "şimdi"), arama
+  hapı, çalan telefon kartı (kim aradığını söylüyordu), tostlar, bot kartı; mikrofon çipi isimsiz ("Mikrofon açık").
+  Telefon (Tab) ve bilgisayar (Q) karanlıkta açılmaz, açıksa kapanır. Sürmekte olan bir telefon görüşmesi sürer (ses
+  aynı kalır), yalnızca arayüzü gizli.
+- **Eller:** makasın yanında (≤ 1,3 m) E: "Makası al". Tutan, önündeki (60° koni) 1,5 m içindeki en yakın arkadaşa R
+  basılı: "Kes" (isim yok), kırmızı halka 0,8 sn; host tutuşu gövdede görür (`RoomActs.Snip`, kimseye iletilmez).
+- **Bildirimler (koyu kart):** "MAKAS SENDE · Makası aldın. Kimse görmedi." (+ nasıl kesilir); kurbana "KARANLIKTA ·
+  Karanlıkta biri primini kesti: −2." ("Kim olduğunu göremedin. Işıklar gelince kimin yakınında olduğuna bak."); tutana
+  karanlıkta "ÇAT! · Kestin: +2."; ışıklar gelince herkese afiş "Işıklar geldi. · Karanlıkta makas 2 kez kesti." ve tutana
+  "Kestin: Sarı, +2." / "Kestin: Yeşil, +2.".
+- **Toplantı / final dosyası:** "KARANLIKTA MAKAS · Karanlıkta makas 2 kez kesti." Sonuç ekranında "Makas Eli" ödülü ve
+  manşet.
+- **Nasıl oynanır** "4r" sayfasına Elektrik Kesildi maddesi eklendi (sayılar ayardan: `SnipAmount`, `SnipMax`).
+- **Botların gövdesi** (`RoomAgent.Blackout.cs`): karanlıkta botlar yavaş yürür (× 0,7; insanın hızı aynı); makasa giden parıltıya yürür
+  (Açgözlü tam hız), elindeki oyuncağı bırakır; tutan hedefine 0,65 m'ye kadar yaklaşır, botu R tutuşunu gösterince
+  durup ona döner; öbürleri birkaç metrelik adımlarla dolaşır, duyduğu ÇAT'tan 2,5 m uzaklaşır. Duyu
+  (`RoomAgent.BlackoutSense`): makasın başında mı, kim erimde (bit maskesi), ÇAT duydu mu.
+- **Host** (`HostRooms.Blackout.cs`): alma ≤ 2 m (makasa), kesme ≤ 2 m (kurbana) ve gövdede görülmüş 0,8 sn R; kabul
+  edilen kesmede ÇAT ve kayıt (yakındakiler, duyanlar); ışıklar gelince "kim yakındaydı" bildirimleri (§15.3).
+- **Kayıtlar:** host sonuçta "host: blackout week=…" (pencere, makas, tutan, kesmeler, kuşkular, prim satırları, dosya
+  sayısı) ve salonun satırları (start / grab / snip / noted / lights); her süreç "blackout: dark …" ve "blackout: lights
+  … voice_tx_frames=… voice_rx_pkts=…" (karanlıkta gönderilen ve alınan ses). `verify_logs.py` bunları denetler (§15.8).
+
 ### 15.9 Kararlar ve Brief'ten sapmalar
 
 Brief'in açık bıraktığı ya da bilerek farklı yapılanlar (neden):
@@ -713,3 +754,12 @@ Brief'in açık bıraktığı ya da bilerek farklı yapılanlar (neden):
 - **Tutan karanlıkta konuşmaz** ("konuşmaktan kaçınır": botlar için hiç konuşmamak); Dürüst tutan ışıklar gelince
   "Makas bende değildi." demez (yalan olurdu), susar.
 - **LineSim yoklaması** (§15.5): modelin karanlıkta 0,25 sn'de bir adım atması (motorun oda saati döngüye görünmüyor).
+- **Salonda pencere yoktu:** "pencerelerden ay ışığı" için batı duvarına üç yüksek pencere eklendi (gündüz de görünür).
+- **İsim gizleme sunum katmanında:** ağ paketleri (gövde pozları, ses) karanlıkta da koltuk numarası taşır, oyunun
+  kendisi (ses sistemi gibi) bunları isimsiz gösterir. Hile yapan bir istemci kimin nerede olduğunu okuyabilir; bu
+  oyunun ses ve poz tasarımında zaten böyle.
+- **Telefon görüşmeleri karanlıkta sürer** (arayüzü gizli; arayan çalarsa zil çalar ama kim olduğu yazmaz). Ayarlar
+  penceresindeki kişi başı ses düzeyi listesi isimleri göstermeye devam ediyor (HUD değil, Esc ile açılan katman).
+- **Karanlıkta yürüyüş yavaş** (botlar × 0,7): Brief söylemiyor; körlemesine yürüyüş hissi ve tutanın kaçışını
+  zorlaştırmak için.
+- **Tutan makası kimseye göstermez, bırakamaz**; ışıklar gelince makas kendiliğinden kaybolur (kimin elinde olduğu da).

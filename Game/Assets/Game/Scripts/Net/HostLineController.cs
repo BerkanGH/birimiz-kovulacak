@@ -704,7 +704,7 @@ namespace BirimizKovulacak.Game
         {
             if (r == null || _engine == null) return;
             if (!r.SharedRooms) { MatchLog.Write("host: count week=" + r.WeekId + " rooms=off stations=0"); _rooms.WriteLog(MatchLog.Write); return; }
-            if (r.Counts.Count == 0) { MatchLog.Write("host: count week=" + r.WeekId + " rooms=on v=2 players=0"); LogOffer(r); LogBoard(r); _rooms.WriteLog(MatchLog.Write); return; }
+            if (r.Counts.Count == 0) { MatchLog.Write("host: count week=" + r.WeekId + " rooms=on v=2 players=0"); LogOffer(r); LogBoard(r); LogBlackout(r); _rooms.WriteLog(MatchLog.Write); return; }
             var c = _engine.Config;
             int pockets = 0, sealedN = 0, files = 0, opened = 0, fed = 0;
             var rooms = new Dictionary<int, bool>();
@@ -730,6 +730,7 @@ namespace BirimizKovulacak.Game
                 + " list=" + list);
             LogOffer(r);
             LogBoard(r);
+            LogBlackout(r);
             _rooms.WriteLog(MatchLog.Write);
         }
 
@@ -779,6 +780,38 @@ namespace BirimizKovulacak.Game
             foreach (var f in r.Files) if (f.Task == TaskKind.WeekendShift) { files++; if (f.State == LineFileState.Opened) opened++; }
             MatchLog.Write("host: board week=" + r.WeekId + " roster=" + (roster.Length > 0 ? roster.ToString() : "-") + " erases=" + r.Erases.Count
                 + " list=" + (erases.Length > 0 ? erases.ToString() : "-") + " files=" + files + " opened=" + opened + " erase_max=" + _engine.Config.ShiftEraseMax);
+        }
+
+        /// <summary>"Elektrik Kesildi" at Results (verify_logs.py): the window, the makas (where, who, when), every snip
+        /// (holder > victim : cut @ time), the suspicions the host reported (observer > suspect), the snips' prim lines and
+        /// the dossier's public count. One line per match with a board ("none" when the lights never went out).</summary>
+        void LogBlackout(LineWeekResult r)
+        {
+            var c = _engine.Config;
+            var bo = r.Blackout;
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            if (bo == null)
+            {
+                MatchLog.Write("host: blackout week=" + r.WeekId + " none chance=" + c.BlackoutChance.ToString("0.##", inv));
+                return;
+            }
+            var list = new System.Text.StringBuilder();
+            foreach (var x in bo.Snips)
+            {
+                if (list.Length > 0) list.Append(',');
+                list.Append(x.Holder).Append('>').Append(x.Victim).Append(':').Append(x.Amount).Append('@').Append(x.Time.ToString("0.0", inv));
+            }
+            var noted = new System.Text.StringBuilder();
+            foreach (int k in bo.Noted) { if (noted.Length > 0) noted.Append(','); noted.Append(k / 8).Append('>').Append(k % 8); }
+            var prim = new System.Text.StringBuilder();
+            foreach (var p in r.PrimLog)
+                if (p.Reason == PrimReason.Snip) { if (prim.Length > 0) prim.Append(','); prim.Append(p.Player).Append(':').Append(p.Delta > 0 ? "+" : "").Append(p.Delta); }
+            int dossier = -1;
+            foreach (var d in r.Incidents) if (d.Kind == DossierKind.Snips) dossier = d.N1;
+            MatchLog.Write("host: blackout week=" + r.WeekId + " start=" + bo.Start.ToString("0.0", inv) + " end=" + bo.End.ToString("0.0", inv) + " spot=" + bo.Spot
+                + " holder=" + bo.Holder + " grab=" + bo.GrabAt.ToString("0.0", inv) + " snips=" + bo.Snips.Count + " max=" + c.SnipMax + " amount=" + c.SnipAmount
+                + " list=" + (list.Length > 0 ? list.ToString() : "-") + " noted=" + (noted.Length > 0 ? noted.ToString() : "-")
+                + " prim=" + (prim.Length > 0 ? prim.ToString() : "-") + " dossier=" + dossier + " margin=" + c.BlackoutLockMargin.ToString("0.#", inv));
         }
 
         /// <summary>

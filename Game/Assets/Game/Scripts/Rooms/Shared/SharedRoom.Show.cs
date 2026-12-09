@@ -212,6 +212,8 @@ namespace BirimizKovulacak.Game
                 var c = LookColor(lookOf(slot));
                 _rows[at].color = new Color(c.r * 0.85f, c.g * 0.85f, c.b * 0.85f, 1f);
             }
+            // "Elektrik Kesildi": too dark to read the names
+            for (int i = 0; i < _rows.Count; i++) if (_rows[i].gameObject.activeSelf == _dark) _rows[i].gameObject.SetActive(!_dark);
             bool locked = b.Locked;
             if (_lockStamp.gameObject.activeSelf != locked)
             {
@@ -479,6 +481,8 @@ namespace BirimizKovulacak.Game
                 case RoomNoise.DealBell: Sfx.PlayAt("ding", at, 1f); Sfx.PlayAt(fx.Arg != 0 ? "complete" : "deny", at, 0.8f); _plungeT = 1f; break;
                 case RoomNoise.Sigh: Sfx.PlayAt("deny", at, vol * 0.45f, 0.7f); if (_client != null) _client.React(MeetingReaction.Slump, 1.2f); break;
                 case RoomNoise.Paper: Sfx.PlayAt("prank_paper", at, vol * 0.7f); break;
+                // "Elektrik Kesildi": the makas's ÇAT (loud: the whole hall hears where it came from)
+                case RoomNoise.Snip: Sfx.PlayAt("snip", at, 1f, Random.Range(0.95f, 1.06f)); break;
             }
         }
 
@@ -635,6 +639,8 @@ namespace BirimizKovulacak.Game
                     a.Bill.gameObject.SetActive(false);
                 }
                 _avatars[s] = a;
+                // (somebody coming in while the lights are out is as grey as the rest)
+                if (_dark) DarkLook(a, true);
             }
         }
 

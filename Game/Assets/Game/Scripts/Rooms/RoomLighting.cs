@@ -21,7 +21,9 @@ namespace BirimizKovulacak.Game
         public Volume Post;
 
         float[] _warmBase, _fillBase;
-        float _t = -1f, _probeT = -10f;
+        float _t = -1f, _probeT = -10f, _dark;
+        Color _ambSky, _ambEq, _ambGround, _fog;
+        float _exposure;
         int _probeFrame = -1;
         ColorAdjustments _grade;
         WhiteBalance _wb;
@@ -92,10 +94,10 @@ namespace BirimizKovulacak.Game
                 Sun.intensity = Key(SunI, t01);
             }
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = Key(AmbSky, t01);
-            RenderSettings.ambientEquatorColor = Key(AmbEq, t01);
-            RenderSettings.ambientGroundColor = Key(AmbGround, t01);
-            RenderSettings.fogColor = Key(FogC, t01);
+            _ambSky = Key(AmbSky, t01);
+            _ambEq = Key(AmbEq, t01);
+            _ambGround = Key(AmbGround, t01);
+            _fog = Key(FogC, t01);
             if (_sky != null)
             {
                 _sky.SetColor("_SkyTint", Key(SkyTint, t01));
@@ -116,8 +118,33 @@ namespace BirimizKovulacak.Game
             for (int i = 0; i < WindowFill.Length; i++)
                 if (WindowFill[i] != null) { WindowFill[i].color = fc; WindowFill[i].intensity = _fillBase[i] * fi; }
             if (_wb != null) _wb.temperature.Override(Key(GradeTemp, t01));
-            if (_grade != null) _grade.postExposure.Override(Mathf.Lerp(0.15f, 0.05f, dusk));
+            _exposure = Mathf.Lerp(0.15f, 0.05f, dusk);
+            ApplyDark();
             if (Mathf.Abs(_probeT - t01) > 0.08f) RefreshProbes();
+        }
+
+        // "Elektrik Kesildi" (docs/V6_SHARED_ROOMS.md §15): the hall's blackout — a cold night ambient, the fog gone dark,
+        // the exposure down; the room's own lamps are its business (SharedRoom.Dark.cs)
+        static readonly Color NightSky = C("#1A2236"), NightEq = C("#10141F"), NightGround = C("#07080C"), NightFog = C("#05070C");
+
+        /// <summary>0 = the day's light, 1 = the blackout's dark (the shared hall while the lights are out).</summary>
+        public float Blackout => _dark;
+
+        public void SetBlackout(float k)
+        {
+            k = Mathf.Clamp01(k);
+            if (Mathf.Abs(k - _dark) < 1e-4f) return;
+            _dark = k;
+            if (_t >= 0f) ApplyDark();
+        }
+
+        void ApplyDark()
+        {
+            RenderSettings.ambientSkyColor = Color.Lerp(_ambSky, NightSky, _dark);
+            RenderSettings.ambientEquatorColor = Color.Lerp(_ambEq, NightEq, _dark);
+            RenderSettings.ambientGroundColor = Color.Lerp(_ambGround, NightGround, _dark);
+            RenderSettings.fogColor = Color.Lerp(_fog, NightFog, _dark);
+            if (_grade != null) _grade.postExposure.Override(Mathf.Lerp(_exposure, -0.35f, _dark));
         }
 
         /// <summary>Re-render the realtime reflection probes (room switch, big light change). At most once per frame.</summary>

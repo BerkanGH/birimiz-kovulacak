@@ -64,6 +64,7 @@ namespace BirimizKovulacak.Game
             if (fx.Actor == me) return;
             float dist = new Vector2(fx.Pos.x - Pose.X, fx.Pos.z - Pose.Z).magnitude;
             if (dist > fx.Loudness * RoomFx.HearRange) return;
+            if (fx.Kind == RoomNoise.Snip) HearSnip(fx);
             double p = policy == LineBotPolicy.Honest ? 0.8 : policy == LineBotPolicy.Greedy ? 0.4 : 0.6;
             if (_rng.NextDouble() > p) return;
             _lookAt = fx.Pos;
@@ -102,8 +103,10 @@ namespace BirimizKovulacak.Game
                 _activityUntil = 0f;
                 _targetItem = -1;
                 ResetClient();
+                ResetDark();
             }
             _act = RoomActs.None;
+            _walk = 1f;
             _actTarget = 0;
             bool watch = false;
             Vector3? face = null;
@@ -115,6 +118,7 @@ namespace BirimizKovulacak.Game
             else if (room.Kind == SharedRoom.KindClient) Client(c, st, carried, play, ref goal, ref face);
             else Hall(c, st, carried, play, ref goal, ref face);
             if (carried != null && carried.Kind == RoomItem.KindBundle) speed = 1.75f * CarrySlow;
+            speed *= _walk;
             // a fresh noise: a short look (the feet stop)
             if (_clock < _lookUntil && _act == RoomActs.None) { face = _lookAt; goal = null; }
             Move(c, goal, face, speed, watch);
@@ -367,6 +371,8 @@ namespace BirimizKovulacak.Game
             var room = c.Room;
             var bot = c.Bot;
             var bv = c.View.Task.Board;
+            // "Elektrik Kesildi": the dark has its own walk (RoomAgent.Blackout.cs)
+            if (DarkHall(c, st, carried, play, ref goal, ref face)) return;
             if (play && bv != null && !bv.Locked && (bot.BoardWantsBoard || bot.RoomAct != LineBot.ActNone))
             {
                 var s = room.Spot(RoomSpot.Board);

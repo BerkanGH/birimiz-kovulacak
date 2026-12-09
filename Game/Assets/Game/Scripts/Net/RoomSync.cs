@@ -26,8 +26,13 @@ namespace BirimizKovulacak.Game
             Throw = 10, Cheer = 11, Monitor = 12, Spin = 13, Brew = 14,
             // Müşteri Teklifi: typing the login at the terminal (E held), taking the commission (R held, secret), ringing the
             // deal bell (E held), writing the claim on the note board (E held; ActTarget = the number), turning a price knob
-            Login = 15, Accept = 16, Ring = 17, Claim = 18, Knob = 19;
+            Login = 15, Accept = 16, Ring = 17, Claim = 18, Knob = 19,
+            // "Elektrik Kesildi": the makas's snip (R held on a colleague in reach; ActTarget = the colleague). Never shown to
+            // anybody (nothing is seen in the holder's hands; the host strips it from every pose it forwards)
+            Snip = 20;
         public static bool Secret(byte act) { return act == Pocket || act == Erase || act == Accept; }
+        /// <summary>An act held on R (the secret ones and the snip).</summary>
+        public static bool OnR(byte act) { return Secret(act) || act == Snip; }
     }
 
     /// <summary>Host noises (<see cref="RoomFx"/>): a 3D sound for the room and something the bots may turn to.</summary>
@@ -38,7 +43,9 @@ namespace BirimizKovulacak.Game
             BundleThud = 19,
             // Müşteri Teklifi: the keyboard, the split-flap board, the deal bell (Arg 1 = a deal, 0 = the client walks out),
             // the client's sigh (patience lost), a paper put on the desk
-            Keys = 20, Flap = 21, DealBell = 22, Sigh = 23, Paper = 24;
+            Keys = 20, Flap = 21, DealBell = 22, Sigh = 23, Paper = 24,
+            // "Elektrik Kesildi": the makas's ÇAT (at the victim, loud: the whole hall hears it; no actor)
+            Snip = 25;
     }
 
     /// <summary>A command from a person to the host (reliable): pick an item up, put it down, throw it, use a spot; print the

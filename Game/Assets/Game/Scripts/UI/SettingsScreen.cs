@@ -359,7 +359,7 @@ UiSettings.SetFloat(Rooms.PrefSensitivity, v), v => v.ToString("0.00") + "×");
                         c.CountBillsSmall, c.CountBillsNormal, c.CountBillsBig };
                     return new object[] { c.CashTake, c.CashCaughtBlame, c.CashWhistleBlame, c.StakeCashSmall, c.StakeCashNormal, c.StakeCashBig };
                 case PageShift:
-                    if (RoomsOn) return new object[] { c.ShiftSkipPay, c.ShiftVolunteerClean, c.ShiftFailSkipBlame, c.ShiftEraseMax, c.ShiftEraseBlame, c.StakeSkipSmall, c.StakeSkipNormal, c.StakeSkipBig };
+                    if (RoomsOn) return new object[] { c.ShiftSkipPay, c.ShiftVolunteerClean, c.ShiftFailSkipBlame, c.ShiftEraseMax, c.ShiftEraseBlame, c.StakeSkipSmall, c.StakeSkipNormal, c.StakeSkipBig, c.SnipAmount, c.SnipMax };
                     return new object[] { c.ShiftSkipPay, c.ShiftVolunteerClean, c.ShiftFailSkipBlame, c.StakeSkipSmall, c.StakeSkipNormal, c.StakeSkipBig };
                 case PageBlame: return new object[] { c.BlamePerVote };
                 case PageFiles: return new object[] { c.InvestigationGuiltyBlame, c.CashWhistleBlame };

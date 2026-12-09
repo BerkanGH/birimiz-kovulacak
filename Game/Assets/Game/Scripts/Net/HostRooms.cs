@@ -96,6 +96,7 @@ namespace BirimizKovulacak.Game
                 _secretAt[i] = double.NegativeInfinity; _ballNext[i] = 0f; _agents[i]?.Reset();
             }
             OfferClear();
+            BlackoutClear();
         }
 
         public void Reset()
@@ -214,6 +215,8 @@ namespace BirimizKovulacak.Game
             // Müşteri Teklifi's acts only in a client room; the commission's R only at my own open file
             if (p.Act >= RoomActs.Login && p.Act <= RoomActs.Knob && room.Kind != SharedRoom.KindClient) p.Act = RoomActs.None;
             if (p.Act == RoomActs.Accept && sim.State.FileOpenBy != slot) p.Act = RoomActs.None;
+            // "Elektrik Kesildi": the snip only in the hall
+            if (p.Act == RoomActs.Snip && room.Kind != SharedRoom.KindHall) p.Act = RoomActs.None;
             var carried = sim.State.CarriedBy(slot);
             p.Carry = carried != null ? (sbyte)carried.Id : (sbyte)-1;
             _pose[slot] = p;
@@ -225,7 +228,7 @@ namespace BirimizKovulacak.Game
         void NoteHold(int slot, byte act, byte target, double now)
         {
             bool hold = act == RoomActs.Lock || act == RoomActs.Camera || act == RoomActs.Write || act == RoomActs.Wipe || act == RoomActs.Pocket || act == RoomActs.Erase
-                        || act == RoomActs.Login || act == RoomActs.Accept || act == RoomActs.Claim;
+                        || act == RoomActs.Login || act == RoomActs.Accept || act == RoomActs.Claim || act == RoomActs.Snip;
             // a late pose of a secret hold that already ended in its act does not start a new one
             if (hold && RoomActs.Secret(act) && now - _secretAt[slot] < SecretGrace) return;
             if (hold)
@@ -262,6 +265,7 @@ namespace BirimizKovulacak.Game
         {
             if (a == null || !_active) return true;
             if (a.Verb == LineVerb.Offer) return OfferAllow(slot, a, now);
+            if (a.Verb == LineVerb.Blackout) return BlackoutAllow(slot, a, now);
             if (a.Verb != LineVerb.Count && a.Verb != LineVerb.Board) return true;
             var sim = SimOf(slot);
             if (sim == null || !_has[slot]) return false;
@@ -292,10 +296,11 @@ namespace BirimizKovulacak.Game
         public void AfterAction(ILineEngine e, int slot, LineAction a, LineActionResult r, double now)
         {
             if (!_active || a == null || r == null || !r.Accepted || slot < 0 || slot >= N) return;
-            if (a.Verb != LineVerb.Count && a.Verb != LineVerb.Board && a.Verb != LineVerb.Offer) return;
+            if (a.Verb != LineVerb.Count && a.Verb != LineVerb.Board && a.Verb != LineVerb.Offer && a.Verb != LineVerb.Blackout) return;
             var sim = SimOf(slot);
             if (sim == null) return;
             if (a.Verb == LineVerb.Offer) { OfferAfter(e, sim, slot, a, now); return; }
+            if (a.Verb == LineVerb.Blackout) { BlackoutAfter(e, sim, slot, a, now); return; }
             if (a.Verb == LineVerb.Count && a.A == LineCount.Feed)
             {
                 var it = sim.State.Item(a.B);
@@ -545,6 +550,7 @@ namespace BirimizKovulacak.Game
                 sense.OnCamera = sim.Room.CameraSees(p.Pos, sim.State.CameraTurned);
                 sense.VaultOpen = sim.State.VaultOpen;
                 if (sim.Room.Kind == SharedRoom.KindClient) RoomAgent.OfferSense(sim.Room, sim.State, s.Index, p, sim.Members, PoseOf, _config, sense);
+                if (sim.Room.Kind == SharedRoom.KindHall) BlackoutSense(sim, s.Index, s.BotView, sense);
                 foreach (int o in sim.Members)
                 {
                     if (o == s.Index || !_has[o]) continue;
@@ -622,7 +628,7 @@ namespace BirimizKovulacak.Game
                 Chairs(sim, dt);
                 sim.State.PrinterLeft = Mathf.Max(0f, sim.State.PrinterLeft - dt);
                 if (play) SealCheck(e, sim, now);
-                if (play && sim.Room.Kind == SharedRoom.KindHall) BoardLockCheck(e, sim, now);
+                if (play && sim.Room.Kind == SharedRoom.KindHall) { BoardLockCheck(e, sim, now); BlackoutTick(e, sim, now); }
                 if (sim.Room.Kind == SharedRoom.KindClient) OfferTick(e, sim, dt, now, play);
                 // who sees a secret hold while it runs, and who turns just in time to see its end (the grace)
                 foreach (int m in sim.Members)
@@ -893,6 +899,8 @@ namespace BirimizKovulacak.Game
                         var p = _pose[o];
                         // a secret act only to whoever sees it right now (directly or on the monitor)
                         if (RoomActs.Secret(p.Act) && !(_has[m] && SeenHow(sim, m, o, p.Act) >= 0)) { p.Act = RoomActs.None; p.ActTarget = 0; }
+                        // the makas's snip: never (nothing is seen in the holder's hands)
+                        if (p.Act == RoomActs.Snip) { p.Act = RoomActs.None; p.ActTarget = 0; }
                         _ids.Add(o); _poses.Add(p);
                     }
                     state = state ?? RoomSync.PackState(_week, sim.State);

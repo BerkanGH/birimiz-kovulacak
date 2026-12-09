@@ -281,6 +281,9 @@ namespace BirimizKovulacak.Game
             Add("foos", SfxSynth.Foos());
             Add("seal", SfxSynth.Seal());
             Add("servo", SfxSynth.Servo());
+            // "Elektrik Kesildi": the makas's ÇAT, the lights coming back (the lights going out reuse power_down)
+            Add("snip", SfxSynth.Snip());
+            Add("power_up", SfxSynth.PowerUp());
             // ambience (looped by Ambience)
             Add("ambience_keys", SfxSynth.AmbienceKeys());
             Add("ambience_hum", SfxSynth.AmbienceHum());

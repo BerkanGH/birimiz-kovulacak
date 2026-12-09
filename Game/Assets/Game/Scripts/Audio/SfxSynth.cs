@@ -763,6 +763,42 @@ namespace BirimizKovulacak.Game
             return Normalize(d, 0.62f);
         }
 
+        /// <summary>"Elektrik Kesildi": the makas's ÇAT! — a loud metal snap (two blades closing hard: a bright noise crack, a
+        /// ringing steel ping and a short body thump), made to carry across the dark hall.</summary>
+        public static float[] Snip()
+        {
+            var rnd = new System.Random(311);
+            var d = new float[N(0.55f)];
+            AddNoise(d, 0f, 0.025f, 0.9f, rnd, 1f, true, 0.006f, 0.0002f);
+            AddTone(d, 0f, 0.05f, 180f, 90f, 0.55f, Wave.Sine, 0.02f, 0.0005f);
+            AddTone(d, 0.004f, 0.4f, 3900f, 3700f, 0.22f, Wave.Sine, 0.09f, 0.0005f);
+            AddTone(d, 0.004f, 0.35f, 5600f, 5500f, 0.12f, Wave.Sine, 0.06f, 0.0005f);
+            AddNoise(d, 0.045f, 0.02f, 0.55f, rnd, 1f, true, 0.005f, 0.0002f);
+            AddTone(d, 0.045f, 0.25f, 3100f, 3000f, 0.14f, Wave.Sine, 0.05f, 0.0005f);
+            return Normalize(d, 0.85f);
+        }
+
+        /// <summary>"Elektrik Kesildi": the lights come back — a relay clack and the ballasts' hum rising, two tube flickers.</summary>
+        public static float[] PowerUp()
+        {
+            var rnd = new System.Random(312);
+            var d = new float[N(1.1f)];
+            AddNoise(d, 0f, 0.03f, 0.5f, rnd, 0.3f, false, 0.01f);
+            AddTone(d, 0f, 0.05f, 140f, 70f, 0.45f, Wave.Sine, 0.02f);
+            AddNoise(d, 0.18f, 0.02f, 0.25f, rnd, 1f, true, 0.004f);
+            AddNoise(d, 0.31f, 0.02f, 0.2f, rnd, 1f, true, 0.004f);
+            int s = N(0.05f), len = N(1.0f);
+            double ph = 0;
+            for (int i = 0; i < len && s + i < d.Length; i++)
+            {
+                float u = i / (float)len;
+                ph += Mathf.Lerp(40f, 120f, Mathf.Sqrt(u)) / Rate;
+                float h = Osc(Wave.Sine, ph) + 0.5f * Osc(Wave.Sine, ph * 2) + 0.25f * Osc(Wave.Sine, ph * 3);
+                d[s + i] += h * 0.1f * Mathf.Min(1f, u * 6f) * (1f - u);
+            }
+            return Normalize(d, 0.6f);
+        }
+
         /// <summary>A lock's tumbler turning: two crisp metal clicks.</summary>
         public static float[] LockClick()
         {

@@ -484,6 +484,9 @@ namespace BirimizKovulacak.Game
             if (!LineClient.IsCallsPhase(v.Phase) && _focus != Focus.None) CloseFocus(false);
             // shared rooms: the desk's objects stayed in the office
             if (InShared && (_focus == Focus.Board || _focus == Focus.CashBox || _focus == Focus.Roster || _focus == Focus.Drawer)) CloseFocus(false);
+            // "Elektrik Kesildi": in the dark the phone and the computer stay shut (their screens are all names)
+            bool dark = RoomHud.DarkNow;
+            if (dark && (_focus == Focus.Computer || _focus == Focus.Phone)) CloseFocus(false);
             HandleKeys(lc, v);
             SyncCamera();
             UpdateStrip(lc, v, now);
@@ -499,11 +502,15 @@ namespace BirimizKovulacak.Game
             _computer.Tick(lc, v, now, dirty, live);
             _phone.Tick(lc, v, now, dirty, live);
             _botCard.SetPlace(_focus == Focus.Phone ? BotCallCard.Place.Phone : _hudOs ? BotCallCard.Place.Os : BotCallCard.Place.Hud);
-            _botCard.Tick(lc, v, _focus != Focus.Board && _focus != Focus.CashBox && _focus != Focus.Roster);
+            _botCard.Tick(lc, v, _focus != Focus.Board && _focus != Focus.CashBox && _focus != Focus.Roster && !dark);
             _objects.Tick(lc, v, now, dirty, live, _focus);
             _count.Tick(lc, v, InShared, _focus != Focus.None || (UIRoot.I != null && (UIRoot.I.OverlayOpen || UIRoot.I.TextInputFocused)) || ScreenFade.Alpha > 0.5f);
             _boardHint.Show(_focus == Focus.Board);
-            _strip.Show(_focus != Focus.Computer && _focus != Focus.Board);
+            _strip.Show(_focus != Focus.Computer && _focus != Focus.Board && !RoomHud.DarkNow);
+            // in the dark the HUD shows only the blackout's countdown: no names, no colours (the call, the ring card, the toasts)
+            dark = RoomHud.DarkNow;
+            if (dark) { if (_call.IsShown()) _call.Show(false); if (_ring.IsShown()) _ring.Show(false); _mic.EnableInClassList("of-mic-alone", false); }
+            if (_toasts.IsShown() == dark) _toasts.Show(!dark);
             if (_pendingPhaseToast != null && ScreenFade.Alpha < 0.5f)
             {
                 Toast(_pendingPhaseToast, "of-toast-phase", v.Phase == LinePhase.Intro ? 12f : 4f);
@@ -527,8 +534,9 @@ namespace BirimizKovulacak.Game
             if (UIRoot.I != null && (UIRoot.I.TextInputFocused || UIRoot.I.OverlayOpen)) return;
             if (ScreenFade.Alpha > 0.5f) return;
             var ph = v.Mine.Phone;
-            if (Pressed(GameInput.Computer)) { if (_focus == Focus.Computer) CloseFocus(); else OpenComputer(); }
-            if (Pressed(GameInput.Phone)) { if (_focus == Focus.Phone) CloseFocus(); else OpenPhone(); }
+            bool dark = RoomHud.DarkNow;
+            if (Pressed(GameInput.Computer) && !dark) { if (_focus == Focus.Computer) CloseFocus(); else OpenComputer(); }
+            if (Pressed(GameInput.Phone) && !dark) { if (_focus == Focus.Phone) CloseFocus(); else OpenPhone(); }
             if (Pressed(GameInput.Record) && !_count.WantsR) Record();
             if (Pressed(GameInput.AnswerCall) && ph.Status == CallStatus.Ringing) lc.Send(LineVerb.Answer);
             if (Pressed(GameInput.HangUp))
@@ -608,7 +616,7 @@ namespace BirimizKovulacak.Game
             var ph = v.Mine.Phone;
             // the incoming call card: visible anywhere in the office (also over the computer)
             bool ringing = ph.Status == CallStatus.Ringing;
-            bool card = ringing && _focus != Focus.Phone;
+            bool card = ringing && _focus != Focus.Phone && !RoomHud.DarkNow;
             if (card != _ring.IsShown())
             {
                 _ring.Show(card);
@@ -632,7 +640,7 @@ namespace BirimizKovulacak.Game
             else if (!dialing && _backLoop) { _backLoop = false; Sfx.StopLoop("ringback"); }
 
             // the call pill (dialing / talking), hidden while the phone panel shows the same
-            bool pill = (ph.Status == CallStatus.Connected || dialing) && _focus != Focus.Phone && _focus != Focus.Board;
+            bool pill = (ph.Status == CallStatus.Connected || dialing) && _focus != Focus.Phone && _focus != Focus.Board && !RoomHud.DarkNow;
             _call.Show(pill);
             bool rec = PlayBlocks.RecordingCurrentCall(v);
             if (pill)
@@ -642,7 +650,7 @@ namespace BirimizKovulacak.Game
                 _callRec.Show(rec);
                 _call.EnableInClassList("of-call-dialing", dialing);
             }
-            if (rec && !_lastRecording) { Toast(F("office.rec_started", Name(ph.Other)), "of-toast-rec", 5f); }
+            if (rec && !_lastRecording && !RoomHud.DarkNow) { Toast(F("office.rec_started", Name(ph.Other)), "of-toast-rec", 5f); }
             _lastRecording = rec;
             if (ph.Status != _lastStatus || ph.Other != _lastOther || ph.CallId != _lastCall) _dirty = true;
             _lastStatus = ph.Status; _lastOther = ph.Other; _lastCall = ph.CallId;
@@ -655,7 +663,8 @@ namespace BirimizKovulacak.Game
             if (!held) return;
             var ph = v.Mine.Phone;
             bool heard = ph.Status == CallStatus.Connected;
-            _micText.SetText(heard ? F("office.mic_heard", Name(ph.Other)) : T("office.mic_nobody"));
+            // (in the dark: no name)
+            _micText.SetText(RoomHud.DarkNow ? T("dark.mic") : heard ? F("office.mic_heard", Name(ph.Other)) : T("office.mic_nobody"));
             _mic.EnableInClassList("of-mic-alone", !heard);
         }
 

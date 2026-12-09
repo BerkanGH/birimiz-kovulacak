@@ -394,6 +394,8 @@ namespace BirimizKovulacak.Game
             // halo), each with a downlight (a wide spot: walls and floor, not the ceiling)
             var glow = new Material(Mat("M_RmCeilingGlow", new Color(1f, 0.95f, 0.84f))) { name = "M_RmCeilingGlow_shared" };
             if (glow.HasProperty("_EmissionColor")) glow.SetColor("_EmissionColor", new Color(1f, 0.93f, 0.8f) * 1.15f);
+            _glow = glow;
+            _glowBase = new Color(1f, 0.93f, 0.8f) * 1.15f;
             var housing = tbar;
             for (int i = 0; i < lightsX; i++)
                 for (int k = 0; k < lightsZ; k++)
@@ -663,7 +665,7 @@ namespace BirimizKovulacak.Game
             Prop("CoatRack", -1.6f, -6.55f, 0f, Walk);
             Prop("RecycleBin", 6.0f, -6.6f, 180f, Walk | Solid);
             // the lunch table with its swivel chairs
-            Prop("KitchenTable", -0.6f, -2.2f, 0f, Walk | Solid, 0f, 1f, 0.15f);
+            var lunch = Prop("KitchenTable", -0.6f, -2.2f, 0f, Walk | Solid, 0f, 1f, 0.15f);
             Chair(-0.6f, -1.25f, 180f);
             Chair(-0.6f, -3.15f, 0f);
             Chair(-1.55f, -2.2f, 90f);
@@ -685,6 +687,8 @@ namespace BirimizKovulacak.Game
             Corners.Add(new Vector2(3.6f, -4.6f));
             Corners.Add(new Vector2(-7.6f, 4.0f));
             Corners.Add(new Vector2(-0.6f, -0.4f));
+            // "Elektrik Kesildi": the makas's spots, the exit signs, the high windows (SharedRoom.Dark.cs)
+            BuildDark(DuckHome.y, new Vector3(-6.3f, DuckHome.y, -1.4f), Mathf.Min(LocalBounds(lunch).max.y, 0.95f));
         }
     }
 }

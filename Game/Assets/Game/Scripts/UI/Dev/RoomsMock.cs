@@ -425,6 +425,9 @@ namespace BirimizKovulacak.Game
             MeetingProjector.MockDeckIndex = -1;
             RoomSync.Clear();
             if (World != null) { World.ClearCutscenePose(); World.SetPovMode(PovMode.Office); }
+            // (the hall's lights on again: RoomsMock.Blackout.cs)
+            if (Hall != null) Hall.ClearDark();
+            if (World != null && World.Lighting != null) World.Lighting.SetBlackout(0f);
         }
 
         /// <summary>A room's state as the host starts it: the bundles on the vault's shelves, the balls in the basket, the duck,
