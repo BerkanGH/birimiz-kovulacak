@@ -77,6 +77,9 @@ namespace BirimizKovulacak.Game
             {
                 go = Instantiate(src, parent != null ? parent : _art, false);
                 go.name = model;
+                // (the kit's own models come in with their axis conversion on the root node: moved into the parts here)
+                var fix = KitFix(src);
+                if (fix != Quaternion.identity) foreach (Transform c in go.transform) Rebase(c, fix);
             }
             else
             {
@@ -95,6 +98,75 @@ namespace BirimizKovulacak.Game
             foreach (var t in go.GetComponentsInChildren<RoomTarget>(true)) Destroy(t);
             go.SetActive(true);
             return go;
+        }
+
+        // ------------------------------------------------------------------ the kit's axes
+
+        static readonly Dictionary<Mesh, Mesh> Rebased = new Dictionary<Mesh, Mesh>();
+        static bool _kitChecked;
+        static Quaternion _kitTurn = Quaternion.identity;
+
+        /// <summary>
+        /// The rotation that turns a model's parts into the room's axes (y up, front −z). The Room props carry none (identity
+        /// root); the kit's models (Models/Kit, Blender 5.2) keep the FBX axis conversion on their root node, so the parts below
+        /// it are z-up. Their root rotation, plus a half turn when the vault's door would face +z (checked once on KitVault),
+        /// is moved into every part and mesh (<see cref="Rebase"/>) so the room code can turn doors, wheels and heads about y.
+        /// </summary>
+        Quaternion KitFix(GameObject src)
+        {
+            var r = src.transform.localRotation;
+            if (Quaternion.Angle(r, Quaternion.identity) < 0.5f) return Quaternion.identity;
+            if (!_kitChecked)
+            {
+                _kitChecked = true;
+                var vault = _kit != null ? _kit.Model("KitVault") : null;
+                var door = vault != null ? vault.transform.Find("Door") : null;
+                var lockL = vault != null ? vault.transform.Find("LockL") : null;
+                if (door != null)
+                {
+                    var vr = vault.transform.localRotation;
+                    Vector3 d = vr * door.localPosition;
+                    if (d.z > 0f) _kitTurn = Quaternion.Euler(0f, 180f, 0f);
+                    Vector3 l = lockL != null ? _kitTurn * (vr * lockL.localPosition) : Vector3.zero;
+                    Debug.Log(string.Format("[Rooms] kit axes: root {0} door {1} lockL {2} turn {3}", vr.eulerAngles, _kitTurn * d, l, _kitTurn.eulerAngles));
+                }
+            }
+            return _kitTurn * r;
+        }
+
+        /// <summary>One part of a model expressed in new parent axes (old → new = <paramref name="r"/>): its position, its
+        /// rotation (the same turn about the new axes), its mesh (a rotated copy, made once), its parts.</summary>
+        static void Rebase(Transform t, Quaternion r)
+        {
+            t.localPosition = r * t.localPosition;
+            t.localRotation = r * t.localRotation * Quaternion.Inverse(r);
+            Vector3 s = r * t.localScale;
+            t.localScale = new Vector3(Mathf.Abs(s.x), Mathf.Abs(s.y), Mathf.Abs(s.z));
+            var mf = t.GetComponent<MeshFilter>();
+            if (mf != null && mf.sharedMesh != null)
+            {
+                Mesh m;
+                if (!Rebased.TryGetValue(mf.sharedMesh, out m) || m == null)
+                {
+                    m = Object.Instantiate(mf.sharedMesh);
+                    m.name = mf.sharedMesh.name + "_y";
+                    var v = m.vertices;
+                    for (int i = 0; i < v.Length; i++) v[i] = r * v[i];
+                    m.vertices = v;
+                    var n = m.normals;
+                    if (n != null && n.Length == v.Length) { for (int i = 0; i < n.Length; i++) n[i] = r * n[i]; m.normals = n; }
+                    var tg = m.tangents;
+                    if (tg != null && tg.Length == v.Length)
+                    {
+                        for (int i = 0; i < tg.Length; i++) { Vector3 a = r * new Vector3(tg[i].x, tg[i].y, tg[i].z); tg[i] = new Vector4(a.x, a.y, a.z, tg[i].w); }
+                        m.tangents = tg;
+                    }
+                    m.RecalculateBounds();
+                    Rebased[mf.sharedMesh] = m;
+                }
+                mf.sharedMesh = m;
+            }
+            foreach (Transform c in t) Rebase(c, r);
         }
 
         /// <summary>Room-local bounds of everything a model draws.</summary>
@@ -295,11 +367,11 @@ namespace BirimizKovulacak.Game
                     Slab("CeilingPanel", new Vector3(x, Ceiling - 0.01f, z), new Vector3(1.3f, 0.02f, 0.7f), glow, false);
                     var l = new GameObject("Light").AddComponent<Light>();
                     l.transform.SetParent(_art, false);
-                    l.transform.localPosition = new Vector3(x, Ceiling - 0.35f, z);
+                    l.transform.localPosition = new Vector3(x, Ceiling - 1.0f, z); // (low enough not to burn the ceiling white)
                     l.type = LightType.Point;
                     l.color = new Color(1f, 0.9f, 0.76f);
-                    l.range = 8.5f;
-                    l.intensity = 1.25f;
+                    l.range = 7.5f;
+                    l.intensity = 1.0f;
                     l.shadows = LightShadows.None;
                     _lights.Add(l);
                 }
@@ -487,6 +559,14 @@ namespace BirimizKovulacak.Game
             // the board on the north wall (the whole team's roster)
             var board = Put("KitBoard", new Vector3(0f, 0f, 7f), 0f);
             _board = board.transform;
+            // a matte writing surface: the glossy whiteboard material glares under the hall's lamps
+            foreach (var br in board.GetComponentsInChildren<Renderer>())
+                if (br.sharedMaterial != null && br.sharedMaterial.name.StartsWith("M_RmWhiteboard") && br.sharedMaterial.HasProperty("_Smoothness"))
+                {
+                    var matte = new Material(br.sharedMaterial) { name = "M_RmWhiteboardMatte" };
+                    matte.SetFloat("_Smoothness", 0.25f);
+                    br.sharedMaterial = matte;
+                }
             Block(new Bounds(new Vector3(0f, 1.7f, 6.95f), new Vector3(3.4f, 1.9f, 0.1f)), Solid);
             AddSpot(RoomSpot.Board, new Vector3(0f, 1.51f, 6.95f), new Vector2(0f, 5.9f), 0f, new Vector3(3.3f, 1.9f, 0.12f), 3.0f, new Vector3(0f, 1.7f, 6.94f));
             foreach (var x in new[] { -1.1f, 1.1f, -0.35f, 0.35f, -1.6f, 1.6f }) BoardStands.Add(new Vector2(x, 5.85f));

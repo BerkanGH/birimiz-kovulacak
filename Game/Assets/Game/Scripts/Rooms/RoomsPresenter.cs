@@ -182,7 +182,10 @@ namespace BirimizKovulacak.Game
                 float yaw = Rig.Yaw * Mathf.Deg2Rad;
                 var fwd = new Vector2(Mathf.Sin(yaw), Mathf.Cos(yaw));
                 var right = new Vector2(fwd.y, -fwd.x);
-                Vector2 want = (right * input.x + fwd * input.y) * _walker.Speed;
+                // a bundle in the hands slows me down a little (like the bots)
+                var held = RoomSync.State != null ? RoomSync.State.CarriedBy(_localSlot) : null;
+                float speed = _walker.Speed * (held != null && held.Kind == RoomItem.KindBundle ? 0.82f : 1f);
+                Vector2 want = (right * input.x + fwd * input.y) * speed;
                 _sharedVel = Vector2.Lerp(_sharedVel, want, 1f - Mathf.Exp(-_walker.Response * dt));
                 if (want.sqrMagnitude < 1e-4f && _sharedVel.sqrMagnitude < 0.0004f) _sharedVel = Vector2.zero;
                 Vector2 before = _sharedPos;

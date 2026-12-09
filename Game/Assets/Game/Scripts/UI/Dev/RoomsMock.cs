@@ -120,7 +120,7 @@ namespace BirimizKovulacak.Game
                     Mock(s);
                     Pose(1, r.Spot(RoomSpot.Machine).Stand, 0f, 18f, act: RoomActs.Feed);
                     Pose(2, new Vector2(-4.2f, 3.4f), 0f, 20f);
-                    Stand(new Vector2(3.6f, -2.3f), 120f, 45f);
+                    Stand(new Vector2(3.5f, -0.6f), 215f, 18f);
                     RoomHud.MockHold = 0.6f; RoomHud.MockHoldAct = RoomActs.Pocket;
                 }, 1.2f));
 
@@ -198,10 +198,10 @@ namespace BirimizKovulacak.Game
                     var s = State(r, Bundles, true);
                     Carry(s, 3, 1);
                     Mock(s);
-                    Pose(1, new Vector2(-1.3f, 2.9f), 180f, 40f, act: RoomActs.Pocket, target: 3, carry: 3);
+                    Pose(1, new Vector2(1.0f, 2.8f), 200f, 40f, act: RoomActs.Pocket, target: 3, carry: 3);
                     Pose(2, r.Spot(RoomSpot.Machine).Stand, 0f, 18f);
-                    Stand(new Vector2(0.6f, 0.4f), -40f, 12f);
-                    Aim(r.World(new Vector2(-1.3f, 2.9f), 1.05f));
+                    Stand(new Vector2(1.6f, -0.6f), -10f, 8f);
+                    Aim(r.World(new Vector2(1.0f, 2.8f), 1.05f));
                 }, 1.0f)
                 .Do(2.6f, () =>
                 {
@@ -236,7 +236,7 @@ namespace BirimizKovulacak.Game
                     Mock(State(r, Bundles, true));
                     Pose(1, r.Spot(RoomSpot.Machine).Stand + new Vector2(-0.6f, -0.4f), 180f, 8f);
                     Pose(2, r.Spot(RoomSpot.Machine).Stand + new Vector2(0.6f, -0.5f), 200f, 8f, act: RoomActs.Cheer);
-                    Stand(r.Spot(RoomSpot.Machine).Stand + new Vector2(0f, -2.4f), 0f, 8f);
+                    Stand(r.Spot(RoomSpot.Machine).Stand + new Vector2(1.5f, -2.6f), -25f, 10f);
                 }, 1.4f));
 
             LineMock.Register("v5.rooms_12_dossier", () => new LineMockScenario()
@@ -322,8 +322,8 @@ namespace BirimizKovulacak.Game
                     var b = r.Spot(RoomSpot.Board);
                     Pose(1, b.Stand + new Vector2(1.4f, -0.8f), -20f, 4f, say: LineBot.SayNameGone);
                     Pose(4, b.Stand + new Vector2(-1.6f, -1.0f), 20f, 4f);
-                    Stand(b.Stand + new Vector2(0.1f, -1.4f), 0f, 0f);
-                    Aim(r.BoardCellWorld(1) + Vector3.up * 0.25f);
+                    Stand(b.Stand + new Vector2(0.2f, -1.7f), 0f, 0f);
+                    Aim(r.World(new Vector3(0.15f, 1.55f, 6.9f)));
                 }, 0.9f));
 
             LineMock.Register("v5.hall_6_reveal", () => new LineMockScenario()
@@ -358,7 +358,7 @@ namespace BirimizKovulacak.Game
                     Carry(s, 2, 0);
                     Mock(s);
                     Pose(1, r.Spot(RoomSpot.Machine).Stand, 0f, 18f, say: LineBot.SayCounting);
-                    Stand(new Vector2(3.6f, -2.3f), 120f, 45f);
+                    Stand(new Vector2(3.5f, -0.6f), 215f, 18f);
                     RoomHud.MockHold = 0.4f; RoomHud.MockHoldAct = RoomActs.Pocket;
                 }, 1.2f)
                 .Do(3.0f, () =>
@@ -400,7 +400,7 @@ namespace BirimizKovulacak.Game
                     v.Task.Board.Seen.Add(new LineEraseView { Eraser = 2, Victim = 1, Time = LineMock.Now, Source = LineWitness.Direct });
                     Show(v);
                     LineClient.I.ApplyEvents(new List<LineEvent> { new LineEvent { Type = LineEventType.EraseSeen, Actor = 2, Target = 1, A = LineWitness.Direct, Audience = LineAudience.Player, AudiencePlayer = 0 } });
-                    var r = Hall; if (r != null) Aim(r.BoardCellWorld(1) + Vector3.up * 0.25f);
+                    var r = Hall; if (r != null) { Stand(r.Spot(RoomSpot.Board).Stand + new Vector2(0.2f, -1.7f), 0f, 0f); Aim(r.World(new Vector3(0.15f, 1.55f, 6.9f))); }
                 }, 0.9f));
         }
 

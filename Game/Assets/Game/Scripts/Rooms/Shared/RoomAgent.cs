@@ -99,12 +99,12 @@ namespace BirimizKovulacak.Game
             bool watch = false;
             Vector3? face = null;
             Vector2? goal = null;
-            float speed = 1.45f;
+            float speed = 1.75f;
             var carried = st.CarriedBy(c.Slot);
             bool play = v.Phase == LinePhase.TaskPlay;
             if (room.Kind == SharedRoom.KindVault) Kasa(c, st, carried, play, ref goal, ref face, ref watch);
             else Hall(c, st, carried, play, ref goal, ref face);
-            if (carried != null && carried.Kind == RoomItem.KindBundle) speed = 1.25f;
+            if (carried != null && carried.Kind == RoomItem.KindBundle) speed = 1.45f;
             // a fresh noise: a short look (the feet stop)
             if (_clock < _lookUntil && _act == RoomActs.None) { face = _lookAt; goal = null; }
             Move(c, goal, face, speed, watch);

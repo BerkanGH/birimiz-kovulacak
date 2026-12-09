@@ -366,7 +366,8 @@ namespace BirimizKovulacak.EditorTools
                 imp.importCameras = false;
                 imp.importLights = false;
                 imp.importBlendShapes = false;
-                imp.isReadable = false;
+                // (the shared rooms' kit is re-based to y-up at runtime, SharedRoom.Rebase: its meshes must be readable)
+                imp.isReadable = path.Contains("/Kit/");
                 imp.meshCompression = ModelImporterMeshCompression.Off;
                 imp.importNormals = ModelImporterNormals.Import;
                 imp.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;

@@ -57,6 +57,7 @@ namespace BirimizKovulacak.Game
         readonly double[] _secretAt = new double[N];
         readonly HashSet<int>[] _secretSeen = new HashSet<int>[N];
         readonly byte[] _secretKind = new byte[N];
+        readonly int[] _secretTarget = new int[N];
         readonly float[] _ballNext = new float[N];
         readonly RoomAgent[] _agents = new RoomAgent[N];
         readonly RoomAgentInput _input = new RoomAgentInput();
@@ -318,6 +319,7 @@ namespace BirimizKovulacak.Game
             foreach (var kv in _holdSeen[slot]) _secretSeen[slot].Add(kv.Key);
             _secretAt[slot] = now;
             _secretKind[slot] = pocket ? RoomActs.Pocket : RoomActs.Erase;
+            _secretTarget[slot] = pocket ? a.B : a.Target;
             ClearHold(slot);
             // (the hand on the colleagues' screens is still moving for a moment: no ghost hold after it)
             _pose[slot].Act = RoomActs.None;
@@ -357,7 +359,7 @@ namespace BirimizKovulacak.Game
                 _secretSeen[actor].Add(o);
                 bool ok = e.ReportSeen(o, actor, w, now);
                 if (_secretKind[actor] == RoomActs.Pocket) Log("host: count seen thief={0} witness={1} source={2} t={3:0.0} accepted={4} late=yes", actor, o, Source(w), now, ok ? "yes" : "no");
-                else Log("host: board seen eraser={0} witness={1} victim=-1 source={2} t={3:0.0} accepted={4} late=yes", actor, o, Source(w), now, ok ? "yes" : "no");
+                else Log("host: board seen eraser={0} witness={1} victim={2} source={3} t={4:0.0} accepted={5} late=yes", actor, o, _secretTarget[actor], Source(w), now, ok ? "yes" : "no");
             }
         }
 

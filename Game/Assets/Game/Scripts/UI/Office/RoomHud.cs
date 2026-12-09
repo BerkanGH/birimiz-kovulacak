@@ -319,7 +319,8 @@ namespace BirimizKovulacak.Game
                 else if (vaultRoom && aim.Spot == RoomSpot.Monitor) eText = T(st.CameraTurned ? "room.prompt.monitor_wall" : "room.prompt.monitor");
                 else if (bv != null && aim.OnBoard && play && !bv.Locked)
                 {
-                    int who = aim.BoardCell >= 0 && aim.BoardCell < bv.Names.Count ? bv.Names[aim.BoardCell] : -1;
+                    int who = room.BoardSlotAt(aim.BoardCell);
+                    if (!bv.Names.Contains(who)) who = -1;
                     bool mine = bv.Names.Contains(me);
                     if (who == me) { eHold = RoomActs.Wipe; eTarget = me; eSeconds = holdWrite; eText = T("room.prompt.wipe"); }
                     else if (who >= 0)

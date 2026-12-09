@@ -677,7 +677,7 @@ namespace BirimizKovulacak.Game
             foreach (var f in r.Files)
             {
                 if (list.Length > 0) list.Append(',');
-                list.Append(f.Task == TaskKind.CashCount ? "count" : f.Task == TaskKind.PettyCash ? "cash" : "bonus").Append(':').Append(f.Holder).Append('>').Append(f.Target).Append(':')
+                list.Append(f.Task == TaskKind.CashCount ? "count" : f.Task == TaskKind.WeekendShift ? "board" : f.Task == TaskKind.PettyCash ? "cash" : "bonus").Append(':').Append(f.Holder).Append('>').Append(f.Target).Append(':')
                     .Append(f.State.ToString().ToLowerInvariant()).Append('@').Append(f.Phase);
                 switch (f.State)
                 {
@@ -689,7 +689,7 @@ namespace BirimizKovulacak.Game
                 }
             }
             int logged = 0;
-            foreach (var b in r.BlameLog) if (b.Reason == BlameReason.InvestigationGuilty || b.Reason == BlameReason.Whistled) logged += b.Delta;
+            foreach (var b in r.BlameLog) if (b.Reason == BlameReason.InvestigationGuilty || b.Reason == BlameReason.Whistled || b.Reason == BlameReason.ShiftErased) logged += b.Delta;
             MatchLog.Write("host: files week=" + r.WeekId + " enabled=" + (config.FilesOn() ? "yes" : "no") + " total=" + r.Files.Count + " opened=" + opened + " shredded=" + shredded
                 + " void=" + voided + " expired=" + expired + " held=" + held + " suc=" + blame + "/" + logged + " list=" + (list.Length > 0 ? list.ToString() : "-"));
         }
@@ -702,7 +702,8 @@ namespace BirimizKovulacak.Game
         void LogCount(LineWeekResult r)
         {
             if (r == null || _engine == null) return;
-            if (!r.SharedRooms || r.Counts.Count == 0) { MatchLog.Write("host: count week=" + r.WeekId + " rooms=" + (r.SharedRooms ? "on" : "off") + " stations=0"); _rooms.WriteLog(MatchLog.Write); return; }
+            if (!r.SharedRooms) { MatchLog.Write("host: count week=" + r.WeekId + " rooms=off stations=0"); _rooms.WriteLog(MatchLog.Write); return; }
+            if (r.Counts.Count == 0) { MatchLog.Write("host: count week=" + r.WeekId + " rooms=on v=2 players=0"); LogBoard(r); _rooms.WriteLog(MatchLog.Write); return; }
             var c = _engine.Config;
             int pockets = 0, sealedN = 0, files = 0, opened = 0, fed = 0;
             var rooms = new Dictionary<int, bool>();
@@ -716,7 +717,7 @@ namespace BirimizKovulacak.Game
                 if (s.Sealed) sealedN++;
                 if (list.Length > 0) list.Append(',');
                 list.Append(s.Player).Append(":r").Append(s.Room).Append(':').Append(s.Counted).Append('/').Append(s.Pocketed).Append(':')
-                    .Append(s.Sealed ? "sealed" : "open").Append(':').Append(rooms[s.Room] ? c.CountBonus : 0);
+                    .Append(s.Sealed ? "sealed" : "open").Append(':').Append(rooms[s.Room] ? c.CountBonus : 0).Append(':').Append(s.Tray);
             }
             int total = 0;
             foreach (var kv in bundles) total += kv.Value;

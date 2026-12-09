@@ -176,35 +176,40 @@ namespace BirimizKovulacak.Game
             return true;
         }
 
-        /// <summary>The names on the board (in writing order) in their colours; a name that left fades like a wiped smear.</summary>
+        /// <summary>Whose name is written in a board cell right now (-1: empty or being wiped).</summary>
+        public int BoardSlotAt(int cell) { return cell >= 0 && cell < _rowSlot.Count ? _rowSlot[cell] : -1; }
+
+        /// <summary>The names on the board in their colours. A name keeps the cell it was written in (a new one takes the
+        /// first free cell), so a wiped name leaves a grey smear in its own place instead of the list jumping up.</summary>
         public void ShowBoard(LineBoardView b, System.Func<int, string> nameOf, System.Func<int, int> lookOf, float dt)
         {
             if (_board == null || b == null) return;
             string head = F2("v5.board.header", b.Needed);
             if (_header.text != head) _header.text = head;
+            // names that left: a grey smear for a moment
             for (int i = 0; i < _rows.Count; i++)
             {
-                int slot = i < b.Names.Count ? b.Names[i] : -1;
-                var t = _rows[i];
-                if (slot >= 0)
-                {
-                    if (_rowSlot[i] != slot || _rowFade[i] < 1f)
-                    {
-                        _rowSlot[i] = slot;
-                        _rowFade[i] = 1f;
-                        t.text = nameOf(slot);
-                        var c = LookColor(lookOf(slot));
-                        t.color = new Color(c.r * 0.85f, c.g * 0.85f, c.b * 0.85f, 1f);
-                    }
-                }
-                else if (_rowSlot[i] >= 0 || _rowFade[i] > 0f)
-                {
-                    // wiped: a grey smear for a moment
-                    _rowFade[i] = Mathf.Max(0f, (_rowSlot[i] >= 0 ? 0.6f : _rowFade[i]) - dt * 0.35f);
-                    _rowSlot[i] = -1;
-                    t.color = new Color(0.55f, 0.55f, 0.58f, _rowFade[i]);
-                    if (_rowFade[i] <= 0f) t.text = "";
-                }
+                if (_rowSlot[i] >= 0 && b.Names.Contains(_rowSlot[i])) continue;
+                if (_rowSlot[i] < 0 && _rowFade[i] <= 0f) continue;
+                _rowFade[i] = Mathf.Max(0f, (_rowSlot[i] >= 0 ? 0.6f : _rowFade[i]) - dt * 0.35f);
+                _rowSlot[i] = -1;
+                _rows[i].color = new Color(0.55f, 0.55f, 0.58f, _rowFade[i]);
+                if (_rowFade[i] <= 0f) _rows[i].text = "";
+            }
+            // names that came: the first free cell (a clean one first, else one still smeared)
+            for (int n = 0; n < b.Names.Count; n++)
+            {
+                int slot = b.Names[n];
+                if (_rowSlot.Contains(slot)) continue;
+                int at = -1;
+                for (int i = 0; i < _rows.Count && at < 0; i++) if (_rowSlot[i] < 0 && _rowFade[i] <= 0f) at = i;
+                for (int i = 0; i < _rows.Count && at < 0; i++) if (_rowSlot[i] < 0) at = i;
+                if (at < 0) break;
+                _rowSlot[at] = slot;
+                _rowFade[at] = 1f;
+                _rows[at].text = nameOf(slot);
+                var c = LookColor(lookOf(slot));
+                _rows[at].color = new Color(c.r * 0.85f, c.g * 0.85f, c.b * 0.85f, 1f);
             }
             bool locked = b.Locked;
             if (_lockStamp.gameObject.activeSelf != locked)
@@ -544,6 +549,8 @@ namespace BirimizKovulacak.Game
         public Avatar AvatarOf(int slot) { Avatar a; return _avatars.TryGetValue(slot, out a) ? a : null; }
 
         static readonly int SpeedHash = Animator.StringToHash("Speed");
+        /// <summary>The name tag over the head bone (the bean's crown is about 0.6 m above it, a bun a little more: the tag clears it).</summary>
+        const float TagOverHead = 0.8f;
         static readonly int LocoHash = Animator.StringToHash("Locomotion");
         static readonly int CarryHash = Animator.StringToHash("CarryLoco");
 
@@ -574,15 +581,8 @@ namespace BirimizKovulacak.Game
                     bean.gameObject.name = "Colleague_" + s;
                     bean.gameObject.SetActive(true);
                     a.Bean = bean;
-                    // the name tag sits just over the head (the bean's own height), the spoken line just above it
-                    float top = 1.7f;
-                    var rs = bean.GetComponentsInChildren<Renderer>(true);
-                    if (rs.Length > 0)
-                    {
-                        float mx = float.MinValue, mn = float.MaxValue;
-                        foreach (var r in rs) { if (r is ParticleSystemRenderer) continue; mx = Mathf.Max(mx, r.bounds.max.y); mn = Mathf.Min(mn, r.bounds.min.y); }
-                        if (mx > mn) top = Mathf.Clamp(mx - bean.transform.position.y, 1.2f, 2.2f);
-                    }
+                    // the name tag sits just over the head, the spoken line just above it (they follow the head bone: Pose)
+                    float top = bean.Head != null ? Mathf.Clamp(bean.Head.position.y - bean.transform.position.y + TagOverHead, 1.1f, 2.0f) : 1.6f;
                     a.Height = top;
                     a.HandY = Mathf.Clamp(top * 0.56f, 0.8f, 1.1f);
                     a.Tag = AvatarLabel(bean.transform, "NameTag", new Vector3(0f, top + 0.16f, 0f), nameOf(s), 1.5f, LookColor(look));
@@ -660,13 +660,32 @@ namespace BirimizKovulacak.Game
                 }
             }
             a.Act = p.Act;
-            if (a.Tag != null && cam != null) Billboard(a.Tag.transform, cam);
+            // name and words ride on the head (it leans, bends, ducks), never a metre over it
+            if (a.Bean.Head != null)
+            {
+                Vector3 head = a.Bean.Head.position;
+                float floor = tr.position.y + 1.0f;
+                if (a.Tag != null) a.Tag.transform.position = new Vector3(head.x, Mathf.Max(floor, head.y + TagOverHead), head.z);
+                if (a.Say != null) a.Say.transform.position = new Vector3(head.x, Mathf.Max(floor, head.y + TagOverHead) + 0.27f, head.z);
+            }
+            if (a.Tag != null && cam != null) { Billboard(a.Tag.transform, cam); Near(a.Tag, cam); }
             if (a.Say != null)
             {
                 string want = sayText ?? "";
                 if (a.Say.text != want) a.Say.text = want;
-                if (cam != null) Billboard(a.Say.transform, cam);
+                if (cam != null) { Billboard(a.Say.transform, cam); Near(a.Say, cam); }
             }
+        }
+
+        /// <summary>Someone right next to me: the name and the words shrink (same size on screen under 3 m) and fade out
+        /// under a metre, so a shoulder in my face is not a wall of letters.</summary>
+        static void Near(TextMeshPro t, Camera cam)
+        {
+            float d = Vector3.Distance(t.transform.position, cam.transform.position);
+            float k = Mathf.Clamp(d / 3f, 0.35f, 1f);
+            if (Mathf.Abs(t.transform.localScale.x - k) > 0.005f) t.transform.localScale = new Vector3(k, k, k);
+            float alpha = Mathf.Clamp01((d - 0.8f) / 0.6f);
+            if (Mathf.Abs(t.alpha - alpha) > 0.01f) t.alpha = alpha;
         }
 
         public void HideAvatar(int slot)

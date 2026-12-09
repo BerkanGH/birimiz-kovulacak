@@ -63,6 +63,15 @@ policy=P kind=K target=T ... cost=C tutanak=yes|no culprit=C sealed=yes|no prim_
 policy and the tutanak count, and fails on negative prim, a sealed candidate spending prim, an Honest bot targeting a
 colleague (the results' cake excepted: everyone may cake the winner), or a bot overflowing the patience itself (only
 Greedy's phone ring may, and its tutanak lands on the target).
+
+Shared rooms v2 (docs/V6_SHARED_ROOMS.md): at Results the host logs "host: count week=W rooms=on v=2 bundles=.. fed=.. players=..
+sealed=.. bonus_rooms=a/b pockets=.. pocket_max=.. files=.. opened=.. list=seat:rROOM:fed/pocketed:sealed|open:bonus:bundles,...",
+"host: board week=W roster=.. erases=N list=eraser>victim,.. files=.. opened=.. erase_max=..", then everything the rooms saw
+(vault_open / camera / count feed / count pocket / count seen / count sealed / board write|wipe|erase|seen|lock lines and one
+"host: room summary" per room). The script fails when a room's members disagree on the seal or the bonus, a sealed room
+was not fully fed, the feed / pocket lines disagree with the host's list, a bundle was fed or pocketed from twice, a room
+fed bundles without opening its vault once, the accepted witnesses (directly or on the monitor) are not the files, an
+Honest bot pocketed or erased, an eraser went over the limit, or the names on the board at the lock are not the roster.
 """
 import glob
 import os
@@ -322,90 +331,264 @@ def files(logs):
     return not bad
 
 
-COUNT_HOST = re.compile(r"host: count week=(\d+) rooms=on bills=(\d+) stations=(\d+) sealed=(\d+) bonus_rooms=(\d+)/(\d+) pockets=(\d+) "
-                        r"pocket_max=(\d+) files=(\d+) opened=(\d+) list=(\S+)")
-COUNT_SEEN = re.compile(r"host: count seen thief=(\d+) witness=(\d+) t=([\d.]+) accepted=(yes|no)")
-COUNT_POCKET = re.compile(r"host: count pocket thief=(\d+) seen_by=(\d+) t=([\d.]+)")
+COUNT_HOST = re.compile(r"host: count week=(\d+) rooms=on v=2 bundles=(\d+) fed=(\d+) players=(\d+) sealed=(\d+) bonus_rooms=(\d+)/(\d+) "
+                        r"pockets=(\d+) pocket_max=(\d+) files=(\d+) opened=(\d+) list=(\S+)")
+COUNT_NONE = re.compile(r"host: count week=(\d+) rooms=(on|off)(?: v=2)? (?:stations|players)=0")
+COUNT_FEED = re.compile(r"host: count feed room=(\d+) p=(\d+) bundle=(\d+) t=([\d.]+)")
+COUNT_POCKET = re.compile(r"host: count pocket room=(\d+) thief=(\d+) bundle=(\d+) seen_by=(\d+) direct=(\d+) monitor=(\d+) camera=(\w+) t=([\d.]+)")
+COUNT_SEEN = re.compile(r"host: count seen thief=(\d+) witness=(\d+) source=(direct|monitor) t=([\d.]+) accepted=(yes|no)")
+COUNT_SEALED = re.compile(r"host: count sealed room=(\d+) bundles=(\d+) t=([\d.]+)")
+COUNT_CARRY = re.compile(r"host: count (carry|throw|drop) room=(\d+) p=(\d+) bundle=(\d+)")
+ROOM_VAULT = re.compile(r"host: room vault_open room=(\d+) by=(-?\d+),(-?\d+) alone=(yes|no) t=([\d.]+)")
+ROOM_CAMERA = re.compile(r"host: room camera room=(\d+) turned=(yes|no) by=(-?\d+) t=([\d.]+)")
+ROOM_SUMMARY = re.compile(r"host: room summary room=(\d+) kind=(\w+) members=(\S+) vault=(\w+) camera_turns=(\d+) throws=(\d+) swishes=(\d+) "
+                          r"bells=(\d+) prints=(\d+) drinks=(\d+) spins=(\d+) coffee=(\d+) vend=(\d+) foos=(\d+)")
+BOARD_HOST = re.compile(r"host: board week=(\d+) roster=(\S+) erases=(\d+) list=(\S+) files=(\d+) opened=(\d+) erase_max=(\d+)")
+BOARD_ACT = re.compile(r"host: board (write|wipe) p=(\d+) t=([\d.]+)")
+BOARD_ERASE = re.compile(r"host: board erase eraser=(\d+) victim=(\d+) seen_by=(\d+) t=([\d.]+)")
+BOARD_SEEN = re.compile(r"host: board seen eraser=(\d+) witness=(\d+) victim=(-?\d+) source=(direct|monitor) t=([\d.]+) accepted=(yes|no)")
+BOARD_LOCK = re.compile(r"host: board lock needed=(\d+) names=(\S+) t=([\d.]+)")
 BOT_POLICY = re.compile(r"bottalk policy seat=(\d+) policy=(\w+) week=(\d+)")
 
 
+def host_file_pairs(text, tag):
+    """(holder, target) of every file of one task in the host's files line, per match."""
+    out = {}
+    for m in FILES_HOST.finditer(text):
+        week = int(m.group(1))
+        out[week] = set()
+        for item in ([] if m.group(11) == "-" else m.group(11).split(",")):
+            task, pair, rest = item.split(":")
+            if task == tag:
+                out[week].add(tuple(int(x) for x in pair.split(">")))
+    return out
+
+
+def play_lines(lines, i):
+    """The play's own lines logged at the results right after the count line (up to the next match's count line)."""
+    out = []
+    for later in lines[i + 1:]:
+        if "host: count week=" in later:
+            break
+        out.append(later)
+    return out
+
+
 def count(logs):
-    """Shared rooms (docs/V6_SHARED_ROOMS.md): Kasa Sayımı per match from the host's count lines. False on a broken rule."""
+    """Shared rooms v2 (docs/V6_SHARED_ROOMS.md): Kasa Sayımı per match from the host's count line and the room events logged
+    with it (vault opened per room, bundles fed / pocketed, the machine's seal, witnesses directly or on the monitor, camera
+    turns, the toys), and Nöbet Panosu (board writes / erases / witnesses, the lock, the roster at the lock = the engine's
+    roster). False on a broken rule."""
     bad = []
     policy = {}  # (week, seat) -> policy (the -bot processes say theirs)
     for path in logs:
         for m in BOT_POLICY.finditer(open(path, encoding="utf-8", errors="replace").read()):
             policy[(int(m.group(3)), int(m.group(1)))] = m.group(2)
     seen_any = False
-    totals = {"pockets": 0, "seen": 0, "files": 0, "opened": 0, "bonus_rooms": 0, "rooms": 0}
+    totals = {"bundles": 0, "fed": 0, "pockets": 0, "direct": 0, "monitor": 0, "files": 0, "opened": 0, "bonus_rooms": 0, "rooms": 0,
+              "vaults": 0, "alone": 0, "camera": 0, "throws": 0, "swishes": 0, "toys": 0,
+              "boards": 0, "writes": 0, "wipes": 0, "erases": 0, "erase_seen": 0, "erase_files": 0, "locks": 0}
     for path in logs:
         text = open(path, encoding="utf-8", errors="replace").read()
-        host_files = {}
-        for m in FILES_HOST.finditer(text):
-            week = int(m.group(1))
-            host_files[week] = set()
-            for item in ([] if m.group(11) == "-" else m.group(11).split(",")):
-                task, pair, rest = item.split(":")
-                if task == "count":
-                    host_files[week].add(tuple(int(x) for x in pair.split(">")))
+        count_files = host_file_pairs(text, "count")
+        board_files = host_file_pairs(text, "board")
         lines = text.splitlines()
         for i, line in enumerate(lines):
+            none = COUNT_NONE.search(line)
             m = COUNT_HOST.search(line)
-            if not m:
+            if not m and not none:
+                continue
+            if none and none.group(2) == "off":
                 continue
             seen_any = True
-            week, bills = int(m.group(1)), int(m.group(2))
-            pocket_max, files_n = int(m.group(8)), int(m.group(9))
-            per_room = {}
-            pockets = 0
-            for item in m.group(11).split(","):
-                seat, room, ck, state, bonus = item.split(":")
-                seat, room, bonus = int(seat), int(room[1:]), int(bonus)
-                counted, pocketed = (int(x) for x in ck.split("/"))
-                pockets += pocketed
-                per_room.setdefault(room, []).append((seat, counted, pocketed, state, bonus))
-                if pocketed > pocket_max:
-                    bad.append("match %d: seat %d pocketed %d (max %d)" % (week, seat, pocketed, pocket_max))
-                if counted + pocketed > bills // 2 or state == "sealed" and counted + pocketed != bills // 2:
-                    bad.append("match %d: seat %d counted %d + pocketed %d of %d (%s)" % (week, seat, counted, pocketed, bills // 2, state))
-                if policy.get((week, seat)) == "Honest" and pocketed > 0:
-                    bad.append("match %d: an Honest bot (seat %d) pocketed %d" % (week, seat, pocketed))
-            for room, rows in per_room.items():
-                all_sealed = all(r[3] == "sealed" for r in rows)
-                bonuses = {r[4] for r in rows}
-                if len(bonuses) != 1 or (list(bonuses)[0] > 0) != all_sealed:
-                    bad.append("match %d: room %d bonus %s with %s" % (week, room, sorted(bonuses), [r[3] for r in rows]))
-            # the play's own log (written at the results, right after the count line)
-            seen, pocket_lines = set(), 0
-            for later in lines[i + 1:i + 1 + 200]:
-                ms = COUNT_SEEN.search(later)
-                if ms and ms.group(4) == "yes":
-                    seen.add((int(ms.group(2)), int(ms.group(1))))
-                if COUNT_POCKET.search(later):
-                    pocket_lines += 1
-                if "host: count week=" in later:
+            play = play_lines(lines, i)
+            week = int((m or none).group(1))
+            # ---------------------------------------------------------------- Kasa Sayımı
+            if m:
+                bundles_total, fed_total, pocket_max, files_n = int(m.group(2)), int(m.group(3)), int(m.group(9)), int(m.group(10))
+                rooms = {}   # room index -> rows (seat, fed, pocketed, state, bonus, bundles)
+                seats = {}
+                for item in m.group(12).split(","):
+                    seat, room, fp, state, bonus, bundles = item.split(":")
+                    seat, room, bonus, bundles = int(seat), int(room[1:]), int(bonus), int(bundles)
+                    fed, pocketed = (int(x) for x in fp.split("/"))
+                    rooms.setdefault(room, []).append((seat, fed, pocketed, state, bonus, bundles))
+                    seats[seat] = (room, fed, pocketed)
+                    if pocketed > pocket_max:
+                        bad.append("match %d: seat %d pocketed %d (max %d)" % (week, seat, pocketed, pocket_max))
+                    if policy.get((week, seat)) == "Honest" and pocketed > 0:
+                        bad.append("match %d: an Honest bot (seat %d) pocketed %d" % (week, seat, pocketed))
+                key_of = {r: min(x[0] for x in rows) for r, rows in rooms.items()}
+                feeds, pockets, sealed_keys, vault_open, cams = {}, {}, set(), {}, 0
+                fed_bundles, pocketed_bundles = set(), set()
+                seen = {}  # (witness, thief) -> source of the accepted sighting
+                for later in play:
+                    mf = COUNT_FEED.search(later)
+                    if mf:
+                        k, p, b = int(mf.group(1)), int(mf.group(2)), int(mf.group(3))
+                        feeds[p] = feeds.get(p, 0) + 1
+                        if (k, b) in fed_bundles:
+                            bad.append("match %d: room %d bundle %d fed twice" % (week, k, b))
+                        fed_bundles.add((k, b))
+                    mp = COUNT_POCKET.search(later)
+                    if mp:
+                        k, thief, b = int(mp.group(1)), int(mp.group(2)), int(mp.group(3))
+                        pockets[thief] = pockets.get(thief, 0) + 1
+                        if (k, b) in pocketed_bundles:
+                            bad.append("match %d: room %d bundle %d pocketed from twice" % (week, k, b))
+                        pocketed_bundles.add((k, b))
+                    ms = COUNT_SEEN.search(later)
+                    if ms and ms.group(5) == "yes":
+                        seen.setdefault((int(ms.group(2)), int(ms.group(1))), ms.group(3))
+                    mz = COUNT_SEALED.search(later)
+                    if mz:
+                        sealed_keys.add(int(mz.group(1)))
+                    mv = ROOM_VAULT.search(later)
+                    if mv:
+                        k = int(mv.group(1))
+                        vault_open[k] = vault_open.get(k, 0) + 1
+                        if mv.group(4) == "yes":
+                            totals["alone"] += 1
+                    mc = ROOM_CAMERA.search(later)
+                    if mc:
+                        cams += 1
+                for room, rows in rooms.items():
+                    k = key_of[room]
+                    all_sealed = all(r[3] == "sealed" for r in rows)
+                    bonuses = {r[4] for r in rows}
+                    bundles = rows[0][5]
+                    room_fed = sum(r[1] for r in rows)
+                    if len({r[3] for r in rows}) != 1:
+                        bad.append("match %d: room %d sealed for some members only: %s" % (week, room, [r[3] for r in rows]))
+                    if len(bonuses) != 1 or (list(bonuses)[0] > 0) != all_sealed:
+                        bad.append("match %d: room %d bonus %s with %s" % (week, room, sorted(bonuses), [r[3] for r in rows]))
+                    if all_sealed and room_fed != bundles:
+                        bad.append("match %d: room %d sealed with %d of %d bundles fed" % (week, room, room_fed, bundles))
+                    if room_fed > bundles:
+                        bad.append("match %d: room %d fed %d of %d bundles" % (week, room, room_fed, bundles))
+                    if all_sealed != (k in sealed_keys):
+                        bad.append("match %d: room %d (key %d) sealed=%s but the seal was %slogged" % (week, room, k, all_sealed, "" if k in sealed_keys else "not "))
+                    if room_fed > 0 and vault_open.get(k, 0) != 1:
+                        bad.append("match %d: room %d (key %d) fed %d bundles, vault opened %d times" % (week, room, k, room_fed, vault_open.get(k, 0)))
+                for seat, (room, fed, pocketed) in seats.items():
+                    if feeds.get(seat, 0) != fed:
+                        bad.append("match %d: seat %d fed %d bundles, %d feed lines" % (week, seat, fed, feeds.get(seat, 0)))
+                    if pockets.get(seat, 0) != pocketed:
+                        bad.append("match %d: seat %d pocketed %d, %d pocket lines" % (week, seat, pocketed, pockets.get(seat, 0)))
+                    for (w, t) in seen:
+                        if t == seat and (w not in seats or seats[w][0] != room):
+                            bad.append("match %d: seat %d saw seat %d pocket from another room" % (week, w, t))
+                pairs = set(seen)
+                if len(pairs) != files_n:
+                    bad.append("match %d: %d witness pairs, %d Kasa Sayımı files" % (week, len(pairs), files_n))
+                if week in count_files and count_files[week] != pairs:
+                    bad.append("match %d: the files %s are not the witnesses %s" % (week, sorted(count_files[week]), sorted(pairs)))
+                direct = sum(1 for v in seen.values() if v == "direct")
+                monitor = len(seen) - direct
+                pockets_n = int(m.group(8))
+                totals["bundles"] += bundles_total
+                totals["fed"] += fed_total
+                totals["pockets"] += pockets_n
+                totals["direct"] += direct
+                totals["monitor"] += monitor
+                totals["files"] += files_n
+                totals["opened"] += int(m.group(11))
+                totals["bonus_rooms"] += int(m.group(6))
+                totals["rooms"] += int(m.group(7))
+                totals["vaults"] += len(vault_open)
+                totals["camera"] += cams
+                print("count match %d: %d rooms (%d bundles, %d fed), vaults opened %d, sealed %s, bonus in %s rooms, pockets %d, witnesses "
+                      "%d direct + %d monitor, files %d (opened %d), camera turns %d: %s"
+                      % (week, len(rooms), bundles_total, fed_total, len(vault_open), sorted(sealed_keys) or "-", "%s/%s" % (m.group(6), m.group(7)),
+                         pockets_n, direct, monitor, files_n, int(m.group(11)), cams, m.group(12)))
+            # ---------------------------------------------------------------- the toys (every shared room of the match)
+            for later in play:
+                mr = ROOM_SUMMARY.search(later)
+                if mr:
+                    totals["throws"] += int(mr.group(6))
+                    totals["swishes"] += int(mr.group(7))
+                    totals["toys"] += sum(int(mr.group(g)) for g in range(8, 15))
+                    print("   room %s (%s, members %s): vault %s, camera turns %s, throws %s, swishes %s, bells %s, prints %s, drinks %s, spins %s, "
+                          "coffee %s, vend %s, foos %s" % mr.groups())
+            # ---------------------------------------------------------------- Nöbet Panosu
+            board = None
+            for later in play:
+                mb = BOARD_HOST.search(later)
+                if mb:
+                    board = mb
                     break
-            if pocket_lines != pockets:
-                bad.append("match %d: %d pockets at the stations, %d pockets logged during the play" % (week, pockets, pocket_lines))
-            if len(seen) != files_n:
-                bad.append("match %d: %d witness pairs, %d Kasa Sayımı files" % (week, len(seen), files_n))
-            if week in host_files and host_files[week] != seen:
-                bad.append("match %d: the files %s are not the witnesses %s" % (week, sorted(host_files[week]), sorted(seen)))
-            totals["pockets"] += pockets
-            totals["seen"] += len(seen)
-            totals["files"] += files_n
-            totals["opened"] += int(m.group(10))
-            totals["bonus_rooms"] += int(m.group(5))
-            totals["rooms"] += int(m.group(6))
-            print("count match %d: %d bills a room, %d stations (%d sealed), bonus in %s rooms, pockets %d, seen %d, files %d (opened %d): %s"
-                  % (week, bills, int(m.group(3)), int(m.group(4)), "%s/%s" % (m.group(5), m.group(6)), pockets, len(seen), files_n, int(m.group(10)), m.group(11)))
+            lock = None
+            writes = wipes = 0
+            erase_lines, erase_seen = [], {}
+            for later in play:
+                ma = BOARD_ACT.search(later)
+                if ma:
+                    if ma.group(1) == "write":
+                        writes += 1
+                    else:
+                        wipes += 1
+                me = BOARD_ERASE.search(later)
+                if me:
+                    erase_lines.append((int(me.group(1)), int(me.group(2))))
+                mw = BOARD_SEEN.search(later)
+                if mw and mw.group(6) == "yes":
+                    erase_seen.setdefault((int(mw.group(2)), int(mw.group(1))), mw.group(4))
+                ml = BOARD_LOCK.search(later)
+                if ml:
+                    lock = ml
+            if board is None:
+                if writes or erase_lines or lock:
+                    bad.append("match %d: board activity without the host's board line" % week)
+                continue
+            if lock is None and not (writes or erase_lines):
+                continue  # (no Nöbet Panosu this match)
+            roster = [] if board.group(2) == "-" else [int(x) for x in board.group(2).split(",")]
+            erases, erase_max, bfiles = int(board.group(3)), int(board.group(7)), int(board.group(5))
+            listed = [] if board.group(4) == "-" else [tuple(int(x) for x in it.split(">")) for it in board.group(4).split(",")]
+            if lock is None:
+                bad.append("match %d: the board was never locked" % week)
+            else:
+                names = [] if lock.group(2) == "-" else [int(x) for x in lock.group(2).split(",")]
+                if sorted(names) != sorted(roster):
+                    bad.append("match %d: names on the board at the lock %s, engine roster %s" % (week, names, roster))
+            if erases != len(erase_lines) or sorted(listed) != sorted(erase_lines):
+                bad.append("match %d: %d erases (%s) but %d erase lines (%s)" % (week, erases, listed, len(erase_lines), erase_lines))
+            per = {}
+            for e, v in erase_lines:
+                per[e] = per.get(e, 0) + 1
+                if e == v:
+                    bad.append("match %d: seat %d erased its own name as an erase" % (week, e))
+                if policy.get((week, e)) == "Honest":
+                    bad.append("match %d: an Honest bot (seat %d) erased seat %d" % (week, e, v))
+            for e, n in per.items():
+                if n > erase_max:
+                    bad.append("match %d: seat %d erased %d names (max %d)" % (week, e, n, erase_max))
+            pairs = set(erase_seen)
+            if len(pairs) != bfiles:
+                bad.append("match %d: %d erase witness pairs, %d board files" % (week, len(pairs), bfiles))
+            if week in board_files and board_files[week] != pairs:
+                bad.append("match %d: the board files %s are not the witnesses %s" % (week, sorted(board_files[week]), sorted(pairs)))
+            totals["boards"] += 1
+            totals["writes"] += writes
+            totals["wipes"] += wipes
+            totals["erases"] += erases
+            totals["erase_seen"] += len(pairs)
+            totals["erase_files"] += bfiles
+            totals["locks"] += 1 if lock else 0
+            print("board match %d: needed %s, writes %d, wipes %d, erases %d (%s), witnesses %d, files %d (opened %s), names at the lock %s = roster %s"
+                  % (week, lock.group(1) if lock else "?", writes, wipes, erases, board.group(4), len(pairs), bfiles, board.group(6),
+                     lock.group(2) if lock else "?", board.group(2)))
     if not seen_any:
         print("count: none logged (shared rooms off)")
         return True
-    print("count total: pockets %d, witness pairs %d, files %d (opened %d), rooms with the bonus %d/%d"
-          % (totals["pockets"], totals["seen"], totals["files"], totals["opened"], totals["bonus_rooms"], totals["rooms"]))
-    for b in bad[:10]:
-        print("   COUNT PROBLEM:", b)
+    print("count total: %d bundles, %d fed, vaults opened %d (%d alone), pockets %d, witnesses %d direct + %d monitor, files %d (opened %d), "
+          "rooms with the bonus %d/%d, camera turns %d, throws %d (swishes %d), other toy uses %d"
+          % (totals["bundles"], totals["fed"], totals["vaults"], totals["alone"], totals["pockets"], totals["direct"], totals["monitor"], totals["files"],
+             totals["opened"], totals["bonus_rooms"], totals["rooms"], totals["camera"], totals["throws"], totals["swishes"], totals["toys"]))
+    print("board total: %d boards, writes %d, wipes %d, erases %d, erase witnesses %d, files %d, locks %d"
+          % (totals["boards"], totals["writes"], totals["wipes"], totals["erases"], totals["erase_seen"], totals["erase_files"], totals["locks"]))
+    for b in bad[:12]:
+        print("   ROOMS PROBLEM:", b)
     return not bad
 
 

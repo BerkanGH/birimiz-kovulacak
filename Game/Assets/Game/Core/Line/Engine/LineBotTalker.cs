@@ -2101,6 +2101,9 @@ namespace BirimizKovulacak.Core
             switch (l.Claim)
             {
                 case BotClaimKind.Choice:
+                    // the shift board (shared rooms): a name someone else wiped off was still signed by me
+                    if (l.ClaimValue == LineChoice.Volunteer && r.Erases.Count > 0 && l.Key.StartsWith("bot.shift", StringComparison.Ordinal))
+                        foreach (var e in r.Erases) if (e.Victim == Seat) return true;
                     foreach (var c in r.Choices) if (c.TaskNumber == l.ClaimTask && c.Player == Seat) return c.Choice == l.ClaimValue;
                     break;
                 case BotClaimKind.Vote:
