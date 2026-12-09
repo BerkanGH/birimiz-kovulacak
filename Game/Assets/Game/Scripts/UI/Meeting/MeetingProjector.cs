@@ -1064,7 +1064,8 @@ namespace BirimizKovulacak.Game
                 case AwardKind.Liar:
                 case AwardKind.Sellout:
                 case AwardKind.Robber:
-                case AwardKind.CashRat: return null;
+                case AwardKind.CashRat:
+                case AwardKind.Makas: return null;
                 case AwardKind.Scapegoat:
                 case AwardKind.Tutanak: return "pj-stamp-orange";
                 default: return "pj-stamp-navy";

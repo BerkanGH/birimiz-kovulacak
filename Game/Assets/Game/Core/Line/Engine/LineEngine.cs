@@ -408,6 +408,7 @@ namespace BirimizKovulacak.Core
                 case LineVerb.Count: return CountAction(id, a, time);
                 case LineVerb.Board: return BoardAction(id, a, time);
                 case LineVerb.Offer: return OfferAction(id, a, time);
+                case LineVerb.Blackout: return BlackoutAction(id, a, time);
                 default: return LineFailure.BadParam;
             }
         }

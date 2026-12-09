@@ -93,6 +93,7 @@ namespace BirimizKovulacak.Core
                     }
                     if (skippers > 0) Line(DossierKind.ShiftSkipBlame, time, n1: c.ShiftFailSkipBlame, n2: skippers, task: t.Kind);
                 }
+                BlackoutDossier(time);
                 ListOpenedFiles();
                 if (!ShiftFailVote) meeting.Voteable = CountVoteable(); // known now (0): the meeting shows no vote is coming
             }

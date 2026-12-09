@@ -169,7 +169,7 @@ namespace BirimizKovulacak.Core
             // awards at the results (v5.2, LineStory): the owner's line out loud, one per award
             { "bot.award.wrongman", "" }, { "bot.award.liar", "" }, { "bot.award.sellout", "" }, { "bot.award.loyal", "" },
             { "bot.award.robber", "" }, { "bot.award.cashrat", "" }, { "bot.award.snitch", "" }, { "bot.award.goat", "" },
-            { "bot.award.blackbox", "" }, { "bot.award.tutanak", "" }, { "bot.award.dodger", "" }, { "bot.award.clean", "" },
+            { "bot.award.blackbox", "" }, { "bot.award.tutanak", "" }, { "bot.award.dodger", "" }, { "bot.award.clean", "" }, { "bot.award.makas", "" },
             // Yaramazlıklar (docs/V5_YARAMAZLIKLAR.md §7): reactions over the head when pranked, a paper plane's note
             { "bot.prank.coffee.h", "" }, { "bot.prank.coffee.g", "" }, { "bot.prank.coffee.m", "" },
             { "bot.prank.postit.h", "" }, { "bot.prank.postit.g", "" }, { "bot.prank.postit.m", "" },

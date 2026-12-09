@@ -76,6 +76,12 @@ namespace BirimizKovulacak.Core
         public bool AtTerminal;
         /// <summary>Müşteri Teklifi, an Analist: my client file is open on the terminal now.</summary>
         public bool FileOpen;
+        /// <summary>The hall's blackout: the body stands at the makas lying on the floor (it may pick it up).</summary>
+        public bool AtMakas;
+        /// <summary>The hall's blackout: colleagues within the makas's reach of the body now (bit = seat).</summary>
+        public int Reach;
+        /// <summary>The hall's blackout: the body heard a snip ("ÇAT!") a moment ago.</summary>
+        public bool HeardSnip;
     }
 
     /// <summary>
@@ -860,7 +866,8 @@ namespace BirimizKovulacak.Core
             SayCoffee = 14, SayNiceThrow = 15,
             // Müşteri Teklifi (never a number: the claim is the note board's)
             SayClientWait = 16, SayClientNote = 17, SayClientContract = 18, SayClientPrice = 19, SayClientCheck = 20, SayClientDeal = 21;
-        public const int SayLines = 22;
+        // (the hall's blackout: SayDarkWho .. SayDarkBack = 22 .. 27, LineBot.Blackout.cs)
+        public const int SayLines = 28;
 
         /// <summary>What the body shows (<see cref="RoomAct"/>): nothing, a pocket hold, writing on the board, wiping one's own
         /// name, erasing somebody else's.</summary>
@@ -894,6 +901,7 @@ namespace BirimizKovulacak.Core
                 c.Watched = s.Watched; c.OnCamera = s.OnCamera; c.VaultOpen = s.VaultOpen;
                 c.RoommateCarrying = s.RoommateCarrying; c.RoommateAtVault = s.RoommateAtVault;
                 c.AtClient = s.AtClient; c.AtTerminal = s.AtTerminal; c.FileOpen = s.FileOpen;
+                c.AtMakas = s.AtMakas; c.Reach = s.Reach; c.HeardSnip = s.HeardSnip;
             }
             sense = c;
         }
@@ -903,6 +911,7 @@ namespace BirimizKovulacak.Core
             roomKey = int.MinValue; pocketPlan = pocketsDone = 0; eraseTarget = -1; pocketRefused.Clear();
             rescue = false; guardFrom = guardTo = -1;
             ResetOffer();
+            ResetBlackout();
             ClearRoomAct();
             watchUntil = monitorUntil = double.NegativeInfinity; say = -1; sayUntil = 0;
             wasWatched = saidSealed = boardWants = wasOnBoard = saidWrite = false;
@@ -1140,6 +1149,11 @@ namespace BirimizKovulacak.Core
                 decidedAt = phaseStart;
                 if (decidedChoice != LineChoice.Volunteer && policy != LineBotPolicy.Honest && Coin(v.WeekId, "notme", 0, seat) < 0.5) Say(SayNotMe, now);
             }
+            // "Elektrik Kesildi": in the dark the board rests (LineBot.Blackout.cs)
+            var bo = bv.Blackout;
+            if (InDark(bo, now)) return BlackoutStep(v, bo, now);
+            if (bo != null) AfterBlackout(v, bo, now);
+            else if (blackoutGoal != GoalNone) { blackoutGoal = GoalNone; huntTarget = -1; }
             bool volunteer = decidedChoice == LineChoice.Volunteer;
             bool onBoard = bv.Names.Contains(seat);
             if (wasOnBoard && !onBoard && awaitVerb < 0) Say(SayNameGone, now);

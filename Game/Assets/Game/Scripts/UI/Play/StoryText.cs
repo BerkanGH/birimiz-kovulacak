@@ -86,6 +86,7 @@ namespace BirimizKovulacak.Game
                     if (a.Other < 0) return F(id + ".text_none", a.N1);
                     return a.N2 >= 2 ? F(id + ".text_many", Name(a.Other), a.N1, a.N2 - 1) : F(id + ".text", Name(a.Other), a.N1);
                 case AwardKind.Scapegoat: return F(id + ".text", a.N1, a.N2);
+                case AwardKind.Makas: return F(id + ".text", a.N1, a.N2);
                 default: return F(id + ".text", a.N1);
             }
         }
@@ -115,6 +116,8 @@ namespace BirimizKovulacak.Game
                     return F("headline.transfer", Name(h.Player), Name(h.Other), h.N1);
                 case HeadlineKind.FileShredded:
                     return F("headline.shred", Name(h.Player), Name(h.Other), h.N1);
+                case HeadlineKind.Snip:
+                    return h.Other2 >= 0 ? F("headline.snip_two", Name(h.Player), Name(h.Other), Name(h.Other2), h.N1) : F("headline.snip", Name(h.Player), Name(h.Other), h.N1);
                 default:
                     return "";
             }

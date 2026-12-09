@@ -44,6 +44,8 @@ namespace BirimizKovulacak.Core
                 Line(DossierKind.ShiftRoster, time, n1: shift.Roster.Count, n2: shift.Needed, task: shift.Kind);
                 if (shift.SkipBlamed > 0) Line(DossierKind.ShiftSkipBlame, time, n1: c.ShiftFailSkipBlame, n2: shift.SkipBlamed, task: shift.Kind);
             }
+            // the hall's blackout: how many times the makas cut (unless meeting 2 already said it)
+            BlackoutDossier(time);
             // files opened since the last meeting room dossier (during the shift); the ones opened in the calls join live
             ListOpenedFiles();
             Enter(LinePhase.CrisisCalls, time, c.Durations.CrisisCalls);
@@ -321,6 +323,7 @@ namespace BirimizKovulacak.Core
             CountResults(r);
             BoardResults(r);
             OfferResults(r);
+            BlackoutResults(r);
             result = LineCodec.Clone(r);
             result.ResultHash = LineCodec.HashResult(result);
         }

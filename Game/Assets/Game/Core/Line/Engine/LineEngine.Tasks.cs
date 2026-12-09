@@ -192,8 +192,8 @@ namespace BirimizKovulacak.Core
         private void ResolveTask(double time)
         {
             var t = Current;
-            // Nöbet Panosu: the names on the board are the volunteers
-            if (BoardShift) BoardChoices(t);
+            // Nöbet Panosu: the names on the board are the volunteers (a blackout still running ends with the play)
+            if (BoardShift) { BlackoutAtReveal(time); BoardChoices(t); }
             // Unsubmitted (including absent) players keep the default choice 0; no blame for missing choices.
             switch (t.Kind)
             {

@@ -380,6 +380,69 @@ namespace BirimizKovulacak.Core
         public int ErasesLeft;
         /// <summary>The erases I saw: mine alone.</summary>
         public List<LineEraseView> Seen = new List<LineEraseView>();
+        /// <summary>"Elektrik Kesildi": the hall's blackout once the lights went out (null before, and in a match without one).</summary>
+        public LineBlackoutView Blackout;
+    }
+
+    /// <summary>
+    /// "Elektrik Kesildi" (shared rooms, during Nöbet Panosu): the hall's lights go out for a while; one makas lies somewhere
+    /// in the hall. Public: when the lights went out and come back, where the makas appeared, whether somebody picked it up
+    /// (it is gone from the floor), and after the lights are back how many snips it made. Mine alone: that I hold it, the
+    /// snips I made (whom, how much), the prim it cut from me (never who), the colleagues I found near a snip I heard.
+    /// </summary>
+    [Serializable]
+    public sealed class LineBlackoutView
+    {
+        /// <summary>Host seconds: the lights went out / come back.</summary>
+        public double Start;
+        public double End;
+        /// <summary>The lights are out right now (when the view was built); the lights are back.</summary>
+        public bool Dark;
+        public bool Over;
+        /// <summary>Where the makas appeared (0 .. <see cref="LineBlackout.Spots"/> − 1: the host's places in the hall).</summary>
+        public int Spot;
+        /// <summary>Somebody picked the makas up (it is no longer on the floor); I hold it.</summary>
+        public bool Taken;
+        public bool Holding;
+        /// <summary>After the lights are back: how many snips the makas made (public, a count only); -1 before.</summary>
+        public int Snips = -1;
+        /// <summary>The rules (copied for the screens and the bots).</summary>
+        public int SnipMax;
+        public int SnipAmount;
+        public float SnipHold;
+        public float SnipRange;
+        public float SightRange;
+        /// <summary>The snips I made with the makas (the victim and the prim cut).</summary>
+        public List<LineSnipView> Mine = new List<LineSnipView>();
+        /// <summary>The snips on me (the prim cut; <see cref="LineSnipView.Holder"/> is always -1: never who).</summary>
+        public List<LineSnipView> Cut = new List<LineSnipView>();
+        /// <summary>Colleagues I found standing near a snip I heard when the lights came back (the host's test).</summary>
+        public List<int> Suspects = new List<int>();
+    }
+
+    /// <summary>One snip of the makas: who held it (-1 when the viewer may not know), whose prim, how much was cut, when.</summary>
+    [Serializable]
+    public sealed class LineSnipView
+    {
+        public int Holder = -1;
+        public int Victim;
+        public int Amount;
+        public double Time;
+    }
+
+    /// <summary>Results: the blackout in full.</summary>
+    [Serializable]
+    public sealed class LineBlackoutResult
+    {
+        public double Start;
+        public double End;
+        public int Spot;
+        /// <summary>Who picked the makas up and when (-1: nobody).</summary>
+        public int Holder = -1;
+        public double GrabAt = -1;
+        public List<LineSnipView> Snips = new List<LineSnipView>();
+        /// <summary>Suspicions the host reported (observer * 8 + suspect), in order.</summary>
+        public List<int> Noted = new List<int>();
     }
 
     /// <summary>
@@ -729,6 +792,8 @@ namespace BirimizKovulacak.Core
         public bool SharedRooms;
         /// <summary>Shared rooms: every Müşteri Teklifi room in full; empty without one.</summary>
         public List<LineOfferResult> Offers = new List<LineOfferResult>();
+        /// <summary>Shared rooms, "Elektrik Kesildi": the hall's blackout (null when the lights never went out).</summary>
+        public LineBlackoutResult Blackout;
     }
 
     [Serializable]

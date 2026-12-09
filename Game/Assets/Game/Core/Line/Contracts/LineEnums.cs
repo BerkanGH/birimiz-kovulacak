@@ -18,8 +18,10 @@ namespace BirimizKovulacak.Core
         /// bundle), added Nöbet Panosu (the Board verb, the EraseSeen event, the board and erase views, the erase files),
         /// the witness source and the room task lengths; 12: shared rooms v3 added Müşteri Teklifi (the ClientOffer task, the
         /// Offer verb, the host's ReportRoom facts, the OfferSeen / OfferDeal / OfferPatience events, the Commission suç, the
-        /// offer views and results, the offer numbers and its stakes range).</summary>
-        public const int Version = 12;
+        /// offer views and results, the offer numbers and its stakes range); 13: "Elektrik Kesildi" (the hall's blackout during
+        /// Nöbet Panosu: the Blackout verb with the makas, the blackout / makas / snip events, the Snip prim reason, the Snips
+        /// dossier line, the host's SnipNear fact, the blackout views and results, the blackout numbers).</summary>
+        public const int Version = 13;
         /// <summary>Ruleset identity for analytics and results; never pool data across different values. Yaramazlıklar is a
         /// lobby option (like recordings) and does not change it. v5.1 (2026-11-15): Client Bonus 3/3, free sharer-only
         /// investigation (+4 suç), the whistled thief keeps the cash (no whistle reward), shift cleaning (−1 suç) and the
@@ -170,6 +172,20 @@ namespace BirimizKovulacak.Core
     public static class LineRoomFact
     {
         public const int Near = 0, Coffee = 1, Contract = 2, SawFile = 3;
+        /// <summary>"Elektrik Kesildi" (Nöbet Panosu's blackout): value = a colleague the player found standing near a snip
+        /// ("ÇAT!") it heard, when the lights came back (the host's test). Mine alone; a bot's weak suspicion.</summary>
+        public const int SnipNear = 4;
+    }
+
+    /// <summary>"Elektrik Kesildi" (<see cref="LineVerb.Blackout"/> A): pick the makas up in the dark (Grab: the first one
+    /// gets it; the host checks the body stands at it), snip a colleague's prim with it (Snip, Target; the holder only, at
+    /// most <see cref="LineConfig.SnipMax"/> per blackout, each on a different colleague; the host checks the reach and the
+    /// held R). <see cref="Spots"/>: where the makas may appear (<see cref="LineBlackoutView.Spot"/> 0 .. Spots − 1, the
+    /// host's places in the hall).</summary>
+    public static class LineBlackout
+    {
+        public const int Grab = 0, Snip = 1;
+        public const int Spots = 8;
     }
 
     /// <summary>How a witness saw it (<see cref="ILineEngine.ReportSeen(int, int, int, double)"/>): with their own eyes, or on
@@ -256,6 +272,9 @@ namespace BirimizKovulacak.Core
         /// <summary>Müşteri Teklifi (shared rooms): A = <see cref="LineOffer"/> (Login / Accept / Price / Bell / Claim), B = the
         /// price or the claimed number. TaskPlay only.</summary>
         Offer = 21,
+        /// <summary>"Elektrik Kesildi" (Nöbet Panosu's blackout): A = <see cref="LineBlackout"/> (Grab the makas; Snip: Target's
+        /// prim). Only in the dark.</summary>
+        Blackout = 22,
     }
 
     public enum LineFailure : byte
@@ -371,6 +390,16 @@ namespace BirimizKovulacak.Core
         OfferDeal = 29,
         /// <summary>Müşteri Teklifi, to each member of the room: the client lost patience again (A = budget points lost so far).</summary>
         OfferPatience = 30,
+        /// <summary>"Elektrik Kesildi", public: the hall's lights went out (A = whole seconds of darkness; the end is in
+        /// <see cref="LineBlackoutView.End"/>).</summary>
+        BlackoutStarted = 31,
+        /// <summary>"Elektrik Kesildi", public: the lights are back (A = how many snips the makas made; never who or whom).</summary>
+        BlackoutEnded = 32,
+        /// <summary>"Elektrik Kesildi", to the holder only: Actor picked the makas up.</summary>
+        MakasTaken = 33,
+        /// <summary>"Elektrik Kesildi": a snip. To the victim: Target = me, A = prim cut, Actor = -1 (never who). To the holder:
+        /// Actor = me, Target = the victim, A = prim cut (and gained).</summary>
+        Snipped = 34,
     }
 
     public enum BlameReason : byte
@@ -419,6 +448,9 @@ namespace BirimizKovulacak.Core
         Fired = 9,
         /// <summary>Prim burned on a prank (removed from the game; Other = the prank's target or -1).</summary>
         Prank = 10,
+        /// <summary>"Elektrik Kesildi": the makas cut prim (negative for the victim, Other = the holder; positive for the
+        /// holder, Other = the victim).</summary>
+        Snip = 11,
     }
 
     public enum MessageKind : byte
@@ -460,6 +492,9 @@ namespace BirimizKovulacak.Core
         /// <summary>Kasa Sayımı: N1 = prim missing from every room's envelopes together ("Kasalardan toplam N prim eksik"):
         /// no names, no rooms, no number of thieves.</summary>
         CountMissing = 11,
+        /// <summary>"Elektrik Kesildi": N1 = how many times the makas cut in the dark ("Karanlıkta makas N kez kesti"): no
+        /// names, no amounts. In the dossier of the segment after the shift.</summary>
+        Snips = 12,
     }
 
     public enum BallotKind : byte { None = 0, Meeting = 1, Crisis = 2, Final = 3 }

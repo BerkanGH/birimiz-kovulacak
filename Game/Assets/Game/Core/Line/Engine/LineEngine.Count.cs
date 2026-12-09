@@ -138,12 +138,13 @@ namespace BirimizKovulacak.Core
                     for (int i = 0; i < room.Bundles; i++)
                         if (room.State[i] == LineBundle.Machine) due = Math.Min(due, room.DoneAt[i]);
             if (BoardPlay && !board.LockNoted) due = Math.Min(due, board.LockAt);
+            if (BoardPlay) due = Math.Min(due, BlackoutDue());
             if (OfferPlay) due = Math.Min(due, OfferDue());
             return due;
         }
 
         /// <summary>Whatever the rooms do by themselves up to <paramref name="time"/>: counted bundles, sealed rooms (every
-        /// room sealed: the early finish), the board's lock.</summary>
+        /// room sealed: the early finish), the hall's blackout, the board's lock.</summary>
         private void RoomStep(double time)
         {
             if (Phase != LinePhase.TaskPlay || Current == null) return;
@@ -166,6 +167,8 @@ namespace BirimizKovulacak.Core
                 }
                 CountFinishCheck();
             }
+            // the hall's blackout: the lights go out / come back
+            BlackoutStep(time);
             if (BoardPlay && !board.LockNoted && board.LockAt <= time)
             {
                 board.LockNoted = true;

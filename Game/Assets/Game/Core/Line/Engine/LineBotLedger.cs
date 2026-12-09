@@ -75,6 +75,13 @@ namespace BirimizKovulacak.Core
         readonly bool[] ofRoom = new bool[N], ofOpened = new bool[N], ofSawAccept = new bool[N];
         int ofPrice = -1, ofThreshold = -1, ofMin = -1, ofMax = -1;
 
+        // The hall's blackout (shared rooms): the snips I made (whom, how much), the colleagues I found near a snip I heard
+        // (and whether a snip was on me), the public count of snips and their size
+        readonly int[] bkCutBy = new int[N];
+        readonly bool[] bkSuspect = new bool[N];
+        bool bkVictim;
+        int bkSnips = -1, bkAmount = 2;
+
         // Weekend Shift (public roster)
         bool wsKnown;
         readonly bool[] wsRoster = new bool[N];
@@ -91,6 +98,10 @@ namespace BirimizKovulacak.Core
         readonly int[] transferNet = new int[N];
         readonly int[] prankSpent = new int[N];
         int transfersSeen = -1, pranksSeen = -1;
+
+        /// <summary>The hall's blackout: the share of a snip a suspect is credited with (a colleague I found near a snip I
+        /// heard; near a snip on me).</summary>
+        public const double SuspectWeight = 0.5, VictimSuspectWeight = 0.75;
 
         public LineBotLedger(int me)
         {
@@ -110,10 +121,12 @@ namespace BirimizKovulacak.Core
             stShare = stTaker = stCash = stSkip = -1;
             ccKnown = false; ccRoomBonus = ccMissing = -1; ccMine = 0;
             ofKnown = ofRevealed = ofDeal = false; ofPrice = ofThreshold = ofMin = ofMax = -1;
+            bkVictim = false; bkSnips = -1; bkAmount = 2;
             for (int i = 0; i < N; i++)
             {
                 ccRoom[i] = ccOpened[i] = false; ccSeen[i] = 0;
                 ofRoom[i] = ofOpened[i] = ofSawAccept[i] = false;
+                bkCutBy[i] = 0; bkSuspect[i] = false;
                 seated[i] = fired[i] = cbGroup[i] = pcGroup[i] = pcCaught[i] = wsRoster[i] = invGuilty[i] = false;
                 cbChoice[i] = pcChoice[i] = pcWhistler[i] = invTarget[i] = -1;
                 desk[i] = transferNet[i] = prankSpent[i] = 0;
@@ -155,6 +168,16 @@ namespace BirimizKovulacak.Core
                     ofDeal = o.Rung && o.Deal;
                     ofPrice = o.Price;
                 }
+            }
+            var bo = t != null && t.Board != null ? t.Board.Blackout : null;
+            if (bo != null)
+            {
+                // the blackout: my own snips exactly; who I found near a snip I heard (a weak suspicion), the count when public
+                bkAmount = Math.Max(0, bo.SnipAmount);
+                foreach (var s in bo.Mine) if (s != null && Seat(s.Victim)) bkCutBy[s.Victim] = Math.Max(bkCutBy[s.Victim], s.Amount);
+                if (bo.Cut.Count > 0) bkVictim = true;
+                foreach (int id in bo.Suspects) if (Seat(id) && id != me) bkSuspect[id] = true;
+                if (bo.Snips >= 0) bkSnips = bo.Snips;
             }
             if (t != null && t.Revealed)
             {
@@ -415,6 +438,17 @@ namespace BirimizKovulacak.Core
                 for (int id = 0; id < N; id++) { if (seated[id]) players++; if (seated[id] && wsRoster[id]) volunteers++; }
                 int skipPay = volunteers < LineConfig.ShiftNeeded(players) ? c.ShiftFailSkipPay : shiftSkipPay;
                 for (int id = 0; id < N; id++) if (seated[id] && !wsRoster[id]) est[id] += skipPay;
+            }
+
+            // The hall's blackout: the prim I cut myself left its victims; a colleague I found near a snip I heard may hold the
+            // makas (a weak signal: half a snip each, three quarters when the snip was on me; nothing while I hold the makas)
+            bool holder = false;
+            for (int id = 0; id < N; id++) if (bkCutBy[id] > 0) holder = true;
+            for (int id = 0; id < N; id++)
+            {
+                if (!seated[id] || id == me) continue;
+                est[id] -= bkCutBy[id];
+                if (!holder && bkSuspect[id] && bkSnips != 0) est[id] += (bkVictim ? VictimSuspectWeight : SuspectWeight) * bkAmount;
             }
 
             // Investigations (legacy rules; opening a file moves no money)

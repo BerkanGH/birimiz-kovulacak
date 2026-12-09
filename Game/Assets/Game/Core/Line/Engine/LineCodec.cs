@@ -102,6 +102,20 @@ namespace BirimizKovulacak.Core
                         hash = (hash ^ (o.Deal ? 1u : 0u)) * 1099511628211UL;
                         if (o.Paid != null) foreach (int id in o.Paid) hash = (hash ^ (uint)(id + 16)) * 1099511628211UL;
                     }
+                // shared rooms, the hall's blackout: the makas's holder and its snips (none without one)
+                if (copy.Blackout != null)
+                {
+                    var bo = copy.Blackout;
+                    hash = (hash ^ (uint)(bo.Holder + 32)) * 1099511628211UL;
+                    if (bo.Snips != null)
+                        foreach (var x in bo.Snips)
+                        {
+                            if (x == null) continue;
+                            hash = (hash ^ (uint)x.Holder) * 1099511628211UL;
+                            hash = (hash ^ (uint)x.Victim) * 1099511628211UL;
+                            hash = (hash ^ (uint)x.Amount) * 1099511628211UL;
+                        }
+                }
             }
             return hash;
         }
@@ -235,22 +249,22 @@ namespace BirimizKovulacak.Core
         private static void WriteCallStatus(BinaryWriter w, CallStatus v) { WriteEnum(w, (byte)v, 3, "CallStatus"); }
         private static CallEndReason ReadCallEndReason(BinaryReader r) { return (CallEndReason)ReadEnum(r, 5, "CallEndReason"); }
         private static void WriteCallEndReason(BinaryWriter w, CallEndReason v) { WriteEnum(w, (byte)v, 5, "CallEndReason"); }
-        private static LineVerb ReadLineVerb(BinaryReader r) { return (LineVerb)ReadEnum(r, 21, "LineVerb"); }
-        private static void WriteLineVerb(BinaryWriter w, LineVerb v) { WriteEnum(w, (byte)v, 21, "LineVerb"); }
+        private static LineVerb ReadLineVerb(BinaryReader r) { return (LineVerb)ReadEnum(r, 22, "LineVerb"); }
+        private static void WriteLineVerb(BinaryWriter w, LineVerb v) { WriteEnum(w, (byte)v, 22, "LineVerb"); }
         private static LineFailure ReadLineFailure(BinaryReader r) { return (LineFailure)ReadEnum(r, 25, "LineFailure"); }
         private static void WriteLineFailure(BinaryWriter w, LineFailure v) { WriteEnum(w, (byte)v, 25, "LineFailure"); }
         private static LineAudience ReadLineAudience(BinaryReader r) { return (LineAudience)ReadEnum(r, 2, "LineAudience"); }
         private static void WriteLineAudience(BinaryWriter w, LineAudience v) { WriteEnum(w, (byte)v, 2, "LineAudience"); }
-        private static LineEventType ReadLineEventType(BinaryReader r) { return (LineEventType)ReadEnum(r, 30, "LineEventType"); }
-        private static void WriteLineEventType(BinaryWriter w, LineEventType v) { WriteEnum(w, (byte)v, 30, "LineEventType"); }
+        private static LineEventType ReadLineEventType(BinaryReader r) { return (LineEventType)ReadEnum(r, 34, "LineEventType"); }
+        private static void WriteLineEventType(BinaryWriter w, LineEventType v) { WriteEnum(w, (byte)v, 34, "LineEventType"); }
         private static BlameReason ReadBlameReason(BinaryReader r) { return (BlameReason)ReadEnum(r, 11, "BlameReason"); }
         private static void WriteBlameReason(BinaryWriter w, BlameReason v) { WriteEnum(w, (byte)v, 11, "BlameReason"); }
-        private static PrimReason ReadPrimReason(BinaryReader r) { return (PrimReason)ReadEnum(r, 10, "PrimReason"); }
-        private static void WritePrimReason(BinaryWriter w, PrimReason v) { WriteEnum(w, (byte)v, 10, "PrimReason"); }
+        private static PrimReason ReadPrimReason(BinaryReader r) { return (PrimReason)ReadEnum(r, 11, "PrimReason"); }
+        private static void WritePrimReason(BinaryWriter w, PrimReason v) { WriteEnum(w, (byte)v, 11, "PrimReason"); }
         private static MessageKind ReadMessageKind(BinaryReader r) { return (MessageKind)ReadEnum(r, 3, "MessageKind"); }
         private static void WriteMessageKind(BinaryWriter w, MessageKind v) { WriteEnum(w, (byte)v, 3, "MessageKind"); }
-        private static DossierKind ReadDossierKind(BinaryReader r) { return (DossierKind)ReadEnum(r, 11, "DossierKind"); }
-        private static void WriteDossierKind(BinaryWriter w, DossierKind v) { WriteEnum(w, (byte)v, 11, "DossierKind"); }
+        private static DossierKind ReadDossierKind(BinaryReader r) { return (DossierKind)ReadEnum(r, 12, "DossierKind"); }
+        private static void WriteDossierKind(BinaryWriter w, DossierKind v) { WriteEnum(w, (byte)v, 12, "DossierKind"); }
         private static BallotKind ReadBallotKind(BinaryReader r) { return (BallotKind)ReadEnum(r, 3, "BallotKind"); }
         private static void WriteBallotKind(BinaryWriter w, BallotKind v) { WriteEnum(w, (byte)v, 3, "BallotKind"); }
         private static FiringDecision ReadFiringDecision(BinaryReader r) { return (FiringDecision)ReadEnum(r, 5, "FiringDecision"); }
@@ -696,6 +710,17 @@ namespace BirimizKovulacak.Core
             w.Write(v.OfferNearRange);
             w.Write(v.OfferScreenRange);
             w.Write(v.RoomOfferMinPlay);
+            w.Write(v.BlackoutChance);
+            w.Write(v.BlackoutSeconds);
+            w.Write(v.BlackoutMinSeconds);
+            w.Write(v.BlackoutStartMin);
+            w.Write(v.BlackoutStartMax);
+            w.Write(v.BlackoutLockMargin);
+            w.Write(v.SnipAmount);
+            w.Write(v.SnipMax);
+            w.Write(v.SnipHold);
+            w.Write(v.SnipRange);
+            w.Write(v.BlackoutSightRange);
         }
         internal static LineConfig ReadLineConfig(BinaryReader r)
         {
@@ -824,6 +849,17 @@ namespace BirimizKovulacak.Core
             v.OfferNearRange = r.ReadSingle();
             v.OfferScreenRange = r.ReadSingle();
             v.RoomOfferMinPlay = r.ReadSingle();
+            v.BlackoutChance = r.ReadSingle();
+            v.BlackoutSeconds = r.ReadSingle();
+            v.BlackoutMinSeconds = r.ReadSingle();
+            v.BlackoutStartMin = r.ReadSingle();
+            v.BlackoutStartMax = r.ReadSingle();
+            v.BlackoutLockMargin = r.ReadSingle();
+            v.SnipAmount = r.ReadInt32();
+            v.SnipMax = r.ReadInt32();
+            v.SnipHold = r.ReadSingle();
+            v.SnipRange = r.ReadSingle();
+            v.BlackoutSightRange = r.ReadSingle();
             return v;
         }
 
@@ -1563,6 +1599,7 @@ namespace BirimizKovulacak.Core
             w.Write(v.EraseHold);
             w.Write(v.ErasesLeft);
             WriteList(w, v.Seen, (b, x) => { WriteLineEraseView(b, x); });
+            WriteLineBlackoutView(w, v.Blackout);
         }
         internal static LineBoardView ReadLineBoardView(BinaryReader r)
         {
@@ -1577,6 +1614,94 @@ namespace BirimizKovulacak.Core
             v.EraseHold = r.ReadSingle();
             v.ErasesLeft = r.ReadInt32();
             v.Seen = ReadList(r, b => ReadLineEraseView(b));
+            v.Blackout = ReadLineBlackoutView(r);
+            return v;
+        }
+
+        internal static void WriteLineBlackoutView(BinaryWriter w, LineBlackoutView v)
+        {
+            w.Write(v != null); if (v == null) return;
+            w.Write(v.Start);
+            w.Write(v.End);
+            w.Write(v.Dark);
+            w.Write(v.Over);
+            w.Write(v.Spot);
+            w.Write(v.Taken);
+            w.Write(v.Holding);
+            w.Write(v.Snips);
+            w.Write(v.SnipMax);
+            w.Write(v.SnipAmount);
+            w.Write(v.SnipHold);
+            w.Write(v.SnipRange);
+            w.Write(v.SightRange);
+            WriteList(w, v.Mine, (b, x) => { WriteLineSnipView(b, x); });
+            WriteList(w, v.Cut, (b, x) => { WriteLineSnipView(b, x); });
+            WriteList(w, v.Suspects, (b, x) => { b.Write(x); });
+        }
+        internal static LineBlackoutView ReadLineBlackoutView(BinaryReader r)
+        {
+            if (!ReadBool(r)) return null;
+            var v = new LineBlackoutView();
+            v.Start = r.ReadDouble();
+            v.End = r.ReadDouble();
+            v.Dark = ReadBool(r);
+            v.Over = ReadBool(r);
+            v.Spot = r.ReadInt32();
+            v.Taken = ReadBool(r);
+            v.Holding = ReadBool(r);
+            v.Snips = r.ReadInt32();
+            v.SnipMax = r.ReadInt32();
+            v.SnipAmount = r.ReadInt32();
+            v.SnipHold = r.ReadSingle();
+            v.SnipRange = r.ReadSingle();
+            v.SightRange = r.ReadSingle();
+            v.Mine = ReadList(r, b => ReadLineSnipView(b));
+            v.Cut = ReadList(r, b => ReadLineSnipView(b));
+            v.Suspects = ReadList(r, b => b.ReadInt32());
+            return v;
+        }
+
+        internal static void WriteLineSnipView(BinaryWriter w, LineSnipView v)
+        {
+            w.Write(v != null); if (v == null) return;
+            w.Write(v.Holder);
+            w.Write(v.Victim);
+            w.Write(v.Amount);
+            w.Write(v.Time);
+        }
+        internal static LineSnipView ReadLineSnipView(BinaryReader r)
+        {
+            if (!ReadBool(r)) return null;
+            var v = new LineSnipView();
+            v.Holder = r.ReadInt32();
+            v.Victim = r.ReadInt32();
+            v.Amount = r.ReadInt32();
+            v.Time = r.ReadDouble();
+            return v;
+        }
+
+        internal static void WriteLineBlackoutResult(BinaryWriter w, LineBlackoutResult v)
+        {
+            w.Write(v != null); if (v == null) return;
+            w.Write(v.Start);
+            w.Write(v.End);
+            w.Write(v.Spot);
+            w.Write(v.Holder);
+            w.Write(v.GrabAt);
+            WriteList(w, v.Snips, (b, x) => { WriteLineSnipView(b, x); });
+            WriteList(w, v.Noted, (b, x) => { b.Write(x); });
+        }
+        internal static LineBlackoutResult ReadLineBlackoutResult(BinaryReader r)
+        {
+            if (!ReadBool(r)) return null;
+            var v = new LineBlackoutResult();
+            v.Start = r.ReadDouble();
+            v.End = r.ReadDouble();
+            v.Spot = r.ReadInt32();
+            v.Holder = r.ReadInt32();
+            v.GrabAt = r.ReadDouble();
+            v.Snips = ReadList(r, b => ReadLineSnipView(b));
+            v.Noted = ReadList(r, b => b.ReadInt32());
             return v;
         }
 
@@ -1887,6 +2012,7 @@ namespace BirimizKovulacak.Core
             w.Write(v.SharedRooms);
             WriteList(w, v.Erases, (b, x) => { WriteLineEraseView(b, x); });
             WriteList(w, v.Offers, (b, x) => { WriteLineOfferResult(b, x); });
+            WriteLineBlackoutResult(w, v.Blackout);
         }
         internal static LineWeekResult ReadLineWeekResult(BinaryReader r)
         {
@@ -1917,6 +2043,7 @@ namespace BirimizKovulacak.Core
             v.SharedRooms = ReadBool(r);
             v.Erases = ReadList(r, b => ReadLineEraseView(b));
             v.Offers = ReadList(r, b => ReadLineOfferResult(b));
+            v.Blackout = ReadLineBlackoutResult(r);
             return v;
         }
 

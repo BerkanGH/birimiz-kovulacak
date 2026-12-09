@@ -7,9 +7,10 @@ namespace BirimizKovulacak.Core.Tests.Line
     /// <summary>Shared rooms: "Nöbet Panosu" (docs/V6_SHARED_ROOMS.md), the Weekend Shift played on the hall's board.</summary>
     public class LineBoardTests
     {
+        /// <summary>The hall without its blackout (the board alone; "Elektrik Kesildi" has LineBlackoutTests).</summary>
         static LineTest Hall(int count = 4, int seed = 731, System.Action<LineConfig> configure = null)
         {
-            return LineCashCountTests.Rooms(count, seed, configure);
+            return LineCashCountTests.Rooms(count, seed, c => { c.BlackoutChance = 0f; configure?.Invoke(c); });
         }
 
         /// <summary>Clean tasks 1 and 2 (nobody pockets), meeting 1, and the start of the board.</summary>

@@ -2,7 +2,7 @@
 
 > **Durum: DENEY (v3).** Kurallar `V5_DESIGN.md` (v5.3, `v5.3-kayit`) üzerine kurulu; bu belge **ortak odaları** ve üç
 > görevi anlatır: 1. görevde **Müşteri Teklifi** (Müşteri Odası, §14), 2. görevde **Kasa Sayımı** (Kasa Odası), 3. görevde
-> **Nöbet Panosu** (Ortak Salon). Her şey lobi anahtarı
+> **Nöbet Panosu** (Ortak Salon), onun içinde **Elektrik Kesildi** olayı (karanlık ve makas, §15). Her şey lobi anahtarı
 > **`SharedRooms`** ("Ortak odalar") arkasında; bu dalda varsayılan **açık**. Kapalıyken oyun, testler ve LineSim v5.3 ile
 > birebir aynıdır. Motorun kesin kuralları: `V5_ENGINE_SPEC.md` §24.
 
@@ -314,8 +314,7 @@ Ekran görüntüleri: `Builds/mock/r2b_1920` (tavan, zemin, kasa kapısı).
 - **İnsan testi** (en önemlisi): 4–6 kişi, bir maç ortak odalar açık, bir maç kapalı. Bakılacaklar §11'de.
 - **Doğum Günü Zarfı (grup):** bütün ekip müdürün hediyesi için zarfa para koyar; zarf dolarsa herkes prim alır.
   Ayartma: koyuyormuş gibi yapıp koymamak ya da zarftan almak. Kanıt: sıradakinin gördüğü.
-- **Kaos olayları** (görev sırasında, odalara gelen): **Elektrik Kesildi** (ışıklar birkaç saniye söner, görme kuralı
-  çalışmaz), **Müdür Geçiyor** (o an cebe atan müdüre görünür), **Sıcak Dosya** (görev bitince kimin elindeyse +1 suç).
+- **Kaos olayları** (görev sırasında, odalara gelen): ~~Elektrik Kesildi~~ (yapıldı: §15, Brief 3), **Müdür Geçiyor** (o an cebe atan müdüre görünür), **Sıcak Dosya** (görev bitince kimin elindeyse +1 suç).
 - Kitin eksenlerini Blender'da pişirip `Rebase`'i kaldırmak; gerçek bir "cebe koyma" animasyonu.
 
 ## 14. Müşteri Teklifi (1. görev, Brief 2)
@@ -550,3 +549,167 @@ Analist'in yüksek iddiası yalancıyı ele verir (v3, §14.7: sözleşme önce 
   görünüşü (ikili, üçlü), giriş kartı, terminal açık (Analist), omuzdan okuma (Satışçı), komisyon halkası (R) ve "Gördün"
   bildirimi, not tahtası iddiası, fiyat panosu, kahve, müşteri kalkıp gidiyor (üç kare), anlaşma (zil, konfeti), açılış
   kartı, komisyon dosyası (bilgisayar), İngilizce örnekler. Koşuların `shots/*offer_*` kareleri de var.
+
+## 15. Elektrik Kesildi (Nöbet Panosu sırasında karanlık ve makas, Brief 3)
+
+`SharedRooms` açıkken 3. görevde (Nöbet Panosu, Ortak Salon) salonun ışıkları bir kez söner. Karanlıkta herkes aynı gri
+fasulye, isim yok; sesler duyuluyor. Salonda bir **makas** belirir: ilk alan gizlice tutar ve karanlıkta iki kişiye kadar
+"ÇAT!" diye prim keser. Kimse kimin kestiğini görmez; ışıklar gelince yerlerden, seslerden ve ÇAT'ın yönünden tahmin
+edilir. Bıçak değil makas: kimse oyundan çıkmaz, yalnızca prim el değiştirir. Motorun kesin kuralları:
+`V5_ENGINE_SPEC.md` §24.5.
+
+Bu dalda `BlackoutChance` = 1,0 (her maçta olur; deneme için). Plan: ileride bir **olay havuzu** (Elektrik Kesildi, Müdür
+Geçiyor, Sıcak Dosya, …) her maçta birini ya da hiçbirini seçecek; şans o zaman havuzdaki ağırlık olur.
+
+### 15.1 Kurallar
+
+- **Ne zaman:** Nöbet Panosu'nun oyun süresinin %30–60'ı arasında, maçın tohumundan ayrı bir zarla seçilen bir anda,
+  20 sn. Işıklar pano kilidinden en az 10 sn önce gelir; pencere sığmazsa karanlık kısalır (en az 8 sn, daha kısası hiç
+  olmaz). Karanlığın uzunluğu `DurationScale` ile ölçeklenmez: `-DurationScale 0.3` koşularında Pano 50 sn (taban), kilit
+  45. sn, karanlık 15.–35. sn (tam 20 sn); gerçek sürede (75 sn) 22,5.–40. sn arasında başlar.
+- **Karanlıkta:** kırmızı çıkış tabelaları ve salonun batı duvarındaki yüksek pencerelerden soluk ay ışığı; her fasulye
+  aynı gri (renk, aksesuar, isim etiketi yok); HUD'da yalnızca "ELEKTRİK KESİLDİ" ve geri sayım (makas sendeyse "Makas
+  sende" ve istemler). Pano kullanılamaz (motor yazma / kaldırma / silmeyi reddeder). Sesler aynen duyulur (mekânsal oda
+  sesi). Karanlıkta görme ~2,5 m (`BlackoutSightRange`: ışıklar gelince "kim kurbanın yanındaydı" testinde).
+- **Makas:** ışıklar sönünce salonun 8 noktasından birinde (zarla; kahve masası, mutfak masası, yerde 6 nokta) soluk bir
+  parıltıyla belirir. Yanında E: ilk alan tutar. Elde görünmez; tutanın HUD'unda "Makas sende" ve kesme istemi. Başkaları
+  makasın alındığını yalnızca parıltının söndüğünden anlar.
+- **Kesme:** tutan 1,5 m içindeki birine dönüp R'yi 0,8 sn basılı tutar → yüksek, mekânsal bir "ÇAT!" (yakındaki herkes
+  duyar) → kurban `SnipAmount` (2) prim kaybeder (0'ın altına inmez), tutan gerçekten kesileni kazanır. Karanlık başına en
+  çok `SnipMax` (2) kesme, her biri başka birine. Tutuş halkası yalnızca tutanın ekranında; başkası R tutuşunu görmez.
+- **Bildirimler:** kurban: "Karanlıkta biri primini kesti: −2." (kim, asla). Tutan: karanlıkta isimsiz "Kestin: +2."; ışıklar
+  gelince "Kestin: Mavi, +2." (renk adı ancak ışıklar gelince).
+- **Dosya yok:** karanlıkta kimse bir kesmeye tanık olmaz (olayın amacı bu). Çıkarım ışıklar gelince konumlardan, seslerden
+  ve ÇAT'ın yönünden.
+- **Işıklar gelince:** renkler döner, makas kaybolur; herkese "Işıklar geldi." ve kaç kesme olduğu. Toplantı ve final
+  dosyasında herkese açık satır: "Karanlıkta makas {0} kez kesti." (hiç kesmediyse "Karanlıkta makas hiç kesmedi.").
+  Sonuçlarda her şey: tutan, ne zaman aldığı, her kesme (kim, kimi, ne kadar). LineStory: "Makas Eli" ödülü ("Karanlıkta
+  2 kez kesti: 4 prim.") ve manşet ("Karanlıktaki makas: Mavi. Kesilenler: Sarı ve Yeşil, toplam 4 prim.").
+- Prim her yerde olduğu gibi gizli: yalnızca kurban ve tutan kendi değişikliğini öğrenir.
+
+### 15.2 Sayılar (`line_config.json`, ConfigVersion 13)
+
+| Sayı | Değer | Anahtar |
+|---|---|---|
+| Olma şansı | 1,0 (bu dalda; plan: olay havuzu) | `BlackoutChance` |
+| Süre | 20 sn, sığmazsa en az 8 sn | `BlackoutSeconds`, `BlackoutMinSeconds` |
+| Başlangıç penceresi | oyunun %30–60'ı | `BlackoutStartMin`, `BlackoutStartMax` |
+| Kilitten önce | ≥ 10 sn | `BlackoutLockMargin` |
+| Kesme | −2 / +2 prim, en çok 2, her biri başka birine | `SnipAmount`, `SnipMax` |
+| Kesme tutuşu, erim | R 0,8 sn, ≤ 1,5 m | `SnipHold`, `SnipRange` |
+| Karanlıkta görme | 2,5 m | `BlackoutSightRange` |
+
+### 15.3 Motor
+
+- Karanlık, Nöbet Panosu'nun oyununda bir olay: pano başlarken (kilit anı belli) çekilir, odaların saatine (`Tick`'in
+  bir sonraki anı) girer. Kendi zarı (`seed × 1566083941 + 0x0B1AC7`): maçın geri kalanı aynı zarları çeker; anahtar
+  kapalıyken ya da `BlackoutChance` 0 iken hiçbir şey değişmez (v5 ve Brief 2 kimliği).
+- Fiil `LineVerb.Blackout` (A = `Grab` / `Snip`, Target = kurban). Host gövdeyi denetler (makasın yanında mı, kurban
+  erimde mi, R tutuşu gövdede görüldü mü) ve motor kuralları (karanlık mı, tutan o mu, sınır, aynı kurban, kendisi).
+- Olaylar: `BlackoutStarted` / `BlackoutEnded` herkese (bitişte A = kesme sayısı), `MakasTaken` yalnızca tutana,
+  `Snipped` kurbana (kim yok: Actor −1) ve tutana (kurban ve miktar). Prim kaydı `PrimReason.Snip`.
+- Görünüm `LineBoardView.Blackout` (ışıklar söndükten sonra): pencere, karanlık / bitti, makasın noktası, alındı mı
+  (parıltı söndü, herkese), bende mi, kesme sayısı (−1: ışıklar gelene kadar gizli), kurallar, benim kesmelerim, bana
+  yapılan kesmeler (kim yok), kuşkularım.
+- Ortak "kim yakındaydı" sinyali: host ışıklar gelince `ReportRoom(gözlemci, LineRoomFact.SnipNear, şüpheli)` bildirir
+  (kurban: kesme anında yanındakiler; ÇAT'ı duyan öbürleri: ışıklar geldiğinde kurbanın 2,5 m yakınındakiler). Bu
+  yalnızca gözlemcinin görünümüne ve botların tahminine girer; dosya ya da suç doğmaz.
+- Sonuç `LineWeekResult.Blackout` (pencere, nokta, tutan, alma anı, kesmeler, kuşkular); hash'e tutan ve kesmeler
+  karışır (karanlık yoksa hiçbir şey).
+
+### 15.4 Botlar (`LineBot.Blackout.cs`, gövde `RoomAgent.Blackout.cs`)
+
+- Işıklar sönünce bot haftalık bir zarla makasa gider: Açgözlü %90 (ve hızlı: tepki 0,3–0,8 sn, gövde koşar), Karışık
+  %45, Dürüst %12. Makasın yanına varınca alır (biri önce aldıysa vazgeçer).
+- **Tutan:** Açgözlü `SnipMax` kadar, Karışık bir kez keser, Dürüst hiç kesmez (yalnızca tutar). Hedef: kendi defterine
+  (`LineBotLedger`) göre en zengin rakip, ya da hemen erimdeki neredeyse onun kadar zengin biri (1,5 prim içinde); gövde
+  ona yürür (`GoalHunt`), erimdeyken R tutuşunu gösterir. Tutan karanlıkta hiç konuşmaz (ses yerini ele verir).
+- **Öbürleri:** dolaşır, ara sıra konuşur ("Kim var orada?", "Işıkları kim kapattı?", ÇAT'tan sonra "Bir şey kırıldı mı?",
+  kurban "Biri primimi kesti!"), duyduğu ÇAT'tan 2,5 m uzaklaşır. Işıklar gelince bazen "Makas bende değildi." (doğruysa)
+  ya da "Oh, ışıklar geldi."; Dürüst tutan bunu asla söylemez (susar, yalan söylemez), Açgözlü / Karışık tutan söyleyebilir.
+- **Zayıf sinyal:** bot, kuşkulandığı her kişiye (ışıklar gelince kurbanın yanında bulduğu, kurbansa kesme anında
+  yanındakiler) defterinde bir kesmenin yarısı kadar (kurbansa dörtte üçü) gizli gelir yazar; kendi kestiklerini tam bilir.
+  Oy tahmini "en zengini kov" olduğu için bu, tutanı biraz daha aday yapar.
+
+### 15.5 LineSim `--rooms` ve ayar
+
+`BlackoutModel` (`Tools/LineSim/Rooms.cs`, `Models()` listesinde bir satır): makasa giden botun tepkisi (Açgözlü 0,3–0,8 sn,
+öbürleri 0,8–2 sn) + 2–10 m yürüme (1,6 m/sn); tutan hedefine seçtikten 1,5–5 sn sonra erişir; ÇAT'ı kurban her zaman,
+öbürleri 0,6 olasılıkla duyar; kurban kesme anında yanındakilerden kuşkulanır (tutan her zaman, başkası 0,2), ÇAT'ı duyan
+öbürleri ışıklar geldiğinde kurbanın yanında bulduklarından (tutan 0,35, başkası 0,15). Model karanlık penceresinde
+0,25 sn'de bir motoru yoklar (motorun oda saati LineSim döngüsüne görünmüyor); `BlackoutChance` 0 iken yoklamaz, sonuçlar
+Brief 2'ninkiyle aynı kalır.
+
+Sonuç (pSee 0,35, hücre başı 1000 maç, tohumlar 5000..5999; `Tools/LineSim/rooms-sim.txt`); kazanma payı %, önce = Brief 2
+(karanlık yok), sonra = Elektrik Kesildi ile:
+
+| Hücre | Açgözlü önce → sonra (kovulma) | Dürüst önce → sonra | Karışık önce → sonra | Makas alındı | Kesme / karanlık | Tutanın kazanma payı (adil) |
+|---|---|---|---|---|---|---|
+| 4 yarı | 35,2 → 35,3 (%45,7) | 14,8 → 14,8 | – | %95 | 1,70 | 31,4 (25) |
+| 4 tek açgözlü | 11,6 → 12,1 (%87,9) | 29,5 → 29,3 | – | %94 | 1,62 | 13,6 (25) |
+| 4 karışık | – | – | 25 → 25 | %92 | 0,92 | 47,2 (25) |
+| 4 lobi | 28,9 → 27,1 (%72,1) | 5,5 → 7,9 | 60,1 → 57,2 | %96 | 1,58 | 26,4 (25) |
+| 5 yarı | 16,7 → 17,5 (%68,6) | 23,2 → 22,5 | – | %97 | 1,77 | 16,8 (20) |
+| 5 tek açgözlü | 3,5 → 3,0 (%96,9) | 24,1 → 24,3 | – | %95 | 1,51 | 7,0 (20) |
+| 5 karışık | – | – | 20 → 20 | %96 | 0,96 | 30,9 (20) |
+| 5 lobi | 15,5 → 16,0 (%77,9) | 16,7 → 17,6 | 35,6 → 32,9 | %100 | 1,81 | 18,2 (20) |
+| 6 yarı | 21,0 → 21,0 (%59,2) | 12,4 → 12,4 | – | %98 | 1,81 | 21,5 (16,7) |
+| 6 tek açgözlü | 8,3 → 7,6 (%91,4) | 18,3 → 18,5 | – | %94 | 1,46 | 8,7 (16,7) |
+| 6 karışık | – | – | 16,7 → 16,7 | %97 | 0,97 | 32,4 (16,7) |
+| 6 lobi | 21,7 → 22,4 (%63,7) | 6,2 → 7,1 | 22,1 → 20,5 | %99,5 | 1,75 | 26,8 (16,7) |
+
+1. **Açgözlü Brief 2'nin en çok ~1 puan üstünde:** en büyük artış 5 kişi yarı (+0,8) ve 6 kişi lobi (+0,7); 4 kişi lobide
+   −1,8. Hücre başı 1000 maçta bir politikanın payının istatistik oynaması ±1–1,5 puan; artışlar bu gürültünün içinde.
+   Öbür görme olasılıklarında (`rooms-sim.txt`'in pSee 0,2 ve 0,5 bölümleri) en büyük artışlar 5 kişi lobi +1,1 / +1,2 ve
+   6 kişi lobi +1,0 (pSee 0,2); öbür hücreler −2,0 ile +0,6 arası. Her hücrede en çok kovulan Açgözlü; en iyi politika
+   yalnızca bir hücrede değişti (pSee 0,35, 6 kişi lobi: Karışık → Açgözlü, aşağıda 2), Dürüst hiçbir yerde yeni birinci
+   olmadı.
+2. **En çok kovulan yine Açgözlü** (her hücrede %46–97). **Dürüst en iyi değil** (lobilerde 7,9 / 17,6 / 7,1; 5 kişi
+   lobide Karışık 32,9 ile birinci). 6 kişi lobide Açgözlü (22,4) Karışık'ı (20,5) 1,9 puan geçti (Brief 2'de 21,7 / 22,1);
+   hedeflerin dışında değil ama insan testinde bakılmalı (§11).
+3. **Tutan ortalama kazanıyor, maçı tek başına belirlemiyor:** tutan karanlık başına ~3,4 prim kazanıyor (kurbanlar o
+   kadar kaybediyor; Karışık tutan bir kez kestiği için ~1,9). Tutanın kazanma payı politikasının kendi payına yakın
+   (4 kişi yarıda Açgözlü tutan 33,3, Açgözlü genel 35,3; tutanların çoğu Açgözlü ve onlar zaten kovuluyor: yarı / tek
+   açgözlü / lobi hücrelerinde tutanların %58–79'u kovuluyor). Herkesin aynı oynadığı Karışık masada makas büyük avantaj (4 / 5 / 6 kişide %47 / 31 / 32, adil
+   25 / 20 / 16,7): yine de tutanların yarısından çoğu kazanmıyor.
+4. **Kuşku:** karanlık başına 1,8–6,1 kuşku, %46–72'si tutana. Kurbanların kovulması gerçekçi karışımda %13–48 (kurban
+   çoğunlukla en zengin: botlar en zengini kesiyor ve en zengine oy veriyor).
+
+Denenenler (pSee 0,35, hücre başı 1000 maç; Açgözlü payı, Brief 2'ye göre fark):
+- **`SnipAmount` 1, `SnipMax` 2:** 6 kişi lobi 23,5 (+1,8, sınır dışı), 4 kişi tek açgözlü 11,7 (+0,1); Karışık masada
+  tutanın payı 36 / 27 / 26'ya iner. Reddedildi (6 kişi lobi).
+- **`SnipAmount` 2, `SnipMax` 1:** 4 kişi tek açgözlü 15,1 (+3,5), reddedildi.
+- **`SnipAmount` 1, `SnipMax` 1:** 4 kişi tek açgözlü 13,0 (+1,4), 6 kişi tek açgözlü 9,1 (+0,7); reddedildi.
+- **Kuşku modeli:** ilk modelde ÇAT'ı duyan herkes kesme anında kurbanın yanındakilerden kuşkulanıyordu; kurban
+  kendisinden kuşkulanılan kişi oluyordu (yanında hep kurban var) ve Açgözlü bazı hücrelerde +4,8 puan kazandı. Şimdiki
+  model (kurban kesme anındaki yanındakilerden, öbürleri ışıklar gelince kurbanın yanındakilerden; kurban asla şüpheli
+  değil) hem host'ta hem LineSim'de aynı.
+- **Yoklama:** model önce yalnızca botların uyandığı anlarda adım atıyordu; karanlığın başında adım olmadığı için makas
+  %11 alınıyordu. Artık karanlık penceresinde 0,25 sn'de bir yokluyor (%92–100).
+
+Başlangıç değerleri (`SnipAmount` 2, `SnipMax` 2) kaldı: her hücrede hedefler tutan tek bileşim bu.
+
+### 15.9 Kararlar ve Brief'ten sapmalar
+
+Brief'in açık bıraktığı ya da bilerek farklı yapılanlar (neden):
+- **Karanlığın süresi ölçeklenmez** (20 sn sabit, sığmazsa en az 8 sn): `-DurationScale 0.3` koşularında da olay tam
+  oynansın (Brief: "taban koy"). Pano 50 sn'lik tabanla 15.–35. sn arası karanlık, kilit 45. sn.
+- **Makasın yeri motorda:** motor 8 noktadan birini çeker (`LineBlackoutView.Spot`), salon noktayı dünyaya çevirir;
+  host alma mesafesini aynı noktadan denetler. Böylece yer tohumdan gelir ve sonuçlarda yazar.
+- **"Alındı" herkese açık** (`Taken`): parıltı sönünce herkes makasın alındığını görür; kimin aldığını değil.
+- **Kesme sayısı ışıklar gelene kadar gizli** (`Snips` = −1): ÇAT'ı duymayan da ışıklar gelince sayıyı öğrenir
+  (dosya satırı ve "Işıklar geldi" bildirimi). Hiç kesilmediyse satır "Karanlıkta makas hiç kesmedi." (Brief yalnızca
+  sayılı satırı söylüyordu; 0 için doğal Türkçe).
+- **Primi 0 olan birini kesmek** yine bir kesme sayılır (0 kazanç, `SnipMax`'tan düşer): tutan kurbanın primini bilemez,
+  bilgi sızmasın.
+- **Makas bırakılmaz / devredilmez:** Brief söylemiyor; basit tuttuk.
+- **"Kim yakındaydı" sinyali host kuralı** (§15.3): kurban kesme anında 2,5 m içindekilerden, ÇAT'ı duyan öbürleri
+  ışıklar gelince kurbanın 2,5 m yakınındakilerden kuşkulanır; kurban asla şüpheli değil (ilk denemede kurbanın
+  kendisi şüpheli oluyordu, §15.5).
+- **"Makas Eli" ödülünün sırası:** Kasa Faresi'nden hemen sonra (nadir hikâye önce). Ödüllerin sırası artık kendi
+  listesinde (`LineAwards.Priority`), tel değeri (13) sırayı belirlemiyor.
+- **Pano testleri** (`LineBoardTests`) `BlackoutChance` 0 ile koşuyor (karanlık panoyu durdurur; panonun kendi
+  kuralları ayrı sınanıyor), karanlık kendi testlerinde (`LineBlackoutTests`, 15 test).
+- **Tutan karanlıkta konuşmaz** ("konuşmaktan kaçınır": botlar için hiç konuşmamak); Dürüst tutan ışıklar gelince
+  "Makas bende değildi." demez (yalan olurdu), susar.
+- **LineSim yoklaması** (§15.5): modelin karanlıkta 0,25 sn'de bir adım atması (motorun oda saati döngüye görünmüyor).

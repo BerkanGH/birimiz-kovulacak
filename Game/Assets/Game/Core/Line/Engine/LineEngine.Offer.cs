@@ -245,7 +245,10 @@ namespace BirimizKovulacak.Core
         public bool ReportRoom(int player, int fact, int value, double time)
         {
             Tick(time);
-            if (!OfferPlay || !HasSeat(player)) return false;
+            if (!HasSeat(player)) return false;
+            // the hall's blackout (Nöbet Panosu): a colleague found near a snip the player heard
+            if (fact == LineRoomFact.SnipNear) return BlackoutNoted(player, value, time);
+            if (!OfferPlay) return false;
             var room = OfferRoomOf(player);
             if (room == null || room.Rung) return false;
             switch (fact)

@@ -1115,3 +1115,52 @@ Without erases nothing changes (the switch-off game and LineSim are untouched).
   patience and coffee since (the highest implied claim in a trio); with 12 s left and nothing to go on it prices the range's min; rings when the contract is on the desk and every Analist
   has written a claim (a trio's second claim can give a liar away; with 12 s left it rings anyway; v3). `LineBotLedger`
   counts room prices, commissions it saw or holds a file on. LineSim `--rooms` (Tools/LineSim/Rooms.cs) plays it.
+
+### 24.5 Elektrik Kesildi (the hall's blackout inside Nöbet Panosu)
+
+Design: `V6_SHARED_ROOMS.md` §15. Only with `SharedRooms`, only in the Weekend Shift's board play (§24.2).
+
+- `LineProtocol.Version` 13, `LineConfig.CurrentVersion` 13. Config: `BlackoutChance` (1.0 on the branch; 0 = never),
+  `BlackoutSeconds` 20 s, `BlackoutMinSeconds` 8 s, `BlackoutStartMin` 0.3, `BlackoutStartMax` 0.6, `BlackoutLockMargin`
+  10 s, `SnipAmount` 2, `SnipMax` 2, `SnipHold` 0.8 s, `SnipRange` 1.5 m, `BlackoutSightRange` 2.5 m (the last three are the
+  host's and the bots' numbers; the engine only carries them in the view).
+- Draw (when the board's play starts, the lock known): a generator of its own (seed × 1566083941 + 0x0B1AC7: roll, moment,
+  spot), so the rest of the match draws as before. No blackout when roll ≥ `BlackoutChance`. Play P from t0, latest end
+  E = `LockAt` − margin; start uniformly in [t0 + Min·P, min(t0 + Max·P, E − length)]; when that is empty, start = t0 +
+  Min·P and length = min(length, E − start); no blackout when the length is < max(1, `BlackoutMinSeconds`). Spot uniform in
+  0..`LineBlackout.Spots` − 1 (8; the Game layer maps it to a place in the hall).
+- Room clock: `Tick`'s due includes the start and the end. At the start `BlackoutStarted = 31` to everyone (A = length,
+  rounded); at the end (or at the reveal if the play ends first) `BlackoutEnded = 32` to everyone (A = snips).
+- Dark (start ≤ now < end, not ended): `LineVerb.Board` fails with `WrongPhase` (the board rests).
+- `LineVerb.Blackout = 22`, A = `LineBlackout.Grab` (0) / `Snip` (1), Target = the victim. Failures in order:
+  `NotAvailable` (not the board's Weekend Shift, or no blackout this week), `WrongPhase` (not dark), then Grab:
+  `AlreadyUsed` (I hold it) / `AlreadyResolved` (somebody else does); else the player holds it (`MakasTaken = 33` to the
+  holder only). Snip: `NotEligible` (not the holder), the target checks (`InvalidTarget` / `Self`), `LimitReached` (snips =
+  `SnipMax`), `AlreadyUsed` (that victim was snipped); else cut = min(`SnipAmount`, victim's prim) moves from the victim
+  to the holder (`PrimReason.Snip = 11`, both lines; a cut of 0 still counts as a snip), `Snipped = 34` to the victim
+  (Actor −1, Target victim, A cut) and to the holder (Actor holder, Target victim, A cut). The host checks the body (the
+  makas within reach, the victim within `SnipRange`, the R hold seen for `SnipHold`).
+- `ReportRoom(observer, LineRoomFact.SnipNear = 4, suspect, now)` (host; board play, after the lights went out and at least
+  one snip; suspect a seated colleague ≠ observer; once per pair): the observer found the suspect near a snip it heard.
+  Only the observer's view and the bots' estimate use it.
+- `LineBoardView.Blackout` (`LineBlackoutView`, null until the lights go out): Start, End, Dark, Over, Spot, Taken (public:
+  the glint is gone), Holding (mine), Snips (−1 until Over), SnipMax / SnipAmount / SnipHold / SnipRange / SightRange,
+  Mine (my snips: victim, cut, time), Cut (snips on me, Holder −1), Suspects (my SnipNear reports).
+- Dossier: `DossierKind.Snips = 12` (N1 = snips, public, task = WeekendShift) once, in the first meeting segment after the
+  shift (meeting 2, or the final).
+- Results: `LineWeekResult.Blackout` (`LineBlackoutResult`: Start, End, Spot, Holder, GrabAt, Snips, Noted =
+  observer × 8 + suspect); null when the lights never went out. The hash adds the holder + 32 and (holder, victim, cut) per
+  snip only when there was a blackout. Codec: the config numbers, the view (inside the board view) and the result are
+  appended; the enum bounds grow (LineVerb 22, LineEventType 34, PrimReason 11, DossierKind 12).
+- `LineStory`: `AwardKind.Makas = 13` ("Makas Eli": the holder who snipped; Other = first victim, N1 = cut, N2 = snips),
+  priority right after `CashRat` (`LineAwards.Priority`; the awards are now ordered by that list, not by wire value);
+  `HeadlineKind.Snip = 7` (Player holder, Other / Other2 the victims, N1 the cut).
+- Bots (`LineBot.Blackout.cs`): sense `AtMakas`, `Reach` (bit per colleague within `SnipRange`), `HeardSnip`; goals
+  `GoalMakas = 6` / `GoalHunt = 7` (`BlackoutGoal`, `BlackoutHuntTarget`), act `ActSnip = 10` (R, target). A weekly coin
+  sends the bot for the makas (Greedy 0.9, Mixed 0.45, Honest 0.12); it grabs when at it. A holder snips `SnipPlan`
+  (Greedy `SnipMax`, Mixed 1, Honest 0) times: the richest rival by its ledger, or one in reach within 1.5 prim of it;
+  shows `ActSnip` while the target is in reach and sends the snip after `SnipHold`; says nothing in the dark. The rest
+  wander and talk (`SayDarkWho / DarkBroke / DarkLights / DarkCut`), after the lights `SayNoMakas` (never by the holder
+  when Honest) or `SayDarkBack`. Board actions rest in the dark. `LineBotLedger`: my snips move the estimate exactly;
+  each suspect gains 0.5 × `SnipAmount` (0.75 when I was the victim) unless I hold the makas or the public count is 0.
+- Tests: `LineBlackoutTests` (15). `LineBoardTests` run with `BlackoutChance` 0. LineSim `--rooms`: `BlackoutModel`.

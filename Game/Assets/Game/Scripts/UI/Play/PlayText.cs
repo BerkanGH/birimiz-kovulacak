@@ -172,6 +172,7 @@ namespace BirimizKovulacak.Game
                 case DossierKind.FileOpened: return F("dossier.file_opened", Name(e.Player), Name(e.Other), Task(e.Task), e.N1);
                 case DossierKind.CashMissing: return F("dossier.cash_missing", e.N1, e.N2);
                 case DossierKind.CountMissing: return F("dossier.count_missing", e.N1);
+                case DossierKind.Snips: return e.N1 > 0 ? F("dossier.snips", e.N1) : T("dossier.snips_none");
                 case DossierKind.ShiftRoster: return F("dossier.shift_roster", e.N1, e.N2);
                 case DossierKind.ShiftSkipBlame: return F("dossier.shift_skip_blame", e.N1, e.N2);
                 case DossierKind.Investigation:

@@ -99,9 +99,9 @@ namespace BirimizKovulacak.Core
         /// levels, the file switches, <see cref="Legacy"/> instead of the investigation / whistle numbers; 10: the shared
         /// rooms' Kasa Sayımı numbers and the room sight; 11: shared rooms v2: the vault room's bundles and counting
         /// machine, the monitor, Nöbet Panosu's erase and lock, the room task lengths and their floors; 12: shared rooms v3:
-        /// Müşteri Teklifi's budgets, commission, file, patience, coffee, price board, holds, ranges and play). Config
-        /// files of another version are ignored.</summary>
-        public const int CurrentVersion = 12;
+        /// Müşteri Teklifi's budgets, commission, file, patience, coffee, price board, holds, ranges and play; 13: "Elektrik
+        /// Kesildi": the hall's blackout, the makas and its snips). Config files of another version are ignored.</summary>
+        public const int CurrentVersion = 13;
         public int ConfigVersion = CurrentVersion;
         public LineDurations Durations = new LineDurations();
         /// <summary>When every connected player has submitted, TaskPlay ends this many seconds later.</summary>
@@ -255,6 +255,28 @@ namespace BirimizKovulacak.Core
         public float OfferScreenRange = 4f;
         /// <summary>Müşteri Teklifi's shortest play (s) whatever <see cref="LineDurations.Scale"/> did (automated runs).</summary>
         public float RoomOfferMinPlay = 60f;
+        /// <summary>"Elektrik Kesildi" (shared rooms, Nöbet Panosu in the hall): the chance that the hall's lights go out once
+        /// during the board's play (1 on this branch for testing; the plan is a pool of hall events, one drawn per match).</summary>
+        public float BlackoutChance = 1f;
+        /// <summary>Seconds of darkness (not scaled by <see cref="LineDurations.Scale"/>: the board's play has its own floor,
+        /// <see cref="RoomBoardMinPlay"/>); a window that does not fit is shortened, down to <see cref="BlackoutMinSeconds"/>
+        /// (else no blackout).</summary>
+        public float BlackoutSeconds = 20f;
+        public float BlackoutMinSeconds = 8f;
+        /// <summary>The lights go out at a seeded moment between these shares of the board's play ...</summary>
+        public float BlackoutStartMin = 0.3f;
+        public float BlackoutStartMax = 0.6f;
+        /// <summary>... and come back at least this many seconds before the board locks.</summary>
+        public float BlackoutLockMargin = 10f;
+        /// <summary>The makas: prim one snip cuts from its victim (never below 0; the holder gains what was cut), snips per
+        /// blackout (each on a different colleague).</summary>
+        public int SnipAmount = 2;
+        public int SnipMax = 2;
+        /// <summary>Seconds R is held on a colleague to snip; the host's reach (m) from the holder to the victim.</summary>
+        public float SnipHold = 0.8f;
+        public float SnipRange = 1.5f;
+        /// <summary>The host's sight tests in the dark (m; the view cone stays <see cref="RoomSightHalfAngle"/>).</summary>
+        public float BlackoutSightRange = 2.5f;
 
         // ---- meetings, crisis, final
         public int BlamePerVote = 1;

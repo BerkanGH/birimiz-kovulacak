@@ -205,7 +205,7 @@ namespace BirimizKovulacak.Core.Tests
         public void NumericWireOrderIsLittleEndianAndEnumsAreOneByte()
         {
             byte[] bytes = LineCodec.EncodeAction(new LineAction(0x01020304, 0xA1B2C3D4, LineVerb.SubmitTask, -1, 0x11223344, 7));
-            CollectionAssert.AreEqual(new byte[] {0xB3,12,0,2,1,4,3,2,1,0xD4,0xC3,0xB2,0xA1,5,255,255,255,255,0x44,0x33,0x22,0x11,7,0,0,0,255,255,255,255,1},bytes);
+            CollectionAssert.AreEqual(new byte[] {0xB3,13,0,2,1,4,3,2,1,0xD4,0xC3,0xB2,0xA1,5,255,255,255,255,0x44,0x33,0x22,0x11,7,0,0,0,255,255,255,255,1},bytes);
         }
 
         [Test]
@@ -284,7 +284,7 @@ namespace BirimizKovulacak.Core.Tests
         [NUnit.Framework.Test]
         public void GapsInEventEnumAreRejectedAndMaximumLegalLengthsRoundTrip()
         {
-            var bytes=LineCodec.EncodeEvents(new System.Collections.Generic.List<LineEvent>{new LineEvent{Type=LineEventType.PhaseChanged}});bytes[6]=33;NUnit.Framework.Assert.Throws<System.FormatException>(()=>LineCodec.DecodeEvents(bytes));
+            var bytes=LineCodec.EncodeEvents(new System.Collections.Generic.List<LineEvent>{new LineEvent{Type=LineEventType.PhaseChanged}});bytes[6]=35;NUnit.Framework.Assert.Throws<System.FormatException>(()=>LineCodec.DecodeEvents(bytes));
             var action=new LineAction{Text=new string('a',2048)};NUnit.Framework.Assert.AreEqual(action.Text,LineCodec.DecodeAction(LineCodec.EncodeAction(action)).Text);
             var messages=new System.Collections.Generic.List<LineMessage>();for(int i=0;i<4096;i++)messages.Add(null);NUnit.Framework.Assert.AreEqual(4096,LineCodec.DecodeMessages(LineCodec.EncodeMessages(messages)).Count);messages.Add(null);NUnit.Framework.Assert.Throws<System.FormatException>(()=>LineCodec.EncodeMessages(messages));
         }

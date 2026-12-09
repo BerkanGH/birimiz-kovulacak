@@ -69,6 +69,10 @@ internal static class RoomSim
         internal int CountRooms, CountSealed, Pockets, PocketsSeen, CountFiles, CountFilesOpened;
         // Nöbet Panosu
         internal int Erases, ErasesSeen, ShortShifts, BoardNames, Rescues;
+        // Elektrik Kesildi (the hall's blackout)
+        internal int Blackouts, Grabbed, Snips, Cut, HolderWins, HolderFired, Victims, VictimsFired, Suspicions, HolderSuspected, SuspicionMatches;
+        internal double HolderPrim, OthersPrim, OthersSeats, HolderWinShare;
+        internal readonly Dictionary<LineBotPolicy, double> GrabBy = new Dictionary<LineBotPolicy, double>(), HolderWinBy = new Dictionary<LineBotPolicy, double>();
         /// <summary>Event models' own counters (name → sum).</summary>
         internal readonly SortedDictionary<string, double> Extra = new SortedDictionary<string, double>(StringComparer.Ordinal);
 
@@ -80,7 +84,8 @@ internal static class RoomSim
             Matches += o.Matches;
             foreach (var (a, b) in new[] { (Prim, o.Prim), (Blame, o.Blame), (Wins, o.Wins), (Fired, o.Fired), (Seats, o.Seats), (TaskPrim, o.TaskPrim),
                                             (LiesBy, o.LiesBy), (OfferedBy, o.OfferedBy), (ChecksBy, o.ChecksBy), (SuspectBy, o.SuspectBy),
-                                            (OfferPrimBy, o.OfferPrimBy), (CountPrimBy, o.CountPrimBy), (BoardPrimBy, o.BoardPrimBy) })
+                                            (OfferPrimBy, o.OfferPrimBy), (CountPrimBy, o.CountPrimBy), (BoardPrimBy, o.BoardPrimBy),
+                                            (GrabBy, o.GrabBy), (HolderWinBy, o.HolderWinBy) })
                 foreach (var kv in b) Add(a, kv.Key, kv.Value);
             MatchesWithGreedy += o.MatchesWithGreedy; MatchesGreedyFired += o.MatchesGreedyFired; Firings += o.Firings; GreedyFirings += o.GreedyFirings;
             Seconds += o.Seconds; Steps += o.Steps;
@@ -94,6 +99,9 @@ internal static class RoomSim
             FilesOffer += o.FilesOffer; FilesOfferOpened += o.FilesOfferOpened;
             CountRooms += o.CountRooms; CountSealed += o.CountSealed; Pockets += o.Pockets; PocketsSeen += o.PocketsSeen; CountFiles += o.CountFiles; CountFilesOpened += o.CountFilesOpened;
             Erases += o.Erases; ErasesSeen += o.ErasesSeen; ShortShifts += o.ShortShifts; BoardNames += o.BoardNames; Rescues += o.Rescues;
+            Blackouts += o.Blackouts; Grabbed += o.Grabbed; Snips += o.Snips; Cut += o.Cut; HolderWins += o.HolderWins; HolderFired += o.HolderFired;
+            Victims += o.Victims; VictimsFired += o.VictimsFired; Suspicions += o.Suspicions; HolderSuspected += o.HolderSuspected; SuspicionMatches += o.SuspicionMatches;
+            HolderPrim += o.HolderPrim; OthersPrim += o.OthersPrim; OthersSeats += o.OthersSeats; HolderWinShare += o.HolderWinShare;
             foreach (var kv in o.Extra) AddExtra(kv.Key, kv.Value);
         }
     }
@@ -109,6 +117,7 @@ internal static class RoomSim
         internal Params P;
         internal RoomStats Stats;
         internal int N;
+        internal LineConfig Config;
         internal readonly LineRoomSense[] Sense;
         internal Ctx(int n) { N = n; Sense = new LineRoomSense[n]; for (int i = 0; i < n; i++) Sense[i] = new LineRoomSense(); }
         internal void Push() { for (int i = 0; i < N; i++) Bots[i].SetRoomSense(Sense[i]); }
@@ -123,7 +132,7 @@ internal static class RoomSim
         double Due(double now);
     }
 
-    internal static List<IRoomModel> Models(Params p) { return new List<IRoomModel> { new OfferModel(), new CountModel(), new BoardModel() }; }
+    internal static List<IRoomModel> Models(Params p) { return new List<IRoomModel> { new OfferModel(), new CountModel(), new BoardModel(), new BlackoutModel() }; }
 
     // ---------------------------------------------------------------- the run
 
@@ -142,6 +151,11 @@ internal static class RoomSim
         report.AppendLine("is open: at the login and at the reopen to print the contract); the client loses patience while it is away; the Analist's coffee and contract");
         report.AppendLine("errands take their walks. Kasa Sayımı: vault ~7-9 s, bundle walks ~4 s each way, wary thieves detour to a corner; each roommate sees a pocket");
         report.AppendLine("with pSee. Nöbet Panosu: walks to the board ~2-4 s; every colleague sees an erase with pSee; an erased player notices with pNotice.");
+        report.AppendLine("Elektrik Kesildi (the hall's blackout during Nöbet Panosu, BlackoutChance): a bot that goes for the makas reaches its glint after a reaction");
+        report.AppendLine("(Greedy 0.3-0.8 s, others 0.8-2 s) and a walk of 2-10 m at 1.6 m/s; the holder reaches its target 1.5-5 s after choosing it; a snip is");
+        report.AppendLine("heard by the victim and by anybody else with 0.6; the victim suspects who stood next to it (the holder always, anybody else 0.2), every");
+        report.AppendLine("other listener who stands near the victim when the lights come back (the holder 0.35, anybody else 0.15) (LineRoomFact.SnipNear: the");
+        report.AppendLine("bots' weak signal in the vote estimate).");
         report.AppendLine("Policies as the game's bots (LineBot): Honest / Greedy / Mixed (Mixed = the timed / mixed policy). Votes: richest. Bots never call or text.");
         report.AppendLine("Mixes: half = each seat Honest or Greedy 50/50; one-greedy = one Greedy seat, the rest Honest; mixed = every seat Mixed; lobby = seat % 3 shuffled.");
         report.AppendLine("Fair win share per seat = 100 / players %. Lie = an Analist took the commission and wrote a claim below the live budget; paid = the deal");
@@ -247,7 +261,7 @@ internal static class RoomSim
         ApplyConfig(config, prm);
         var engine = LineEngineFactory.Create(setup, config);
         var policy = Assign(n, mix, seed);
-        var x = new Ctx(n) { Engine = engine, Policy = policy, Rng = new Random(seed * 104729 + n), P = prm, Stats = stats };
+        var x = new Ctx(n) { Engine = engine, Policy = policy, Rng = new Random(seed * 104729 + n), P = prm, Stats = stats, Config = config };
         x.Bots = new LineBot[n];
         for (int i = 0; i < n; i++)
             x.Bots[i] = new LineBot(i, seed * 31 + i * 97, policy[i])
@@ -382,6 +396,30 @@ internal static class RoomSim
         int volunteers = r.Choices.Count(ch => ch.Task == TaskKind.WeekendShift && ch.Choice == LineChoice.Volunteer);
         s.BoardNames += volunteers;
         if (volunteers < LineConfig.ShiftNeeded(r.PlayerCount)) s.ShortShifts++;
+        // Elektrik Kesildi
+        var bo = r.Blackout;
+        if (bo != null)
+        {
+            s.Blackouts++;
+            double all = r.Players.Sum(p => p.Prim);
+            if (bo.Holder >= 0)
+            {
+                s.Grabbed++;
+                RoomStats.Add(s.GrabBy, policy[bo.Holder], 1);
+                var h = r.Players.First(p => p.Player == bo.Holder);
+                s.HolderPrim += h.Prim;
+                s.OthersPrim += all - h.Prim;
+                s.OthersSeats += r.Players.Count - 1;
+                if (h.Winner) { s.HolderWins++; s.HolderWinShare += 1.0 / Math.Max(1, r.Winners.Count); RoomStats.Add(s.HolderWinBy, policy[bo.Holder], 1.0 / Math.Max(1, r.Winners.Count)); }
+                if (h.Fired) s.HolderFired++;
+            }
+            s.Snips += bo.Snips.Count;
+            s.Cut += bo.Snips.Sum(x => x.Amount);
+            foreach (var x in bo.Snips) { s.Victims++; if (r.Fired.Contains(x.Victim)) s.VictimsFired++; }
+            s.Suspicions += bo.Noted.Count;
+            if (bo.Noted.Count > 0) s.SuspicionMatches++;
+            s.HolderSuspected += bo.Noted.Count(k => k % 8 == bo.Holder);
+        }
     }
 
     private static double Avg(Dictionary<LineBotPolicy, double> sum, Dictionary<LineBotPolicy, double> count, LineBotPolicy p)
@@ -421,6 +459,14 @@ internal static class RoomSim
                      F((double)s.CountFiles / s.Matches) + " (opened " + F(Pct(s.CountFilesOpened, s.CountFiles)) + "%)");
         b.AppendLine("  Nöbet Panosu: erases per match " + F((double)s.Erases / s.Matches) + "; names at the lock per match " + F((double)s.BoardNames / s.Matches) +
                      " (needed " + LineConfig.ShiftNeeded(n) + "); short shifts " + F(Pct(s.ShortShifts, s.Matches)) + "%");
+        if (s.Blackouts > 0)
+            b.AppendLine("  Elektrik Kesildi: blackouts " + F(Pct(s.Blackouts, s.Matches)) + "% of matches; makas picked up " + F(Pct(s.Grabbed, s.Blackouts)) + "% (holder " +
+                         string.Join(", ", Policies.Where(p => Get(s.GrabBy, p) > 0).Select(p => p + " " + F(Pct(Get(s.GrabBy, p), s.Grabbed)) + "%")) + "); snips per blackout " +
+                         F((double)s.Snips / s.Blackouts) + ", prim cut per blackout " + F((double)s.Cut / s.Blackouts) + "; holder: final prim " + F(s.HolderPrim / Math.Max(1, s.Grabbed)) +
+                         " (others " + F(s.OthersPrim / Math.Max(1, s.OthersSeats)) + "), win share " + F(Pct(s.HolderWinShare, s.Grabbed)) + "% (" +
+                         string.Join(", ", Policies.Where(p => Get(s.GrabBy, p) > 0).Select(p => p + " " + F(Pct(Get(s.HolderWinBy, p), Get(s.GrabBy, p))) + "%")) + "), fired " +
+                         F(Pct(s.HolderFired, s.Grabbed)) + "%; victims fired " + F(Pct(s.VictimsFired, s.Victims)) + "%; suspicions per blackout " +
+                         F((double)s.Suspicions / s.Blackouts) + " (naming the holder " + F(Pct(s.HolderSuspected, s.Suspicions)) + "%)");
         if (s.Extra.Count > 0) b.AppendLine("  Events: " + string.Join(", ", s.Extra.Select(kv => kv.Key + " " + F(kv.Value / s.Matches) + " per match")));
     }
 
@@ -731,5 +777,118 @@ internal static class RoomSim
         }
 
         public double Due(double now) { return bodies == null || double.IsNaN(key) ? double.PositiveInfinity : DueOf(bodies, now); }
+    }
+
+    /// <summary>"Elektrik Kesildi" (docs/V6_SHARED_ROOMS.md §15): the hall's blackout during Nöbet Panosu. A bot that goes for
+    /// the makas (<see cref="LineBot.GoalMakas"/>) reaches its glint after a reaction (Greedy quick) and a walk; the holder
+    /// reaches the colleague it hunts (<see cref="LineBot.BlackoutHuntTarget"/>) 1.5-5 s after choosing it (voices give people
+    /// away in the dark). A snip is heard by the victim and by everybody else with <see cref="PHear"/>; the victim felt who stood
+    /// next to it (the holder always, anybody else with <see cref="PNearSnip"/>); when the lights are back the victim's
+    /// neighbours are the holder with <see cref="PHolderNear"/> (it may have walked off) and anybody else with
+    /// <see cref="POtherNear"/>. The host's rule (HostRooms.Blackout.cs): the victim suspects who stood near it at the snip, every
+    /// other listener who stands near the victim when the lights come back (<see cref="LineRoomFact.SnipNear"/>).</summary>
+    private sealed class BlackoutModel : IRoomModel
+    {
+        internal const double Speed = 1.6, PNearSnip = 0.2, PHolderNear = 0.35, POtherNear = 0.15, PHear = 0.6, Poll = 0.25;
+        double key = double.NaN, end, watchFrom = double.NaN, watchUntil = double.NaN, boardKey = double.NaN;
+        double[] dist, reaction, arrive, reachAt;
+        int[] reachTarget;
+        bool reported;
+        readonly List<(int Holder, int Victim, bool[] NearSnip, bool[] NearLights, bool[] Heard)> snips = new List<(int, int, bool[], bool[], bool[])>();
+
+        public void Step(Ctx x, LineView v0, double now)
+        {
+            bool board = v0.Phase == LinePhase.TaskPlay && v0.Task != null && v0.Task.Board != null;
+            var bo = board ? v0.Task.Board.Blackout : null;
+            // like the host's frames: the sim looks every Poll seconds from the window's earliest start until the lights go out
+            if (!board) { boardKey = watchFrom = watchUntil = double.NaN; }
+            else if (boardKey != v0.PhaseStartTime && x.Config.BlackoutChance > 0)
+            {
+                boardKey = v0.PhaseStartTime;
+                double play = Math.Max(0, v0.PhaseEndTime - v0.PhaseStartTime);
+                watchFrom = v0.PhaseStartTime + Math.Max(0f, x.Config.BlackoutStartMin) * play;
+                watchUntil = v0.Task.Board.LockAt;
+            }
+            if (bo == null) { key = double.NaN; return; }
+            watchUntil = double.NaN;
+            if (key != bo.Start)
+            {
+                key = bo.Start;
+                end = bo.End;
+                reported = false;
+                snips.Clear();
+                dist = new double[x.N]; reaction = new double[x.N]; arrive = new double[x.N]; reachAt = new double[x.N]; reachTarget = new int[x.N];
+                for (int i = 0; i < x.N; i++)
+                {
+                    dist[i] = 2.0 + 8.0 * x.Rng.NextDouble();
+                    reaction[i] = x.Policy[i] == LineBotPolicy.Greedy ? 0.3 + 0.5 * x.Rng.NextDouble() : 0.8 + 1.2 * x.Rng.NextDouble();
+                    arrive[i] = double.NaN;
+                    reachTarget[i] = -1;
+                }
+            }
+            bool dark = now >= bo.Start && now < bo.End && !bo.Over;
+            for (int i = 0; i < x.N; i++)
+            {
+                var s = x.Sense[i];
+                s.AtMakas = false;
+                s.Reach = 0;
+                s.HeardSnip = false;
+                if (!dark) continue;
+                var bot = x.Bots[i];
+                if (bot.BlackoutGoal == LineBot.GoalMakas)
+                {
+                    if (double.IsNaN(arrive[i])) arrive[i] = now + reaction[i] + dist[i] / Speed;
+                    s.AtMakas = !bo.Taken && now >= arrive[i] - 1e-9;
+                }
+                if (bot.BlackoutGoal == LineBot.GoalHunt)
+                {
+                    int t = bot.BlackoutHuntTarget;
+                    if (reachTarget[i] != t) { reachTarget[i] = t; reachAt[i] = now + 1.5 + 3.5 * x.Rng.NextDouble(); }
+                    if (t >= 0 && now >= reachAt[i] - 1e-9) s.Reach |= 1 << t;
+                }
+                foreach (var sn in snips) if (sn.Heard[i]) s.HeardSnip = true;
+            }
+            // the lights are back: the victim suspects who stood next to it, every other listener who stands near the victim now
+            if (bo.Over && !reported)
+            {
+                reported = true;
+                foreach (var sn in snips)
+                    for (int o = 0; o < x.N; o++)
+                    {
+                        if (o == sn.Holder || !sn.Heard[o]) continue;
+                        var near = o == sn.Victim ? sn.NearSnip : sn.NearLights;
+                        for (int q = 0; q < x.N; q++) if (q != o && near[q]) x.Engine.ReportRoom(o, LineRoomFact.SnipNear, q, now);
+                    }
+            }
+        }
+
+        public void Acted(Ctx x, int player, LineAction a, LineView before, double now)
+        {
+            if (a.Verb != LineVerb.Blackout || a.A != LineBlackout.Snip || dist == null) return;
+            var nearSnip = new bool[x.N];
+            var nearLights = new bool[x.N];
+            var heard = new bool[x.N];
+            for (int i = 0; i < x.N; i++)
+            {
+                if (i == a.Target) { heard[i] = true; continue; }
+                nearSnip[i] = i == player || x.Rng.NextDouble() < PNearSnip;
+                nearLights[i] = x.Rng.NextDouble() < (i == player ? PHolderNear : POtherNear);
+                heard[i] = i != player && x.Rng.NextDouble() < PHear;
+            }
+            snips.Add((player, a.Target, nearSnip, nearLights, heard));
+        }
+
+        public double Due(double now)
+        {
+            if (!double.IsNaN(watchUntil) && now < watchUntil) return Math.Min(watchUntil, Math.Max(watchFrom, now + Poll));
+            if (double.IsNaN(key) || dist == null) return double.PositiveInfinity;
+            double due = end > now ? end : double.PositiveInfinity;
+            for (int i = 0; i < arrive.Length; i++)
+            {
+                if (!double.IsNaN(arrive[i]) && arrive[i] > now) due = Math.Min(due, arrive[i]);
+                if (reachTarget[i] >= 0 && reachAt[i] > now) due = Math.Min(due, reachAt[i]);
+            }
+            return due;
+        }
     }
 }

@@ -43,12 +43,16 @@ namespace BirimizKovulacak.Core
         {
             board = new BoardState { LockAt = Math.Max(time, t.PlayEnd - c.BoardLockSeconds) };
             foreach (int id in ids) t.Choice[id] = LineChoice.Skip;
+            // "Elektrik Kesildi": whether (and when) the hall's lights go out during this play
+            StartBlackout(t, time);
         }
 
         private LineFailure BoardAction(int id, LineAction a, double time)
         {
             if (!BoardShift) return LineFailure.NotAvailable;
             if (Phase != LinePhase.TaskPlay || time >= board.LockAt) return LineFailure.WrongPhase;
+            // the lights are out: too dark to write, wipe or erase
+            if (Dark(time)) return LineFailure.WrongPhase;
             var t = Current;
             switch (a.A)
             {
@@ -129,6 +133,7 @@ namespace BirimizKovulacak.Core
                 var s = board.Seen[key];
                 v.Seen.Add(new LineEraseView { Eraser = s.Eraser, Victim = s.Victim, Time = s.Time, Source = s.Source });
             }
+            v.Blackout = BlackoutView(player);
             return v;
         }
 

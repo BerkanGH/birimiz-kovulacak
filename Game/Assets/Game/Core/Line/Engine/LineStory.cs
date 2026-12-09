@@ -7,7 +7,8 @@ namespace BirimizKovulacak.Core
     // Everything here is derived from the full disclosure (LineWeekResult), so every client builds the same story from the
     // same result; nothing is sent over the wire and nothing here changes prim, suç or the winner.
 
-    /// <summary>The awards, in their fixed priority order (the rarest story first). Localisation id: <see cref="LineAwards.Id"/>.</summary>
+    /// <summary>The awards (wire values; their fixed priority order, the rarest story first, is <see cref="LineAwards.Priority"/>).
+    /// Localisation id: <see cref="LineAwards.Id"/>.</summary>
     public enum AwardKind : byte
     {
         None = 0,
@@ -43,12 +44,23 @@ namespace BirimizKovulacak.Core
         Dodger = 11,
         /// <summary>"Temiz Sicil": ended with 0 suç and was not fired. N1 = final prim.</summary>
         Clean = 12,
+        /// <summary>"Makas Eli" (shared rooms, the hall's blackout): held the makas and snipped. Other = the first victim,
+        /// N1 = prim cut, N2 = snips. Priority after <see cref="CashRat"/>.</summary>
+        Makas = 13,
     }
 
     public static class LineAwards
     {
-        public const int Count = 12;
-        static readonly string[] Ids = { "", "wrongman", "liar", "sellout", "loyal", "robber", "cashrat", "snitch", "goat", "blackbox", "tutanak", "dodger", "clean" };
+        public const int Count = 13;
+        static readonly string[] Ids = { "", "wrongman", "liar", "sellout", "loyal", "robber", "cashrat", "snitch", "goat", "blackbox", "tutanak", "dodger", "clean", "makas" };
+        /// <summary>The awards in their priority order (the rarest story first).</summary>
+        public static readonly AwardKind[] Priority =
+        {
+            AwardKind.WrongMan, AwardKind.Liar, AwardKind.Sellout, AwardKind.Loyal, AwardKind.Robber, AwardKind.CashRat, AwardKind.Makas,
+            AwardKind.Snitch, AwardKind.Scapegoat, AwardKind.BlackBox, AwardKind.Tutanak, AwardKind.Dodger, AwardKind.Clean,
+        };
+        /// <summary>The place of an award in <see cref="Priority"/> (unknown kinds last).</summary>
+        public static int Rank(AwardKind k) { int i = Array.IndexOf(Priority, k); return i < 0 ? Priority.Length : i; }
         /// <summary>Stable string id (localisation v5.award.&lt;id&gt;.name / .text, the bot line bot.award.&lt;id&gt;, logs).</summary>
         public static string Id(AwardKind k) { int i = (int)k; return i >= 0 && i < Ids.Length ? Ids[i] : ""; }
     }
@@ -81,11 +93,14 @@ namespace BirimizKovulacak.Core
         /// <summary>A deal that held (v5.3): Player kept N1 prim from Other and shredded the file on them (N2 = the
         /// file's task, (int)<see cref="TaskKind"/>).</summary>
         FileShredded = 6,
+        /// <summary>"Elektrik Kesildi": Player held the makas in the dark and snipped N1 prim in N2 snips from Other (and
+        /// Other2).</summary>
+        Snip = 7,
     }
 
     public static class LineHeadlines
     {
-        static readonly string[] Ids = { "", "deal", "bonus", "firing", "crisis", "transfer", "shred" };
+        static readonly string[] Ids = { "", "deal", "bonus", "firing", "crisis", "transfer", "shred", "snip" };
         /// <summary>Stable string id (localisation v5.headline.&lt;id&gt;*, logs).</summary>
         public static string Id(HeadlineKind k) { int i = (int)k; return i >= 0 && i < Ids.Length ? Ids[i] : ""; }
     }
@@ -150,9 +165,9 @@ namespace BirimizKovulacak.Core
             // one) fill the remaining places
             var taken = new HashSet<int>();
             var leftover = new List<LineAward>();
-            for (int k = 1; k <= LineAwards.Count; k++)
+            foreach (var kind in LineAwards.Priority)
             {
-                var list = f.Candidates((AwardKind)k);
+                var list = f.Candidates(kind);
                 if (list.Count == 0) continue;
                 var pick = list.Find(a => !taken.Contains(a.Player));
                 if (pick == null) { leftover.Add(list[0]); continue; }
@@ -165,9 +180,9 @@ namespace BirimizKovulacak.Core
                 if (story.Awards.Count >= MaxAwards) break;
                 story.Awards.Add(a);
             }
-            story.Awards.Sort((a, b) => a.Kind != b.Kind ? ((int)a.Kind).CompareTo((int)b.Kind) : a.Player.CompareTo(b.Player));
+            story.Awards.Sort((a, b) => a.Kind != b.Kind ? LineAwards.Rank(a.Kind).CompareTo(LineAwards.Rank(b.Kind)) : a.Player.CompareTo(b.Player));
             // ---- headlines: the first of every kind in priority order, then the rest kind by kind
-            var kinds = new List<List<LineHeadline>> { f.DealHeadlines(), f.BonusHeadlines(), f.FiringHeadlines(), f.CrisisHeadlines(), f.TransferHeadlines(), f.ShredHeadlines() };
+            var kinds = new List<List<LineHeadline>> { f.DealHeadlines(), f.BonusHeadlines(), f.FiringHeadlines(), f.CrisisHeadlines(), f.TransferHeadlines(), f.ShredHeadlines(), f.SnipHeadlines() };
             for (int round = 0; story.Headlines.Count < MaxHeadlines; round++)
             {
                 bool any = false;
@@ -459,6 +474,21 @@ namespace BirimizKovulacak.Core
                         foreach (int id in ids) if (blame[id] == 0 && !fired[id]) list.Add(new LineAward { Kind = kind, Player = id, N1 = prim[id] });
                         list.Sort((a, b) => ByPrim(this, a, b));
                         break;
+                    case AwardKind.Makas:
+                    {
+                        var bo = r.Blackout;
+                        if (bo == null || !Seat(bo.Holder) || bo.Snips == null) break;
+                        int cut = 0, snips = 0, first = -1;
+                        foreach (var s in bo.Snips)
+                        {
+                            if (s == null || s.Holder != bo.Holder) continue;
+                            snips++;
+                            cut += Math.Max(0, s.Amount);
+                            if (first < 0) first = s.Victim;
+                        }
+                        if (snips > 0) list.Add(new LineAward { Kind = kind, Player = bo.Holder, Other = first, N1 = cut, N2 = snips });
+                        break;
+                    }
                 }
                 return list;
             }
@@ -594,6 +624,28 @@ namespace BirimizKovulacak.Core
                     }
                 if (receivers == 0) return list;
                 list.Add(new LineHeadline { Kind = HeadlineKind.Crisis, Player = receivers == 1 ? who : -1, N1 = each, N2 = receivers, N3 = CrisisVotes(who) });
+                return list;
+            }
+
+            /// <summary>The makas in the dark: who held it, whom it cut and how much (one headline; none without a snip).</summary>
+            internal List<LineHeadline> SnipHeadlines()
+            {
+                var list = new List<LineHeadline>();
+                var bo = r.Blackout;
+                if (bo == null || !Seat(bo.Holder) || bo.Snips == null) return list;
+                var victims = new List<int>();
+                int cut = 0;
+                foreach (var s in bo.Snips)
+                {
+                    if (s == null || s.Holder != bo.Holder || !Seat(s.Victim)) continue;
+                    victims.Add(s.Victim);
+                    cut += Math.Max(0, s.Amount);
+                }
+                if (victims.Count == 0) return list;
+                list.Add(new LineHeadline
+                {
+                    Kind = HeadlineKind.Snip, Player = bo.Holder, Other = victims[0], Other2 = victims.Count > 1 ? victims[1] : -1, N1 = cut, N2 = victims.Count,
+                });
                 return list;
             }
 

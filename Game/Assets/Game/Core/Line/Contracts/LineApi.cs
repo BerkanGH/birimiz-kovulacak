@@ -182,6 +182,9 @@ namespace BirimizKovulacak.Core
         /// <paramref name="value"/> over their shoulder (the engine records what the file showed then, for that player only).
         /// Accepted during the task's play for a room that has not rung its bell. Returns false when nothing changed. An
         /// accept somebody saw is <see cref="ReportSeen(int, int, int, double)"/> (the Analist is the actor).
+        /// "Elektrik Kesildi" (Nöbet Panosu's blackout): <see cref="LineRoomFact.SnipNear"/>, value = a colleague the player
+        /// found standing near a snip it heard (once per pair, after a snip, during the board's play; the player's
+        /// <see cref="LineBlackoutView.Suspects"/>).
         /// </summary>
         bool ReportRoom(int player, int fact, int value, double now);
     }
