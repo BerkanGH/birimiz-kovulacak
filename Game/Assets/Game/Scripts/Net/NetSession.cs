@@ -28,6 +28,7 @@ namespace BirimizKovulacak.Game
             LineClient.TelemetryConsentTransport = (consent, id) => SetTelemetryConsentRpc(consent, id ?? "");
             MeetingGaze.Transport = (yaw, pitch) => GazeRpc(unchecked((byte)yaw), unchecked((byte)pitch));
             RoomSync.Transport = packet => RoomPoseRpc(packet);
+            RoomSync.CommandTransport = packet => RoomCmdRpc(packet);
             BotSpeech.Transport = packet => BotTalkRpc(packet);
             LineClient.Clock = () => NetworkManager != null && NetworkManager.IsListening ? NetworkManager.ServerTime.Time : Time.realtimeSinceStartupAsDouble;
             if (IsServer)
@@ -50,6 +51,7 @@ namespace BirimizKovulacak.Game
                 MeetingGaze.Transport = null;
                 MeetingGaze.Clear();
                 RoomSync.Transport = null;
+                RoomSync.CommandTransport = null;
                 RoomSync.Clear();
                 BotSpeech.Transport = null;
             }
@@ -75,7 +77,7 @@ namespace BirimizKovulacak.Game
 
         // ---------------------------------------------------------------- shared rooms: walking (docs/V6_SHARED_ROOMS.md)
 
-        /// <summary>My pose in a shared room (room-local position, look, what my hands do); unreliable, 8 Hz.</summary>
+        /// <summary>My pose in a shared room (room-local position, look, what my hands do); unreliable, 15 Hz.</summary>
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone, Delivery = RpcDelivery.Unreliable)]
         void RoomPoseRpc(byte[] packet, RpcParams rpcParams = default)
         {
@@ -93,6 +95,39 @@ namespace BirimizKovulacak.Game
         void RoomPosesToRpc(byte[] packet, RpcParams rpcParams)
         {
             Safe(() => RoomSync.Apply(packet), "rooms");
+        }
+
+        /// <summary>A person's command in a shared room (pick up, put down, throw, use); reliable.</summary>
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        void RoomCmdRpc(byte[] packet, RpcParams rpcParams = default)
+        {
+            LineHost?.OnRoomCommand(rpcParams.Receive.SenderClientId, packet);
+        }
+
+        /// <summary>Host: a room's state (vault, camera, items, chairs) for one member; unreliable, 15 Hz.</summary>
+        public void SendRoomState(ulong clientId, byte[] packet)
+        {
+            if (NetworkManager != null && clientId == NetworkManager.LocalClientId) { Safe(() => RoomSync.ApplyState(packet), "roomstate"); return; }
+            RoomStateToRpc(packet, RpcTarget.Single(clientId, RpcTargetUse.Temp));
+        }
+
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server, Delivery = RpcDelivery.Unreliable)]
+        void RoomStateToRpc(byte[] packet, RpcParams rpcParams)
+        {
+            Safe(() => RoomSync.ApplyState(packet), "roomstate");
+        }
+
+        /// <summary>Host: a noise / effect in a room for one member; reliable.</summary>
+        public void SendRoomFx(ulong clientId, byte[] packet)
+        {
+            if (NetworkManager != null && clientId == NetworkManager.LocalClientId) { Safe(() => RoomSync.ApplyFx(packet), "roomfx"); return; }
+            RoomFxToRpc(packet, RpcTarget.Single(clientId, RpcTargetUse.Temp));
+        }
+
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
+        void RoomFxToRpc(byte[] packet, RpcParams rpcParams)
+        {
+            Safe(() => RoomSync.ApplyFx(packet), "roomfx");
         }
 
         // ---------------------------------------------------------------- v5 bot talk (presentation only)

@@ -695,33 +695,53 @@ namespace BirimizKovulacak.Game
         }
 
         /// <summary>
-        /// Shared rooms at Results (verify_logs.py): Kasa Sayımı per station (room, counted, pocketed, sealed, the room's
-        /// bonus), the witness files, and the pockets / witnesses the room saw during the play (secret until now).
+        /// Shared rooms at Results (verify_logs.py): Kasa Sayımı v2 per player (room, bundles fed, bills pocketed, the room
+        /// sealed, its bonus), the witness files, Nöbet Panosu's erases and erase files, and everything the rooms saw during
+        /// the play (secret until now: <see cref="HostRooms.WriteLog"/>).
         /// </summary>
         void LogCount(LineWeekResult r)
         {
             if (r == null || _engine == null) return;
-            if (!r.SharedRooms || r.Counts.Count == 0) { MatchLog.Write("host: count week=" + r.WeekId + " rooms=" + (r.SharedRooms ? "on" : "off") + " stations=0"); return; }
+            if (!r.SharedRooms || r.Counts.Count == 0) { MatchLog.Write("host: count week=" + r.WeekId + " rooms=" + (r.SharedRooms ? "on" : "off") + " stations=0"); _rooms.WriteLog(MatchLog.Write); return; }
             var c = _engine.Config;
-            int pockets = 0, sealedN = 0, files = 0, opened = 0;
+            int pockets = 0, sealedN = 0, files = 0, opened = 0, fed = 0;
             var rooms = new Dictionary<int, bool>();
-            foreach (var s in r.Counts) { if (!rooms.ContainsKey(s.Room)) rooms[s.Room] = true; if (!s.Sealed) rooms[s.Room] = false; }
+            var bundles = new Dictionary<int, int>();
+            foreach (var s in r.Counts) { if (!rooms.ContainsKey(s.Room)) rooms[s.Room] = true; if (!s.Sealed) rooms[s.Room] = false; bundles[s.Room] = s.Tray; }
             var list = new System.Text.StringBuilder();
             foreach (var s in r.Counts)
             {
                 pockets += s.Pocketed;
+                fed += Math.Max(0, s.Counted);
                 if (s.Sealed) sealedN++;
                 if (list.Length > 0) list.Append(',');
                 list.Append(s.Player).Append(":r").Append(s.Room).Append(':').Append(s.Counted).Append('/').Append(s.Pocketed).Append(':')
                     .Append(s.Sealed ? "sealed" : "open").Append(':').Append(rooms[s.Room] ? c.CountBonus : 0);
             }
+            int total = 0;
+            foreach (var kv in bundles) total += kv.Value;
             foreach (var f in r.Files) if (f.Task == TaskKind.CashCount) { files++; if (f.State == LineFileState.Opened) opened++; }
             int bonusRooms = 0;
             foreach (var kv in rooms) if (kv.Value) bonusRooms++;
-            MatchLog.Write("host: count week=" + r.WeekId + " rooms=on bills=" + r.Stakes.CountBills + " stations=" + r.Counts.Count + " sealed=" + sealedN
+            MatchLog.Write("host: count week=" + r.WeekId + " rooms=on v=2 bundles=" + total + " fed=" + fed + " players=" + r.Counts.Count + " sealed=" + sealedN
                 + " bonus_rooms=" + bonusRooms + "/" + rooms.Count + " pockets=" + pockets + " pocket_max=" + c.CountPocketMax + " files=" + files + " opened=" + opened
                 + " list=" + list);
+            LogBoard(r);
             _rooms.WriteLog(MatchLog.Write);
+        }
+
+        /// <summary>Nöbet Panosu at Results (verify_logs.py): the roster the engine took from the board, every erase, the files.</summary>
+        void LogBoard(LineWeekResult r)
+        {
+            var roster = new System.Text.StringBuilder();
+            foreach (var ch in r.Choices)
+                if (ch.Task == TaskKind.WeekendShift && ch.Choice == LineChoice.Volunteer) { if (roster.Length > 0) roster.Append(','); roster.Append(ch.Player); }
+            var erases = new System.Text.StringBuilder();
+            foreach (var e in r.Erases) { if (erases.Length > 0) erases.Append(','); erases.Append(e.Eraser).Append('>').Append(e.Victim); }
+            int files = 0, opened = 0;
+            foreach (var f in r.Files) if (f.Task == TaskKind.WeekendShift) { files++; if (f.State == LineFileState.Opened) opened++; }
+            MatchLog.Write("host: board week=" + r.WeekId + " roster=" + (roster.Length > 0 ? roster.ToString() : "-") + " erases=" + r.Erases.Count
+                + " list=" + (erases.Length > 0 ? erases.ToString() : "-") + " files=" + files + " opened=" + opened + " erase_max=" + _engine.Config.ShiftEraseMax);
         }
 
         /// <summary>
@@ -885,7 +905,9 @@ namespace BirimizKovulacak.Game
                     var a = s.Bot.Next(s.BotView, _engine.Config, now);
                     if (a != null)
                     {
-                        var res = _engine.Apply(s.Index, BotAction(s, a), now);
+                        // shared rooms: the room verbs need the body (the bundle in its hands, the hold the room saw)
+                        var act = BotAction(s, a);
+                        var res = _rooms.AllowAction(s.Index, a, now) ? _engine.Apply(s.Index, act, now) : LineActionResult.Fail(act.RequestId, LineFailure.NotEligible);
                         _rooms.AfterAction(_engine, s.Index, a, res, now);
                     }
                     if (s.Talker != null) Talk(s, now, a != null);
@@ -1195,6 +1217,15 @@ namespace BirimizKovulacak.Game
             _rooms.OnPose(slot, packet, _weekId);
         }
 
+        /// <summary>Shared rooms: a person's command in their room (pick up, put down, throw, use; <see cref="HostRooms"/>).</summary>
+        public void OnRoomCommand(ulong clientId, byte[] packet)
+        {
+            int slot;
+            if (_engine == null || !_clientSlot.TryGetValue(clientId, out slot)) return;
+            try { _rooms.OnCommand(slot, packet, _weekId); }
+            catch (Exception e) { Debug.LogException(e); }
+        }
+
         public void OnClientRequest(ulong clientId, byte[] payload)
         {
             int slot;
@@ -1208,7 +1239,7 @@ namespace BirimizKovulacak.Game
             {
                 try
                 {
-                    // shared rooms: a pocket needs the held R the room saw (the hand-to-pocket animation)
+                    // shared rooms: the room verbs need the body (a bundle in the hands, the hold the room saw)
                     if (!_rooms.AllowAction(slot, req, Now)) result = LineActionResult.Fail(req.RequestId, LineFailure.NotEligible);
                     else result = _engine.Apply(slot, req, Now);
                     _rooms.AfterAction(_engine, slot, req, result, Now);

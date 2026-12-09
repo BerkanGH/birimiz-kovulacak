@@ -37,6 +37,53 @@ namespace BirimizKovulacak.EditorTools
         static readonly string[] RoomPlayerHex = { "#4A90E2", "#F5C842", "#F28AB2", "#6CC56A", "#F4853C", "#A872D0" };
         static readonly string[] RoomSkins = { "M_BeanBlue", "M_BeanYellow", "M_BeanPink", "M_BeanGreen", "M_BeanOrange", "M_BeanPurple" };
 
+        // ================================================================== shared rooms v2: the runtime kit
+
+        /// <summary>Models of the runtime-built shared rooms (docs/V6_SHARED_ROOMS.md) besides everything in Models/Kit.</summary>
+        static readonly string[] RoomKitProps =
+        {
+            "WaterCooler", "VendingMachine", "CoffeeMachine", "Printer", "Sofa", "LeatherSofa", "BigPlant", "Planter", "RubberDuck",
+            "KitchenTable", "BeanBag", "Foosball", "CoffeeTable", "CoffeeTableSmall", "WallClock", "Armchair", "Fridge", "Microwave",
+            "Kettle", "FruitBowl", "Dartboard", "CardboardStack", "ArchiveBoxes", "FireExtinguisher", "SmallPlant", "Cactus", "MugShelf",
+            "StandingTable", "Corkboard", "FileCabinet", "WaterBottles", "Mug", "ExitSign", "Magazines", "PaperBoxStack",
+            "CounterModule", "UpperCabinet", "WallTv", "FloorLamp", "CoatRack", "RecycleBin", "Wastebasket", "GamesShelf", "TrophyShelf",
+            "FishTank", "UmbrellaStand", "Bookshelf", "StorageShelf", "Whiteboard", "TrashBins", "Shredder", "WaitingBench",
+        };
+        static readonly string[] RoomKitRooms = { "RmRug", "RmClock", "RmTallPlant", "RmPlant", "RmLowBookcase", "RmCorkBoard", "RmCeilingLamp", "RmBill" };
+
+        /// <summary>Resources/RoomKit.asset: the kit's models (Models/Kit/*, the props above) and the room materials (M_Rm*).</summary>
+        static void CreateRoomKit()
+        {
+            const string path = Root + "/Resources/RoomKit.asset";
+            var kit = AssetDatabase.LoadAssetAtPath<RoomKit>(path);
+            if (kit == null)
+            {
+                kit = ScriptableObject.CreateInstance<RoomKit>();
+                AssetDatabase.CreateAsset(kit, path);
+            }
+            var models = new List<GameObject>();
+            foreach (var g in AssetDatabase.FindAssets("t:Model", new[] { ModelDir + "/Kit" }))
+            {
+                var m = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(g));
+                if (m != null) models.Add(m);
+            }
+            foreach (var n in RoomKitProps) { var m = Model("Props", n); if (m != null) models.Add(m); else Log("RoomKit: missing Props/" + n); }
+            foreach (var n in RoomKitRooms) { var m = Model("Rooms", n); if (m != null) models.Add(m); else Log("RoomKit: missing Rooms/" + n); }
+            models.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+            var mats = new List<Material>();
+            foreach (var g in AssetDatabase.FindAssets("t:Material", new[] { MatDir }))
+            {
+                var m = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(g));
+                if (m != null && m.name.StartsWith("M_Rm")) mats.Add(m);
+            }
+            mats.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+            kit.Models = models.ToArray();
+            kit.Materials = mats.ToArray();
+            EditorUtility.SetDirty(kit);
+            AssetDatabase.SaveAssets();
+            Log("RoomKit: " + kit.Models.Length + " models, " + kit.Materials.Length + " materials");
+        }
+
         // ================================================================== materials (before model import)
 
         /// <summary>Room materials from Art/palette_rooms.json + runtime materials. Called by BuildAll before ConfigureModelImports

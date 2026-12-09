@@ -70,6 +70,7 @@ namespace BirimizKovulacak.EditorTools
                 throw new RerunRequiredException();
             }
             var fonts = CreateFonts();
+            CreateRoomKit(); // shared rooms v2 (ProjectBuilder.Rooms.cs): the runtime rooms' models and materials
             WriteStreamingAssets();
             var prefabs = CreatePrefabs();
             BuildRoomsScene(prefabs, fonts, pipeline);

@@ -31,12 +31,20 @@ namespace BirimizKovulacak.Game
                 }
                 case LinePhase.TaskPlay:
                     if (t == null) return T("hint.TaskPlay");
-                    // shared rooms: Kasa Sayımı at my counter
+                    // shared rooms: Kasa Sayımı in the vault room, Nöbet Panosu in the hall
                     if (t.Kind == TaskKind.CashCount && t.Count != null)
                     {
                         todo = !t.Count.Sealed;
                         if (t.Count.Sealed) return T("office.now.count_sealed");
-                        return t.Count.Tray > 0 ? F("office.now.count", Key(GameInput.Interact)) : F("office.now.count_seal", Key(GameInput.Interact));
+                        var rs = RoomSync.State;
+                        return rs != null && rs.VaultOpen ? F("office.now.count", Key(GameInput.Interact)) : F("office.now.count_vault", Key(GameInput.Interact));
+                    }
+                    if (t.Kind == TaskKind.WeekendShift && t.Board != null)
+                    {
+                        bool on = t.Board.Names.Contains(lc.MySlot);
+                        todo = !on && !t.Board.Locked;
+                        if (t.Board.Locked) return T("office.now.board_locked");
+                        return on ? T("office.now.board_on") : F("office.now.board", Key(GameInput.Interact));
                     }
                     if (!t.Submitted)
                     {

@@ -263,6 +263,24 @@ namespace BirimizKovulacak.Game
             Add("prank_whoosh", SfxSynth.Whoosh());
             Add("prank_paper", SfxSynth.PaperFlutter());
             Add("prank_slap", SfxSynth.Slap());
+            // shared rooms (docs/V6_SHARED_ROOMS.md): the props, played where they happen
+            Add("thud", SfxSynth.Thud());
+            Add("squeak", SfxSynth.Squeak());
+            Add("ding", SfxSynth.Ding());
+            Add("print", SfxSynth.Print());
+            Add("vault_open", SfxSynth.VaultOpen());
+            Add("lock_click", SfxSynth.LockClick());
+            Add("machine_ding", SfxSynth.MachineDing());
+            Add("machine_whirr", SfxSynth.MachineWhirr());
+            Add("swish", SfxSynth.Swish());
+            Add("glug", SfxSynth.Glug());
+            Add("vend_drop", SfxSynth.VendDrop());
+            Add("brew", SfxSynth.Brew());
+            Add("marker", SfxSynth.Marker());
+            Add("chair_spin", SfxSynth.ChairSpin());
+            Add("foos", SfxSynth.Foos());
+            Add("seal", SfxSynth.Seal());
+            Add("servo", SfxSynth.Servo());
             // ambience (looped by Ambience)
             Add("ambience_keys", SfxSynth.AmbienceKeys());
             Add("ambience_hum", SfxSynth.AmbienceHum());

@@ -36,6 +36,7 @@ namespace BirimizKovulacak.Game
             string title = Phase(v.Phase);
             // shared rooms: Kasa Sayımı is counted, not chosen
             if (v.Phase == LinePhase.TaskPlay && v.Task != null && v.Task.Kind == TaskKind.CashCount) title = T("count.phase");
+            if (v.Phase == LinePhase.TaskPlay && v.Task != null && v.Task.Kind == TaskKind.WeekendShift && v.Task.Board != null) title = T("board.phase");
             if (v.Task != null && (v.Phase == LinePhase.TaskPlay || v.Phase == LinePhase.TaskReveal || v.Phase == LinePhase.Break))
                 title = F("header.task", v.Task.Number + 1, LineTasks.Count, Task(v.Task.Kind)) + " · " + title;
             // (v5.2: one meeting before the final, so the phase names say it all; the old flow's meeting 2 is numbered)
@@ -106,7 +107,11 @@ namespace BirimizKovulacak.Game
                 case TaskKind.PettyCash:
                     return F("task.petty_cash.rules", c.CashTake, c.CashCaughtBlame, c.CashWhistleBlame);
                 case TaskKind.WeekendShift:
-                    return F("task.weekend_shift.rules", t.Needed >= 0 ? t.Needed : LineConfig.ShiftNeeded(players), c.ShiftSkipPay, c.ShiftVolunteerClean, c.ShiftFailSkipBlame);
+                {
+                    string rules = F("task.weekend_shift.rules", t.Needed >= 0 ? t.Needed : LineConfig.ShiftNeeded(players), c.ShiftSkipPay, c.ShiftVolunteerClean, c.ShiftFailSkipBlame);
+                    // shared rooms: written on the hall's board, where a name can also be erased
+                    return t.Board != null ? rules + " " + F("task.board.rules", c.ShiftEraseMax, c.ShiftEraseBlame) : rules;
+                }
                 case TaskKind.CashCount:
                     return F("task.cash_count.rules", c.CountBonus, c.CountPocketPay, c.CountPocketMax, c.CashWhistleBlame);
                 default:

@@ -31,7 +31,7 @@ namespace BirimizKovulacak.Game
         readonly OfficeObjects _objects;
         readonly BotCallCard _botCard;
         /// <summary>Shared rooms: Kasa Sayımı's panel, prompt, hold ring, notice and cards (docs/V6_SHARED_ROOMS.md).</summary>
-        readonly CountHud _count;
+        readonly RoomHud _count;
         readonly CorkBoard _board = new CorkBoard();
         readonly PlayState _st = new PlayState();
         readonly ToastStack _toastStack;
@@ -119,7 +119,7 @@ namespace BirimizKovulacak.Game
             _boardHint = Box("of-board-hint").NoPick().AddTo(Root);
             Bold(T("office.board_hint"), "of-board-hint-text").NoPick().AddTo(_boardHint);
             _boardHint.Show(false);
-            _count = new CountHud(Root);
+            _count = new RoomHud(Root);
         }
 
         static bool InShared => RoomsPresenter.Instance != null && RoomsPresenter.Instance.InShared;

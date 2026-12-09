@@ -702,6 +702,202 @@ namespace BirimizKovulacak.Game
             return Normalize(d, 0.5f);
         }
 
+        // ------------------------------------------------------------------ shared rooms (docs/V6_SHARED_ROOMS.md)
+
+        /// <summary>Something landing on the floor or bumping a wall: a short dull thud.</summary>
+        public static float[] Thud()
+        {
+            var rnd = new System.Random(201);
+            var d = new float[N(0.28f)];
+            AddTone(d, 0f, 0.22f, 150f, 85f, 0.6f, Wave.Sine, 0.045f, 0.001f);
+            AddNoise(d, 0f, 0.04f, 0.35f, rnd, 0.25f, false, 0.01f, 0.0004f);
+            return Normalize(d, 0.55f);
+        }
+
+        /// <summary>The rubber duck: a squeezed squeak gliding up and back down.</summary>
+        public static float[] Squeak()
+        {
+            var d = new float[N(0.34f)];
+            AddTone(d, 0f, 0.16f, 1250f, 1750f, 0.35f, Wave.Square, 0f, 0.01f);
+            AddTone(d, 0.13f, 0.2f, 1700f, 1150f, 0.3f, Wave.Square, 0f, 0.01f);
+            AddTone(d, 0f, 0.3f, 2500f, 2900f, 0.08f, Wave.Sine, 0.1f, 0.01f);
+            return Normalize(d, 0.42f);
+        }
+
+        /// <summary>The desk bell: a bright "ding" with a long shimmer.</summary>
+        public static float[] Ding()
+        {
+            var d = new float[N(1.3f)];
+            AddTone(d, 0f, 1.3f, 2093f, 2093f, 0.5f, Wave.Sine, 0.45f, 0.001f);
+            AddTone(d, 0f, 1.1f, 5370f, 5370f, 0.16f, Wave.Sine, 0.2f, 0.001f);
+            AddTone(d, 0f, 0.9f, 3140f, 3150f, 0.12f, Wave.Sine, 0.25f, 0.001f);
+            return Normalize(d, 0.5f);
+        }
+
+        /// <summary>The printer: a motor buzz with a rhythmic paper feed (~3 s).</summary>
+        public static float[] Print()
+        {
+            var rnd = new System.Random(203);
+            var d = new float[N(3f)];
+            AddTone(d, 0f, 3f, 118f, 122f, 0.12f, Wave.Saw, 0f, 0.08f);
+            for (int k = 0; k < 9; k++)
+            {
+                float t = 0.15f + k * 0.31f;
+                AddNoise(d, t, 0.2f, 0.22f, rnd, 0.6f, true, 0f, 0.02f);
+                AddTone(d, t, 0.05f, 900f, 700f, 0.08f, Wave.Square, 0.015f, 0.002f);
+            }
+            return Normalize(d, 0.38f);
+        }
+
+        /// <summary>The vault door: a heavy bolt clank, a long low hinge groan and a boom when it stops.</summary>
+        public static float[] VaultOpen()
+        {
+            var rnd = new System.Random(204);
+            var d = new float[N(1.9f)];
+            AddNoise(d, 0f, 0.05f, 0.6f, rnd, 0.3f, false, 0.015f, 0.0004f);
+            AddTone(d, 0f, 0.3f, 720f, 690f, 0.25f, Wave.Sine, 0.08f, 0.001f);
+            AddTone(d, 0.15f, 1.3f, 70f, 95f, 0.4f, Wave.Saw, 0f, 0.2f);
+            AddTone(d, 0.2f, 1.2f, 210f, 260f, 0.08f, Wave.Triangle, 0f, 0.3f);
+            AddTone(d, 1.45f, 0.4f, 60f, 40f, 0.7f, Wave.Sine, 0.12f, 0.001f);
+            AddNoise(d, 1.45f, 0.08f, 0.3f, rnd, 0.15f, false, 0.03f, 0.0005f);
+            return Normalize(d, 0.62f);
+        }
+
+        /// <summary>A lock's tumbler turning: two crisp metal clicks.</summary>
+        public static float[] LockClick()
+        {
+            var rnd = new System.Random(205);
+            var d = new float[N(0.22f)];
+            AddNoise(d, 0f, 0.012f, 0.6f, rnd, 1f, true, 0.004f, 0.0002f);
+            AddTone(d, 0f, 0.08f, 2600f, 2500f, 0.15f, Wave.Sine, 0.02f, 0.0005f);
+            AddNoise(d, 0.09f, 0.012f, 0.5f, rnd, 1f, true, 0.004f, 0.0002f);
+            AddTone(d, 0.09f, 0.08f, 2200f, 2100f, 0.12f, Wave.Sine, 0.02f, 0.0005f);
+            return Normalize(d, 0.45f);
+        }
+
+        /// <summary>The counting machine done with a bundle: a two-note electronic ding.</summary>
+        public static float[] MachineDing()
+        {
+            var d = new float[N(0.5f)];
+            AddTone(d, 0f, 0.16f, 1568f, 1568f, 0.35f, Wave.Triangle, 0.08f, 0.002f);
+            AddTone(d, 0.12f, 0.35f, 2093f, 2093f, 0.35f, Wave.Triangle, 0.12f, 0.002f);
+            return Normalize(d, 0.42f);
+        }
+
+        /// <summary>The counting machine riffling bills: a fast fluttering whirr (~2 s).</summary>
+        public static float[] MachineWhirr()
+        {
+            var rnd = new System.Random(207);
+            var d = new float[N(1.9f)];
+            AddTone(d, 0f, 1.9f, 240f, 260f, 0.1f, Wave.Saw, 0f, 0.1f);
+            for (int k = 0; k < 60; k++)
+                AddNoise(d, 0.1f + k * 0.028f, 0.02f, 0.2f, rnd, 1f, true, 0.006f, 0.001f);
+            return Normalize(d, 0.36f);
+        }
+
+        /// <summary>A paper ball through the hoop's net: a soft swish.</summary>
+        public static float[] Swish()
+        {
+            var rnd = new System.Random(208);
+            var d = new float[N(0.4f)];
+            AddNoise(d, 0f, 0.35f, 0.4f, rnd, 0.5f, true, 0f, 0.05f);
+            return Normalize(d, 0.4f);
+        }
+
+        /// <summary>The water cooler: a big air bubble glugging up the bottle, three times.</summary>
+        public static float[] Glug()
+        {
+            var d = new float[N(1.1f)];
+            for (int k = 0; k < 3; k++)
+            {
+                float t = 0.05f + k * 0.33f;
+                AddTone(d, t, 0.16f, 180f, 420f, 0.5f, Wave.Sine, 0.06f, 0.004f);
+                AddTone(d, t + 0.02f, 0.1f, 600f, 900f, 0.12f, Wave.Sine, 0.03f, 0.004f);
+            }
+            return Normalize(d, 0.45f);
+        }
+
+        /// <summary>The vending machine: a spiral whirr and the snack dropping into the tray.</summary>
+        public static float[] VendDrop()
+        {
+            var rnd = new System.Random(210);
+            var d = new float[N(1.2f)];
+            AddTone(d, 0f, 0.7f, 190f, 210f, 0.18f, Wave.Saw, 0f, 0.05f);
+            AddTone(d, 0.75f, 0.25f, 130f, 80f, 0.6f, Wave.Sine, 0.06f, 0.001f);
+            AddNoise(d, 0.75f, 0.06f, 0.4f, rnd, 0.3f, false, 0.02f, 0.0004f);
+            AddNoise(d, 0.88f, 0.05f, 0.18f, rnd, 0.3f, false, 0.015f, 0.0004f);
+            return Normalize(d, 0.5f);
+        }
+
+        /// <summary>The coffee machine: a pump buzz and the gurgle of the pour (~2 s).</summary>
+        public static float[] Brew()
+        {
+            var rnd = new System.Random(211);
+            var d = new float[N(2.1f)];
+            AddTone(d, 0f, 0.8f, 100f, 100f, 0.2f, Wave.Square, 0f, 0.03f);
+            AddNoise(d, 0.5f, 1.5f, 0.25f, rnd, 0.15f, false, 0f, 0.1f);
+            for (int k = 0; k < 7; k++) AddTone(d, 0.7f + k * 0.18f, 0.08f, 300f, 520f, 0.12f, Wave.Sine, 0.03f, 0.004f);
+            return Normalize(d, 0.4f);
+        }
+
+        /// <summary>A marker on the board: squeaky felt strokes.</summary>
+        public static float[] Marker()
+        {
+            var rnd = new System.Random(212);
+            var d = new float[N(0.9f)];
+            float t = 0.02f;
+            while (t < 0.82f)
+            {
+                float len = 0.07f + (float)rnd.NextDouble() * 0.1f;
+                AddNoise(d, t, len, 0.2f, rnd, 1f, true, 0f, 0.01f);
+                AddTone(d, t, len, 1900f + (float)rnd.NextDouble() * 600f, 2300f, 0.05f, Wave.Sine, 0f, 0.01f);
+                t += len + 0.03f;
+            }
+            return Normalize(d, 0.32f);
+        }
+
+        /// <summary>A swivel chair spun round: the creaky bearing whirring down.</summary>
+        public static float[] ChairSpin()
+        {
+            var rnd = new System.Random(213);
+            var d = new float[N(1.0f)];
+            AddNoise(d, 0f, 0.9f, 0.22f, rnd, 0.4f, false, 0f, 0.03f);
+            for (int k = 0; k < 6; k++) AddTone(d, k * 0.15f, 0.07f, 520f - k * 40f, 480f - k * 40f, 0.08f, Wave.Triangle, 0.03f, 0.005f);
+            return Normalize(d, 0.3f);
+        }
+
+        /// <summary>Foosball: the rods rattle and the ball clacks against the goal.</summary>
+        public static float[] Foos()
+        {
+            var rnd = new System.Random(214);
+            var d = new float[N(0.8f)];
+            for (int k = 0; k < 5; k++) AddNoise(d, k * 0.08f, 0.03f, 0.3f, rnd, 0.6f, false, 0.01f, 0.0005f);
+            AddTone(d, 0.5f, 0.15f, 900f, 850f, 0.3f, Wave.Sine, 0.03f, 0.0005f);
+            AddNoise(d, 0.5f, 0.02f, 0.4f, rnd, 1f, true, 0.005f, 0.0003f);
+            return Normalize(d, 0.42f);
+        }
+
+        /// <summary>The vault sealed (every bundle counted): a stamp and a little fanfare.</summary>
+        public static float[] Seal()
+        {
+            var rnd = new System.Random(215);
+            var d = new float[N(1.1f)];
+            AddTone(d, 0f, 0.3f, 80f, 50f, 0.6f, Wave.Sine, 0.08f, 0.001f);
+            AddNoise(d, 0f, 0.04f, 0.4f, rnd, 0.1f, false, 0.012f, 0.0005f);
+            float[] notes = { 523f, 659f, 784f, 1046f };
+            for (int k = 0; k < notes.Length; k++) AddTone(d, 0.2f + k * 0.11f, k == 3 ? 0.5f : 0.14f, notes[k], notes[k], 0.25f, Wave.Triangle, k == 3 ? 0.2f : 0.06f, 0.004f);
+            return Normalize(d, 0.5f);
+        }
+
+        /// <summary>The safe camera's head turning: a small servo whine.</summary>
+        public static float[] Servo()
+        {
+            var d = new float[N(0.7f)];
+            AddTone(d, 0f, 0.65f, 380f, 520f, 0.25f, Wave.Saw, 0f, 0.05f);
+            AddTone(d, 0f, 0.65f, 760f, 1040f, 0.08f, Wave.Square, 0f, 0.05f);
+            return Normalize(d, 0.3f);
+        }
+
         static float Bump(float f, float centre)
         {
             float x = (f - centre) / (centre * 0.32f);
