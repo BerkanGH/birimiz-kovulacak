@@ -677,7 +677,7 @@ namespace BirimizKovulacak.Game
             foreach (var f in r.Files)
             {
                 if (list.Length > 0) list.Append(',');
-                list.Append(f.Task == TaskKind.CashCount ? "count" : f.Task == TaskKind.WeekendShift ? "board" : f.Task == TaskKind.PettyCash ? "cash" : "bonus").Append(':').Append(f.Holder).Append('>').Append(f.Target).Append(':')
+                list.Append(f.Task == TaskKind.CashCount ? "count" : f.Task == TaskKind.WeekendShift ? "board" : f.Task == TaskKind.ClientOffer ? "offer" : f.Task == TaskKind.PettyCash ? "cash" : "bonus").Append(':').Append(f.Holder).Append('>').Append(f.Target).Append(':')
                     .Append(f.State.ToString().ToLowerInvariant()).Append('@').Append(f.Phase);
                 switch (f.State)
                 {

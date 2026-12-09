@@ -988,13 +988,14 @@ pairings. **Money:** against `--stakes fixed` (300 matches per cell, same seeds)
 prim and the winner's prim by −0.18 on average over the 16 cells (single cells −0.8 .. +0.4) and the firing shares
 stay within ≈ 6 points; the six week types differ by up to ≈ 1.5 prim per seat within a cell (last column).
 
-## 24. Shared rooms: Kasa Sayımı v2 and Nöbet Panosu (experiment, `experiment/shared-rooms`)
+## 24. Shared rooms: Müşteri Teklifi, Kasa Sayımı v2 and Nöbet Panosu (experiment, `experiment/shared-rooms`)
 
 Design and numbers: `V6_SHARED_ROOMS.md` (Turkish). Behind `LineSetup.SharedRooms` (engine default **off**: the match, the
 tests and LineSim are the v5.3 ones; the lobby option "Ortak odalar" is on by default on the branch).
 
-- `LineProtocol.Version` 11, `LineConfig.CurrentVersion` 11, `RulesetVersion` unchanged (`LineWeekResult.SharedRooms` marks
-  such a match). Config: `CountBillsSmall/Normal/Big` (6/8/10 bundles per pair room, 1.5× for a trio), `CountBonus` 2,
+- `LineProtocol.Version` 12, `LineConfig.CurrentVersion` 12, `RulesetVersion` unchanged (`LineWeekResult.SharedRooms` marks
+  such a match). With `SharedRooms` the three task slots are Müşteri Teklifi (§24.4), Kasa Sayımı v2 (§24.1) and Nöbet
+  Panosu (§24.2). Config: `CountBillsSmall/Normal/Big` (6/8/10 bundles per pair room, 1.5× for a trio), `CountBonus` 2,
   `CountPocketPay` 1, `CountPocketMax` 3, `CountPocketPerBundle` 1, `CountPocketHold` 1.5 s, `CountMachineSeconds` 2 s,
   `CountMachineQueue` 3, `RoomSightHalfAngle` 35°, `RoomSightRange` 12 m, `RoomMonitorRange` 4 m, `Durations.RoomCount` 90 s /
   `RoomCountMinPlay` 60 s, `Durations.RoomBoard` 75 s / `RoomBoardMinPlay` 50 s, `ShiftEraseMax` 1, `ShiftEraseBlame` 3,
@@ -1063,4 +1064,51 @@ Bot talk (`LineBotTalker`) checks its claims at Results; a Weekend Shift "I sign
 bot whose name someone erased off the board counts as kept (it did sign; `LineWeekResult.Erases` names it the victim).
 Without erases nothing changes (the switch-off game and LineSim are untouched).
 
-- Tests: `LineCashCountTests`, `LineBoardTests`.
+- Tests: `LineCashCountTests`, `LineBoardTests`, `LineOfferTests`.
+
+### 24.4 Müşteri Teklifi (`TaskKind.ClientOffer = 5`, task slot 1)
+
+- Replaces Client Bonus in slot 1 when `SharedRooms` is on (the agenda's Bonus level). Play: max(`Durations.RoomOffer`
+  90 s, `RoomOfferMinPlay` 60 s); `SubmitTask` → `NotAvailable`. Config (ConfigVersion 12): `OfferBudgetSmallMin/Max` 2/4,
+  `OfferBudgetNormalMin/Max` 2/5, `OfferBudgetBigMin/Max` 3/6, `OfferGap` 2, `OfferCommission` 4, `OfferFileBlame` 4,
+  `OfferPatienceSeconds` 6 s, `OfferPatienceGrace` 5 s, `OfferCoffee` 1, `OfferPriceMax` 9, `OfferLoginHold` 2 s,
+  `OfferAcceptHold` 1.5 s, `OfferNearRange` 3 m, `OfferScreenRange` 4 m. `LineStakesView.OfferMin/Max` carry the week's range.
+- Start: one room per group; a generator of its own (seed × 1566083941 + 0x51F15E, so the rest of the match draws as
+  before) shuffles the roles (a trio has two Analists, the rest are Satışçı) and draws the budget b uniformly in the range;
+  T = b − `OfferGap` when that is ≥ the range's min, else no commission (−1).
+- `LineVerb.Offer = 21`, A = `LineOffer.Login / Accept / Price / Bell / Claim`, B = the number. Failures in order:
+  `NotAvailable` (not this task), `WrongPhase`, `NotEligible` (no room), `AlreadyResolved` (the room rang), then per A:
+  Login (Analist, once: `NotEligible` / `AlreadyUsed`); Accept (logged-in Analist, a commission offered: `NotEligible`;
+  `AlreadyUsed`); Price (Satışçı, 1..`OfferPriceMax`: `NotEligible` / `BadParam`; any number of times); Bell (Satışçı with a
+  price set and the contract on the desk: `NotEligible`); Claim (Analist, 0..`OfferPriceMax`: `NotEligible` / `BadParam`; any
+  number, recorded with the patience lost, the coffee and the true live budget then).
+- `ReportRoom(player, fact, value, now)` (host, the play, a room that has not rung; false when nothing changed):
+  `LineRoomFact.Near` (a Satışçı near the client: 1 / left: 0), `Coffee` (once per room), `Contract` (on the desk 1 / taken
+  0), `SawFile` (value = an Analist logged in: the player read that file; the latest reading per pair is kept: budget,
+  threshold, accepted, lost, coffee, time). An accept someone saw is `ReportSeen(observer, analyst, source, now)`: once per
+  pair, the Analist must have accepted; event `OfferSeen = 28` to the observer only; no file.
+- Patience: while no Satışçı is near (after `GraceEnd` = start + grace) the client loses one budget point per
+  `OfferPatienceSeconds` (cumulative; live budget = b + coffee − lost, never below 1); `Tick`'s due includes the next step;
+  each step emits `OfferPatience = 30` (A = lost) to the room. The bell freezes it.
+- Bell: deal = price ≤ the live budget then; `OfferDeal = 29` to the room (A price, B deal). Every room rung ⇒ the play ends
+  `EarlyFinishSeconds` after the last bell.
+- Reveal: payout = price on a deal (0 otherwise) + `OfferCommission` for an Analist who accepted when the deal closed at
+  ≤ T (paid). Choice = Take for an accepter, Share otherwise; a member sees only its own line. Each paid Analist gets one
+  file per Satışçı of the room (`TaskKind.ClientOffer`, blame `OfferFileBlame`, `BlameReason.Commission = 11` when opened).
+  No meeting line, no vote.
+- `LineTaskView.Offer` (`LineOfferView`): public in the room — roles, range, rules, price (by), contract, coffee (by),
+  patience (lost, away, attended, grace end), claims (without the truth), bell (by, at, deal); mine — logged in, accepted,
+  the file (budget, offered, threshold, live budget) for an Analist after login or for anyone from its latest reading
+  (`Seen`), the accepts I saw; after the reveal the real budget, the budget at the bell and my commission (0 / K).
+- Results: `LineWeekResult.Offers` (`LineOfferResult` per room: roles, range, budget, threshold, lost, coffee (by), contract,
+  price, bell (by, at, budget), deal, accepted, paid, claims with the truth, readers, accept witnesses); the hash adds them
+  only when there are rooms. Codec: the view, the results and the stakes range are appended.
+- Bots (`LineBot.Offer.cs`): goals `GoalClient / Terminal / Note / Contract / Coffee` and acts `ActLogin / ActAccept /
+  ActClaim / ActPrice / ActBell` for the body; sense `AtClient / AtTerminal / FileOpen / AtBoard / Watched` (someone reads
+  my open file). Analist: log in, read ~2 s; a liar (Greedy always, Mixed on the week's coin, Honest never) accepts when
+  nobody reads over its shoulder (still watched 8 s after login, it plays honest) and claims min(T, live), others claim
+  the live budget; a coffee first on a coin (Honest 0.5 / Greedy 0.25 / Mixed 0.4); the claim; the contract last (reopen the file 3.5 s, print, carry). Satışçı: stays near the
+  client; a claim whose implied budget is ≥ range max − 1 is trusted, else checked on a coin (Honest 0.4 / Greedy 0.7 /
+  Mixed 0.55) by reading the reopened file over the shoulder; prices the live budget it read, else the claim adjusted for
+  patience and coffee since (the highest implied claim in a trio); with 12 s left and nothing to go on it prices the range's min; rings when the contract is on the desk. `LineBotLedger`
+  counts room prices, commissions it saw or holds a file on. LineSim `--rooms` (Tools/LineSim/Rooms.cs) plays it.

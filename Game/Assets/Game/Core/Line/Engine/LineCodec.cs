@@ -92,6 +92,16 @@ namespace BirimizKovulacak.Core
                         hash = (hash ^ (uint)x.Eraser) * 1099511628211UL;
                         hash = (hash ^ (uint)x.Victim) * 1099511628211UL;
                     }
+                // shared rooms, Müşteri Teklifi: each room's budget, price, deal and paid Analists (none without one)
+                if (copy.Offers != null)
+                    foreach (var o in copy.Offers)
+                    {
+                        if (o == null) continue;
+                        hash = (hash ^ (uint)o.Budget) * 1099511628211UL;
+                        hash = (hash ^ (uint)o.Price) * 1099511628211UL;
+                        hash = (hash ^ (o.Deal ? 1u : 0u)) * 1099511628211UL;
+                        if (o.Paid != null) foreach (int id in o.Paid) hash = (hash ^ (uint)(id + 16)) * 1099511628211UL;
+                    }
             }
             return hash;
         }
@@ -225,16 +235,16 @@ namespace BirimizKovulacak.Core
         private static void WriteCallStatus(BinaryWriter w, CallStatus v) { WriteEnum(w, (byte)v, 3, "CallStatus"); }
         private static CallEndReason ReadCallEndReason(BinaryReader r) { return (CallEndReason)ReadEnum(r, 5, "CallEndReason"); }
         private static void WriteCallEndReason(BinaryWriter w, CallEndReason v) { WriteEnum(w, (byte)v, 5, "CallEndReason"); }
-        private static LineVerb ReadLineVerb(BinaryReader r) { return (LineVerb)ReadEnum(r, 20, "LineVerb"); }
-        private static void WriteLineVerb(BinaryWriter w, LineVerb v) { WriteEnum(w, (byte)v, 20, "LineVerb"); }
+        private static LineVerb ReadLineVerb(BinaryReader r) { return (LineVerb)ReadEnum(r, 21, "LineVerb"); }
+        private static void WriteLineVerb(BinaryWriter w, LineVerb v) { WriteEnum(w, (byte)v, 21, "LineVerb"); }
         private static LineFailure ReadLineFailure(BinaryReader r) { return (LineFailure)ReadEnum(r, 25, "LineFailure"); }
         private static void WriteLineFailure(BinaryWriter w, LineFailure v) { WriteEnum(w, (byte)v, 25, "LineFailure"); }
         private static LineAudience ReadLineAudience(BinaryReader r) { return (LineAudience)ReadEnum(r, 2, "LineAudience"); }
         private static void WriteLineAudience(BinaryWriter w, LineAudience v) { WriteEnum(w, (byte)v, 2, "LineAudience"); }
-        private static LineEventType ReadLineEventType(BinaryReader r) { return (LineEventType)ReadEnum(r, 27, "LineEventType"); }
-        private static void WriteLineEventType(BinaryWriter w, LineEventType v) { WriteEnum(w, (byte)v, 27, "LineEventType"); }
-        private static BlameReason ReadBlameReason(BinaryReader r) { return (BlameReason)ReadEnum(r, 10, "BlameReason"); }
-        private static void WriteBlameReason(BinaryWriter w, BlameReason v) { WriteEnum(w, (byte)v, 10, "BlameReason"); }
+        private static LineEventType ReadLineEventType(BinaryReader r) { return (LineEventType)ReadEnum(r, 30, "LineEventType"); }
+        private static void WriteLineEventType(BinaryWriter w, LineEventType v) { WriteEnum(w, (byte)v, 30, "LineEventType"); }
+        private static BlameReason ReadBlameReason(BinaryReader r) { return (BlameReason)ReadEnum(r, 11, "BlameReason"); }
+        private static void WriteBlameReason(BinaryWriter w, BlameReason v) { WriteEnum(w, (byte)v, 11, "BlameReason"); }
         private static PrimReason ReadPrimReason(BinaryReader r) { return (PrimReason)ReadEnum(r, 10, "PrimReason"); }
         private static void WritePrimReason(BinaryWriter w, PrimReason v) { WriteEnum(w, (byte)v, 10, "PrimReason"); }
         private static MessageKind ReadMessageKind(BinaryReader r) { return (MessageKind)ReadEnum(r, 3, "MessageKind"); }
@@ -530,6 +540,7 @@ namespace BirimizKovulacak.Core
             w.Write(v.Ring);
             w.Write(v.RoomCount);
             w.Write(v.RoomBoard);
+            w.Write(v.RoomOffer);
         }
         internal static LineDurations ReadLineDurations(BinaryReader r)
         {
@@ -555,6 +566,7 @@ namespace BirimizKovulacak.Core
             v.Ring = r.ReadSingle();
             v.RoomCount = r.ReadSingle();
             v.RoomBoard = r.ReadSingle();
+            v.RoomOffer = r.ReadSingle();
             return v;
         }
 
@@ -666,6 +678,24 @@ namespace BirimizKovulacak.Core
             w.Write(v.BoardLockSeconds);
             w.Write(v.BoardWriteHold);
             w.Write(v.BoardEraseHold);
+            w.Write(v.OfferBudgetSmallMin);
+            w.Write(v.OfferBudgetSmallMax);
+            w.Write(v.OfferBudgetNormalMin);
+            w.Write(v.OfferBudgetNormalMax);
+            w.Write(v.OfferBudgetBigMin);
+            w.Write(v.OfferBudgetBigMax);
+            w.Write(v.OfferGap);
+            w.Write(v.OfferCommission);
+            w.Write(v.OfferFileBlame);
+            w.Write(v.OfferPatienceSeconds);
+            w.Write(v.OfferPatienceGrace);
+            w.Write(v.OfferCoffee);
+            w.Write(v.OfferPriceMax);
+            w.Write(v.OfferLoginHold);
+            w.Write(v.OfferAcceptHold);
+            w.Write(v.OfferNearRange);
+            w.Write(v.OfferScreenRange);
+            w.Write(v.RoomOfferMinPlay);
         }
         internal static LineConfig ReadLineConfig(BinaryReader r)
         {
@@ -776,6 +806,24 @@ namespace BirimizKovulacak.Core
             v.BoardLockSeconds = r.ReadSingle();
             v.BoardWriteHold = r.ReadSingle();
             v.BoardEraseHold = r.ReadSingle();
+            v.OfferBudgetSmallMin = r.ReadInt32();
+            v.OfferBudgetSmallMax = r.ReadInt32();
+            v.OfferBudgetNormalMin = r.ReadInt32();
+            v.OfferBudgetNormalMax = r.ReadInt32();
+            v.OfferBudgetBigMin = r.ReadInt32();
+            v.OfferBudgetBigMax = r.ReadInt32();
+            v.OfferGap = r.ReadInt32();
+            v.OfferCommission = r.ReadInt32();
+            v.OfferFileBlame = r.ReadInt32();
+            v.OfferPatienceSeconds = r.ReadSingle();
+            v.OfferPatienceGrace = r.ReadSingle();
+            v.OfferCoffee = r.ReadInt32();
+            v.OfferPriceMax = r.ReadInt32();
+            v.OfferLoginHold = r.ReadSingle();
+            v.OfferAcceptHold = r.ReadSingle();
+            v.OfferNearRange = r.ReadSingle();
+            v.OfferScreenRange = r.ReadSingle();
+            v.RoomOfferMinPlay = r.ReadSingle();
             return v;
         }
 
@@ -863,6 +911,8 @@ namespace BirimizKovulacak.Core
             w.Write(v.CashTake);
             w.Write(v.ShiftSkipPay);
             w.Write(v.CountBills);
+            w.Write(v.OfferMin);
+            w.Write(v.OfferMax);
         }
         internal static LineStakesView ReadLineStakesView(BinaryReader r)
         {
@@ -880,6 +930,8 @@ namespace BirimizKovulacak.Core
             v.CashTake = r.ReadInt32();
             v.ShiftSkipPay = r.ReadInt32();
             v.CountBills = r.ReadInt32();
+            v.OfferMin = r.ReadInt32();
+            v.OfferMax = r.ReadInt32();
             return v;
         }
 
@@ -1180,6 +1232,7 @@ namespace BirimizKovulacak.Core
             WriteList(w, v.Roster, (b, x) => { b.Write(x); });
             WriteLineCountView(w, v.Count);
             WriteLineBoardView(w, v.Board);
+            WriteLineOfferView(w, v.Offer);
         }
         internal static LineTaskView ReadLineTaskView(BinaryReader r)
         {
@@ -1200,6 +1253,193 @@ namespace BirimizKovulacak.Core
             v.Roster = ReadList(r, b => b.ReadInt32());
             v.Count = ReadLineCountView(r);
             v.Board = ReadLineBoardView(r);
+            v.Offer = ReadLineOfferView(r);
+            return v;
+        }
+
+        internal static void WriteLineOfferView(BinaryWriter w, LineOfferView v)
+        {
+            w.Write(v != null); if (v == null) return;
+            w.Write(v.Role);
+            WriteList(w, v.Analysts, (b, x) => { b.Write(x); });
+            w.Write(v.RangeMin);
+            w.Write(v.RangeMax);
+            w.Write(v.Commission);
+            w.Write(v.Gap);
+            w.Write(v.CoffeeBonus);
+            w.Write(v.PriceMax);
+            w.Write(v.PatienceSeconds);
+            w.Write(v.LoginHold);
+            w.Write(v.AcceptHold);
+            w.Write(v.GraceEnd);
+            w.Write(v.LoggedIn);
+            w.Write(v.Accepted);
+            w.Write(v.Budget);
+            w.Write(v.Offered);
+            w.Write(v.Threshold);
+            w.Write(v.LiveBudget);
+            WriteList(w, v.Seen, (b, x) => { WriteLineOfferSeenView(b, x); });
+            WriteList(w, v.SawAccept, (b, x) => { b.Write(x); });
+            w.Write(v.Price);
+            w.Write(v.PriceBy);
+            w.Write(v.Contract);
+            w.Write(v.Coffee);
+            w.Write(v.CoffeeBy);
+            w.Write(v.Lost);
+            w.Write(v.Away);
+            w.Write(v.Attended);
+            WriteList(w, v.Claims, (b, x) => { WriteLineOfferClaimView(b, x); });
+            w.Write(v.Rung);
+            w.Write(v.RungBy);
+            w.Write(v.RungAt);
+            w.Write(v.Deal);
+            w.Write(v.RevealBudget);
+            w.Write(v.RevealBellBudget);
+            w.Write(v.CommissionPaid);
+        }
+        internal static LineOfferView ReadLineOfferView(BinaryReader r)
+        {
+            if (!ReadBool(r)) return null;
+            var v = new LineOfferView();
+            v.Role = r.ReadInt32();
+            v.Analysts = ReadList(r, b => b.ReadInt32());
+            v.RangeMin = r.ReadInt32();
+            v.RangeMax = r.ReadInt32();
+            v.Commission = r.ReadInt32();
+            v.Gap = r.ReadInt32();
+            v.CoffeeBonus = r.ReadInt32();
+            v.PriceMax = r.ReadInt32();
+            v.PatienceSeconds = r.ReadSingle();
+            v.LoginHold = r.ReadSingle();
+            v.AcceptHold = r.ReadSingle();
+            v.GraceEnd = r.ReadDouble();
+            v.LoggedIn = ReadBool(r);
+            v.Accepted = ReadBool(r);
+            v.Budget = r.ReadInt32();
+            v.Offered = r.ReadInt32();
+            v.Threshold = r.ReadInt32();
+            v.LiveBudget = r.ReadInt32();
+            v.Seen = ReadList(r, b => ReadLineOfferSeenView(b));
+            v.SawAccept = ReadList(r, b => b.ReadInt32());
+            v.Price = r.ReadInt32();
+            v.PriceBy = r.ReadInt32();
+            v.Contract = ReadBool(r);
+            v.Coffee = ReadBool(r);
+            v.CoffeeBy = r.ReadInt32();
+            v.Lost = r.ReadInt32();
+            v.Away = r.ReadDouble();
+            v.Attended = ReadBool(r);
+            v.Claims = ReadList(r, b => ReadLineOfferClaimView(b));
+            v.Rung = ReadBool(r);
+            v.RungBy = r.ReadInt32();
+            v.RungAt = r.ReadDouble();
+            v.Deal = ReadBool(r);
+            v.RevealBudget = r.ReadInt32();
+            v.RevealBellBudget = r.ReadInt32();
+            v.CommissionPaid = r.ReadInt32();
+            return v;
+        }
+
+        internal static void WriteLineOfferClaimView(BinaryWriter w, LineOfferClaimView v)
+        {
+            w.Write(v != null); if (v == null) return;
+            w.Write(v.By);
+            w.Write(v.Value);
+            w.Write(v.Lost);
+            w.Write(v.Coffee);
+            w.Write(v.Time);
+            w.Write(v.Truth);
+        }
+        internal static LineOfferClaimView ReadLineOfferClaimView(BinaryReader r)
+        {
+            if (!ReadBool(r)) return null;
+            var v = new LineOfferClaimView();
+            v.By = r.ReadInt32();
+            v.Value = r.ReadInt32();
+            v.Lost = r.ReadInt32();
+            v.Coffee = r.ReadInt32();
+            v.Time = r.ReadDouble();
+            v.Truth = r.ReadInt32();
+            return v;
+        }
+
+        internal static void WriteLineOfferSeenView(BinaryWriter w, LineOfferSeenView v)
+        {
+            w.Write(v != null); if (v == null) return;
+            w.Write(v.Analyst);
+            w.Write(v.Budget);
+            w.Write(v.Threshold);
+            w.Write(v.Accepted);
+            w.Write(v.Lost);
+            w.Write(v.Coffee);
+            w.Write(v.Time);
+        }
+        internal static LineOfferSeenView ReadLineOfferSeenView(BinaryReader r)
+        {
+            if (!ReadBool(r)) return null;
+            var v = new LineOfferSeenView();
+            v.Analyst = r.ReadInt32();
+            v.Budget = r.ReadInt32();
+            v.Threshold = r.ReadInt32();
+            v.Accepted = ReadBool(r);
+            v.Lost = r.ReadInt32();
+            v.Coffee = r.ReadInt32();
+            v.Time = r.ReadDouble();
+            return v;
+        }
+
+        internal static void WriteLineOfferResult(BinaryWriter w, LineOfferResult v)
+        {
+            w.Write(v != null); if (v == null) return;
+            w.Write(v.Room);
+            WriteList(w, v.Analysts, (b, x) => { b.Write(x); });
+            WriteList(w, v.Sellers, (b, x) => { b.Write(x); });
+            w.Write(v.RangeMin);
+            w.Write(v.RangeMax);
+            w.Write(v.Budget);
+            w.Write(v.Threshold);
+            w.Write(v.Lost);
+            w.Write(v.Coffee);
+            w.Write(v.CoffeeBy);
+            w.Write(v.Contract);
+            w.Write(v.Price);
+            w.Write(v.Rung);
+            w.Write(v.RungBy);
+            w.Write(v.RungAt);
+            w.Write(v.Deal);
+            w.Write(v.BellBudget);
+            WriteList(w, v.Accepted, (b, x) => { b.Write(x); });
+            WriteList(w, v.Paid, (b, x) => { b.Write(x); });
+            WriteList(w, v.Claims, (b, x) => { WriteLineOfferClaimView(b, x); });
+            WriteList(w, v.Readers, (b, x) => { b.Write(x); });
+            WriteList(w, v.AcceptWitnesses, (b, x) => { b.Write(x); });
+        }
+        internal static LineOfferResult ReadLineOfferResult(BinaryReader r)
+        {
+            if (!ReadBool(r)) return null;
+            var v = new LineOfferResult();
+            v.Room = r.ReadInt32();
+            v.Analysts = ReadList(r, b => b.ReadInt32());
+            v.Sellers = ReadList(r, b => b.ReadInt32());
+            v.RangeMin = r.ReadInt32();
+            v.RangeMax = r.ReadInt32();
+            v.Budget = r.ReadInt32();
+            v.Threshold = r.ReadInt32();
+            v.Lost = r.ReadInt32();
+            v.Coffee = r.ReadInt32();
+            v.CoffeeBy = r.ReadInt32();
+            v.Contract = ReadBool(r);
+            v.Price = r.ReadInt32();
+            v.Rung = ReadBool(r);
+            v.RungBy = r.ReadInt32();
+            v.RungAt = r.ReadDouble();
+            v.Deal = ReadBool(r);
+            v.BellBudget = r.ReadInt32();
+            v.Accepted = ReadList(r, b => b.ReadInt32());
+            v.Paid = ReadList(r, b => b.ReadInt32());
+            v.Claims = ReadList(r, b => ReadLineOfferClaimView(b));
+            v.Readers = ReadList(r, b => b.ReadInt32());
+            v.AcceptWitnesses = ReadList(r, b => b.ReadInt32());
             return v;
         }
 
@@ -1646,6 +1886,7 @@ namespace BirimizKovulacak.Core
             WriteList(w, v.Counts, (b, x) => { WriteLineStationView(b, x); });
             w.Write(v.SharedRooms);
             WriteList(w, v.Erases, (b, x) => { WriteLineEraseView(b, x); });
+            WriteList(w, v.Offers, (b, x) => { WriteLineOfferResult(b, x); });
         }
         internal static LineWeekResult ReadLineWeekResult(BinaryReader r)
         {
@@ -1675,6 +1916,7 @@ namespace BirimizKovulacak.Core
             v.Counts = ReadList(r, b => ReadLineStationView(b));
             v.SharedRooms = ReadBool(r);
             v.Erases = ReadList(r, b => ReadLineEraseView(b));
+            v.Offers = ReadList(r, b => ReadLineOfferResult(b));
             return v;
         }
 

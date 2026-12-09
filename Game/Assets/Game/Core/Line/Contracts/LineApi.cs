@@ -175,6 +175,15 @@ namespace BirimizKovulacak.Core
         /// the eraser from the reveal). The 3-argument overload is <see cref="LineWitness.Direct"/>.
         /// </summary>
         bool ReportSeen(int observer, int actor, int source, double now);
+        /// <summary>
+        /// Shared rooms, host only: a fact of <paramref name="player"/>'s room the engine cannot see (<see cref="LineRoomFact"/>;
+        /// Müşteri Teklifi): a Satışçı came near the client (value 1) or left it (0), a coffee went on the client's desk, the
+        /// contract lies on the desk (1) or was taken away (0), the player read the open client file of the Analist
+        /// <paramref name="value"/> over their shoulder (the engine records what the file showed then, for that player only).
+        /// Accepted during the task's play for a room that has not rung its bell. Returns false when nothing changed. An
+        /// accept somebody saw is <see cref="ReportSeen(int, int, int, double)"/> (the Analist is the actor).
+        /// </summary>
+        bool ReportRoom(int player, int fact, int value, double now);
     }
 
     // ---- lobby / connection

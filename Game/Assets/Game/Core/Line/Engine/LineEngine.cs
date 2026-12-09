@@ -130,6 +130,12 @@ namespace BirimizKovulacak.Core
             ChooseTasks();
             // shared rooms: Kasa Sayımı plays at the cash slot's level (bills per room)
             if (Array.IndexOf(kinds, TaskKind.CashCount) >= 0) stakes.CountBills = c.StakeCount(stakes.LevelCash);
+            // ... and Müşteri Teklifi at the bonus slot's (the client's budget range)
+            if (Array.IndexOf(kinds, TaskKind.ClientOffer) >= 0)
+            {
+                stakes.OfferMin = c.OfferBudgetMin(stakes.LevelBonus);
+                stakes.OfferMax = Math.Max(stakes.OfferMin, c.OfferBudgetMax(stakes.LevelBonus));
+            }
             now = setup.StartTime;
             Enter(LinePhase.Intro, now, c.Durations.Intro);
         }
@@ -150,7 +156,7 @@ namespace BirimizKovulacak.Core
             if (d.TaskPlay <= 0 || d.FinalDefense <= 0 || d.FinalVote <= 0 || d.FinalRevote <= 0 || d.Ring <= 0 ||
                 c.AbandonSeconds <= 0 || c.PairingTries < 1 || c.PairingTries > 100000 || c.MessagesKeptPerPlayer < 1 ||
                 c.TextMaxChars > 512 || c.MeetingChatMaxChars > 512 || c.PlaneNoteMaxChars > 512 || c.PatienceCapacity < 1 ||
-                c.TalkTimeShort <= 0 || c.TalkTimeLong <= 0 || c.DeclareMax > 9999)
+                c.TalkTimeShort <= 0 || c.TalkTimeLong <= 0 || c.DeclareMax > 9999 || c.OfferPriceMax < 1 || c.OfferPriceMax > 99)
                 throw new ArgumentException("Invalid config range.");
             for (int n = LineProtocol.MinPlayers; n <= LineProtocol.MaxPlayers; n++)
             {
@@ -401,6 +407,7 @@ namespace BirimizKovulacak.Core
                 case LineVerb.FileShred: return FileAction(id, a, time);
                 case LineVerb.Count: return CountAction(id, a, time);
                 case LineVerb.Board: return BoardAction(id, a, time);
+                case LineVerb.Offer: return OfferAction(id, a, time);
                 default: return LineFailure.BadParam;
             }
         }

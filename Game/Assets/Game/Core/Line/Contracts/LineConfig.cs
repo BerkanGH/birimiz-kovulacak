@@ -33,6 +33,9 @@ namespace BirimizKovulacak.Core
         /// <see cref="LineConfig.RoomBoardMinPlay"/> whatever the scale (people need the time to walk and carry).</summary>
         public float RoomCount = 90f;
         public float RoomBoard = 75f;
+        /// <summary>Shared rooms: the play of Müşteri Teklifi (the client room); never shorter than
+        /// <see cref="LineConfig.RoomOfferMinPlay"/>.</summary>
+        public float RoomOffer = 90f;
 
         public void Scale(float s)
         {
@@ -41,7 +44,7 @@ namespace BirimizKovulacak.Core
             MeetingDossier *= s; MeetingDiscussion *= s; MeetingVote *= s; MeetingVerdict *= s;
             CrisisCalls *= s; CrisisVote *= s; CrisisVerdict *= s;
             FinalDiscussion *= s; FinalDefense *= s; FinalVote *= s; FinalRevote *= s; FinalVerdict *= s;
-            Results *= s; Ring *= s; RoomCount *= s; RoomBoard *= s;
+            Results *= s; Ring *= s; RoomCount *= s; RoomBoard *= s; RoomOffer *= s;
         }
 
         /// <summary>The lobby's talk-time option (<see cref="LineTalkTime"/>): only the phases people talk in.</summary>
@@ -95,9 +98,10 @@ namespace BirimizKovulacak.Core
         /// candidates need suç; 8: v5.2: ShiftMeeting, the prim declarations, the talk-time factors; 9: v5.3: the stakes
         /// levels, the file switches, <see cref="Legacy"/> instead of the investigation / whistle numbers; 10: the shared
         /// rooms' Kasa Sayımı numbers and the room sight; 11: shared rooms v2: the vault room's bundles and counting
-        /// machine, the monitor, Nöbet Panosu's erase and lock, the room task lengths and their floors). Config files of
-        /// another version are ignored.</summary>
-        public const int CurrentVersion = 11;
+        /// machine, the monitor, Nöbet Panosu's erase and lock, the room task lengths and their floors; 12: shared rooms v3:
+        /// Müşteri Teklifi's budgets, commission, file, patience, coffee, price board, holds, ranges and play). Config
+        /// files of another version are ignored.</summary>
+        public const int CurrentVersion = 12;
         public int ConfigVersion = CurrentVersion;
         public LineDurations Durations = new LineDurations();
         /// <summary>When every connected player has submitted, TaskPlay ends this many seconds later.</summary>
@@ -219,6 +223,38 @@ namespace BirimizKovulacak.Core
         /// <summary>Nöbet Panosu: seconds E is held to write / wipe my name, R to erase a colleague's.</summary>
         public float BoardWriteHold = 1f;
         public float BoardEraseHold = 2f;
+        /// <summary>Müşteri Teklifi (task 1 with the shared rooms): the client's per-person budget, drawn uniformly per room
+        /// from the range of the bonus slot's level ("Haftanın gündemi").</summary>
+        public int OfferBudgetSmallMin = 2;
+        public int OfferBudgetSmallMax = 4;
+        public int OfferBudgetNormalMin = 2;
+        public int OfferBudgetNormalMax = 5;
+        public int OfferBudgetBigMin = 3;
+        public int OfferBudgetBigMax = 6;
+        /// <summary>The commission asks for a price at least this far below the budget (T = b − gap); it is offered only when
+        /// T is still in the week's range.</summary>
+        public int OfferGap = 2;
+        /// <summary>Prim of a paid commission (private).</summary>
+        public int OfferCommission = 4;
+        /// <summary>Suç of the client's-records file a Satışçı holds on a paid Analist, when opened.</summary>
+        public int OfferFileBlame = 4;
+        /// <summary>The client loses one budget point per this many seconds with no Satışçı near (after
+        /// <see cref="OfferPatienceGrace"/> seconds at the start; the budget never drops below 1).</summary>
+        public float OfferPatienceSeconds = 6f;
+        public float OfferPatienceGrace = 5f;
+        /// <summary>Budget points of the coffee on the client's desk (once per room).</summary>
+        public int OfferCoffee = 1;
+        /// <summary>The price board's highest price (and the highest claim).</summary>
+        public int OfferPriceMax = 9;
+        /// <summary>Seconds E is held at the terminal to log in, R to accept the commission.</summary>
+        public float OfferLoginHold = 2f;
+        public float OfferAcceptHold = 1.5f;
+        /// <summary>The host's tests: a Satışçı this close to the client (m) keeps it patient; a reader this close to the
+        /// terminal's screen (m), in their view cone and unobstructed, reads the open file.</summary>
+        public float OfferNearRange = 3f;
+        public float OfferScreenRange = 4f;
+        /// <summary>Müşteri Teklifi's shortest play (s) whatever <see cref="LineDurations.Scale"/> did (automated runs).</summary>
+        public float RoomOfferMinPlay = 60f;
 
         // ---- meetings, crisis, final
         public int BlamePerVote = 1;
@@ -364,11 +400,16 @@ namespace BirimizKovulacak.Core
         }
 
         /// <summary>The suç of any file the engine creates: <see cref="FileBlame"/>, and in the shared rooms a Weekend Shift
-        /// file (Nöbet Panosu: an erase someone saw) costs <see cref="ShiftEraseBlame"/>.</summary>
+        /// file (Nöbet Panosu: an erase someone saw) costs <see cref="ShiftEraseBlame"/>, a Müşteri Teklifi file (a paid
+        /// commission) <see cref="OfferFileBlame"/>.</summary>
         public int AnyFileBlame(TaskKind task)
         {
-            return task == TaskKind.WeekendShift ? ShiftEraseBlame : FileBlame(task);
+            return task == TaskKind.WeekendShift ? ShiftEraseBlame : task == TaskKind.ClientOffer ? OfferFileBlame : FileBlame(task);
         }
+
+        /// <summary>Müşteri Teklifi: the client's budget range at a <see cref="LineStakes"/> level (the bonus slot's).</summary>
+        public int OfferBudgetMin(int level) { return level == LineStakes.Small ? OfferBudgetSmallMin : level == LineStakes.Big ? OfferBudgetBigMin : OfferBudgetNormalMin; }
+        public int OfferBudgetMax(int level) { return level == LineStakes.Small ? OfferBudgetSmallMax : level == LineStakes.Big ? OfferBudgetBigMax : OfferBudgetNormalMax; }
 
         /// <summary>Kasa Sayımı: the bundles of a pair room at a <see cref="LineStakes"/> level (the cash slot's).</summary>
         public int StakeCount(int level) { return level == LineStakes.Small ? CountBillsSmall : level == LineStakes.Big ? CountBillsBig : CountBillsNormal; }

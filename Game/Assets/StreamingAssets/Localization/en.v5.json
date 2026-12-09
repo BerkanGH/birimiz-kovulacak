@@ -1302,5 +1302,11 @@
   "v5.office.task_where.board": "Look at the board in the Common Hall: hold E to write or wipe your name, hold R to erase someone else's.",
   "v5.office.now.board": "Shift Board: look at the board and hold {0} to write your name (or don't).",
   "v5.office.now.board_on": "Your name is on the board. Keep an eye on it until the board is collected.",
-  "v5.office.now.board_locked": "The board is collected: pens down."
+  "v5.office.now.board_locked": "The board is collected: pens down.",
+  "v5.verb.Offer": "Offer",
+  "v5.blame.Commission": "commission file opened",
+  "v5.task.client_offer.name": "Client Offer",
+  "v5.task.client_offer.choice.0": "Declined the commission",
+  "v5.task.client_offer.choice.1": "Took the commission",
+  "v5.task.client_offer.rules": "Sell together in the client room: the Analyst opens the client's file at the terminal (hold E) and sees the per-person budget; the Seller sets the per-person price on the price board and rings the bell once the contract is on the desk. If the price does not exceed the budget it is a deal: everyone in the room gets the price in prim; if it does, the client walks out and nobody gets anything. While no Seller stands by the client, the client grows impatient: the budget drops by 1 every {0} seconds; a coffee raises it by +{1} once. The Analyst may be offered a secret commission: +{2} prim if the price stays under a line. If the commission is paid, the Seller holds a file on the Analyst from the client's records: if they open it, +{3} blame."
 }

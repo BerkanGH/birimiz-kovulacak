@@ -320,6 +320,7 @@ namespace BirimizKovulacak.Core
             r.Stakes = StakesView();
             CountResults(r);
             BoardResults(r);
+            OfferResults(r);
             result = LineCodec.Clone(r);
             result.ResultHash = LineCodec.HashResult(result);
         }

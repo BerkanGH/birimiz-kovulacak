@@ -66,6 +66,8 @@ namespace BirimizKovulacak.Core
             kinds[2] = TaskKind.WeekendShift;
             // the "Ortak odalar" option: Kasa Sayımı in a shared room instead of Petty Cash
             if (setup.SharedRooms) kinds[1] = TaskKind.CashCount;
+            // ... and Müşteri Teklifi in a client room instead of Client Bonus
+            if (setup.SharedRooms) kinds[0] = TaskKind.ClientOffer;
             var forced = setup.ForceTasks;
             if (forced == null) return;
             if (forced.Count > 3) throw new ArgumentException("Too many forced tasks.");
@@ -100,9 +102,11 @@ namespace BirimizKovulacak.Core
             double play = c.Durations.TaskPlay;
             bool boardShift = t.Kind == TaskKind.WeekendShift && setup.SharedRooms;
             if (t.Kind == TaskKind.CashCount) play = CountPlayLength;
+            else if (t.Kind == TaskKind.ClientOffer) play = OfferPlayLength;
             else if (boardShift) play = BoardPlayLength;
             t.PlayEnd = time + play;
             if (t.Kind == TaskKind.CashCount) StartCount(t, time);
+            if (t.Kind == TaskKind.ClientOffer) StartOffer(t, time);
             if (boardShift) StartBoard(t, time);
             Enter(LinePhase.TaskPlay, time, play);
             if (t.Kind == TaskKind.CashCount) CountFinishCheck();
@@ -158,7 +162,7 @@ namespace BirimizKovulacak.Core
         private LineFailure SubmitTask(int id, LineAction a, double time)
         {
             if (Phase != LinePhase.TaskPlay) return LineFailure.WrongPhase;
-            if (Current.Kind == TaskKind.CashCount || BoardShift) return LineFailure.NotAvailable; // played with LineVerb.Count / Board
+            if (Current.Kind == TaskKind.CashCount || Current.Kind == TaskKind.ClientOffer || BoardShift) return LineFailure.NotAvailable; // played with LineVerb.Count / Offer / Board
             if (a.A != 0 && a.A != 1) return LineFailure.BadParam;
             var t = Current;
             t.Choice[id] = a.A;
@@ -197,6 +201,7 @@ namespace BirimizKovulacak.Core
                 case TaskKind.PettyCash: ResolvePettyCash(t); break;
                 case TaskKind.WeekendShift: ResolveWeekendShift(t); break;
                 case TaskKind.CashCount: ResolveCashCount(t); break;
+                case TaskKind.ClientOffer: ResolveClientOffer(t); break;
             }
             if (t.Kind == TaskKind.WeekendShift)
             {

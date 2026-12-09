@@ -70,6 +70,12 @@ namespace BirimizKovulacak.Core
         public bool RoommateCarrying;
         /// <summary>Kasa Sayımı: a roommate stands in the vault alcove (out of direct sight, in the safe camera's frame).</summary>
         public bool RoommateAtVault;
+        /// <summary>Müşteri Teklifi: within the client's reach (a Satışçı there keeps the client patient).</summary>
+        public bool AtClient;
+        /// <summary>Müşteri Teklifi: at the terminal and facing it.</summary>
+        public bool AtTerminal;
+        /// <summary>Müşteri Teklifi, an Analist: my client file is open on the terminal now.</summary>
+        public bool FileOpen;
     }
 
     /// <summary>
@@ -91,7 +97,7 @@ namespace BirimizKovulacak.Core
     /// the other on a seeded coin. The coins are hashes like the silence deals', so the talk can preview them and no
     /// draw is taken from the random stream. Votes never use anybody's declaration.
     /// </summary>
-    public sealed class LineBot
+    public sealed partial class LineBot
     {
         private readonly int seat;
         private readonly LineRandom rng;
@@ -247,6 +253,7 @@ namespace BirimizKovulacak.Core
                 case LinePhase.TaskPlay:
                     if (v.Task != null && v.Task.Kind == TaskKind.CashCount) return CountStep(v, config, now);
                     if (v.Task != null && v.Task.Board != null) return BoardStep(v, config, now);
+                    if (v.Task != null && v.Task.Offer != null) return OfferStep(v, config, now);
                     if (v.Task == null || v.Task.Submitted) break;
                     int choice = Choose(v, rng);
                     decidedChoice = choice;
@@ -884,6 +891,7 @@ namespace BirimizKovulacak.Core
                 c.InRoom = s.InRoom; c.Carrying = s.Carrying; c.AtMachine = s.AtMachine; c.AtBoard = s.AtBoard;
                 c.Watched = s.Watched; c.OnCamera = s.OnCamera; c.VaultOpen = s.VaultOpen;
                 c.RoommateCarrying = s.RoommateCarrying; c.RoommateAtVault = s.RoommateAtVault;
+                c.AtClient = s.AtClient; c.AtTerminal = s.AtTerminal; c.FileOpen = s.FileOpen;
             }
             sense = c;
         }
@@ -892,6 +900,7 @@ namespace BirimizKovulacak.Core
         {
             roomKey = int.MinValue; pocketPlan = pocketsDone = 0; eraseTarget = -1; pocketRefused.Clear();
             rescue = false; guardFrom = guardTo = -1;
+            ResetOffer();
             ClearRoomAct();
             watchUntil = monitorUntil = double.NegativeInfinity; say = -1; sayUntil = 0;
             wasWatched = saidSealed = boardWants = wasOnBoard = saidWrite = false;
@@ -901,7 +910,7 @@ namespace BirimizKovulacak.Core
         {
             act = ActNone; actTarget = -1; actStart = -1; awaitVerb = -1; awaitTarget = -1;
             // out of the play nothing is wanted any more
-            if (phase != LinePhase.TaskPlay) { boardWants = false; eraseTarget = -1; pocketPlan = 0; watchUntil = monitorUntil = double.NegativeInfinity; }
+            if (phase != LinePhase.TaskPlay) { boardWants = false; eraseTarget = -1; pocketPlan = 0; watchUntil = monitorUntil = double.NegativeInfinity; offerGoal = GoalNone; offerVerifying = false; }
         }
 
         /// <summary>The cash task of this match (Kasa Sayımı once it has started, else Petty Cash).</summary>
@@ -1002,9 +1011,11 @@ namespace BirimizKovulacak.Core
                 if (now < watchUntil) { wakeWanted = watchUntil; return null; }
                 if (now < monitorUntil) { wakeWanted = Math.Min(monitorUntil, now + 0.25); return null; }
                 bool spare = CountSpare(v, cv, now);
-                // a roommate in the vault alcove (out of direct sight, in the camera's frame), or now and then one carrying a
-                // bundle: the monitor shows them while they do not see anybody looking
-                bool monitor = sense.RoommateAtVault || sense.RoommateCarrying && Coin(v.WeekId, "monitorpick", cv.MyFed * 8 + cv.Fed, seat) < 0.4;
+                // a roommate in the vault alcove (out of direct sight, in the camera's frame), now and then one carrying a
+                // bundle, or (v2c) a look before the next trip to the vault: the monitor shows them while they do not see
+                // anybody looking (a walk there after the trigger is often too late for a pocket slipped at once)
+                double pick = Coin(v.WeekId, "monitorpick", cv.MyFed * 8 + cv.Fed, seat);
+                bool monitor = sense.RoommateAtVault || sense.RoommateCarrying && pick < 0.4 || !sense.RoommateCarrying && pick < 0.3;
                 if (spare && monitor && carrying < 0 && now >= nextMonitor)
                 {
                     double u = Coin(v.WeekId, "monitorlen", cv.MyFed, seat);

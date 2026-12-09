@@ -12,10 +12,10 @@ namespace BirimizKovulacak.Core.Tests
         public void VersionsAndDefaultsMatchTheSpec()
         {
             Assert.AreEqual("v5.3-kayit", LineProtocol.RulesetVersion);
-            Assert.AreEqual(11, LineProtocol.Version);
+            Assert.AreEqual(12, LineProtocol.Version);
             Assert.AreEqual(new[] { 3, 6, 4 }, new[] { LineProtocol.MinPlayers, LineProtocol.MaxPlayers, LineProtocol.LobbyMinPlayers });
             var c = LineConfig.CreateDefault();
-            Assert.AreEqual(11, c.ConfigVersion);
+            Assert.AreEqual(12, c.ConfigVersion);
             // shared rooms (docs/V6_SHARED_ROOMS.md): Kasa Sayımı numbers, off unless the lobby asks for it
             Assert.IsFalse(new LineSetup().SharedRooms);
             Assert.AreEqual(new[] { 5, 7, 9, 2, 1, 3 }, new[] { c.CountBillsSmall, c.CountBillsNormal, c.CountBillsBig, c.CountBonus, c.CountPocketPay, c.CountPocketMax });
@@ -26,6 +26,11 @@ namespace BirimizKovulacak.Core.Tests
             Assert.AreEqual(new[] { 90f, 75f, 60f, 50f, 5f, 1f, 2f }, new[] { c.Durations.RoomCount, c.Durations.RoomBoard, c.RoomCountMinPlay, c.RoomBoardMinPlay, c.BoardLockSeconds, c.BoardWriteHold, c.BoardEraseHold });
             Assert.AreEqual(3, c.AnyFileBlame(TaskKind.WeekendShift));
             Assert.AreEqual(3, c.AnyFileBlame(TaskKind.CashCount));
+            // shared rooms v3 (protocol 12): Müşteri Teklifi replaces the Client Bonus
+            Assert.AreEqual(new[] { 2, 4, 2, 5, 3, 6 }, new[] { c.OfferBudgetSmallMin, c.OfferBudgetSmallMax, c.OfferBudgetNormalMin, c.OfferBudgetNormalMax, c.OfferBudgetBigMin, c.OfferBudgetBigMax });
+            Assert.AreEqual(new[] { 2, 4, 4, 1, 9 }, new[] { c.OfferGap, c.OfferCommission, c.OfferFileBlame, c.OfferCoffee, c.OfferPriceMax });
+            Assert.AreEqual(new[] { 6f, 5f, 2f, 1.5f, 3f, 4f, 90f, 60f }, new[] { c.OfferPatienceSeconds, c.OfferPatienceGrace, c.OfferLoginHold, c.OfferAcceptHold, c.OfferNearRange, c.OfferScreenRange, c.Durations.RoomOffer, c.RoomOfferMinPlay });
+            Assert.AreEqual(c.OfferFileBlame, c.AnyFileBlame(TaskKind.ClientOffer));
             // v5.3: files instead of the one-shot rules, the week's agenda
             Assert.IsNull(c.Legacy);
             Assert.IsTrue(c.FilesOn());

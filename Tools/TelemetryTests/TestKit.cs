@@ -112,6 +112,7 @@ namespace BirimizKovulacak.Telemetry.Tests
         public void HostContinue(double now) { }
         public bool ReportSeen(int observer, int thief, double now) { return false; }
         public bool ReportSeen(int observer, int actor, int source, double now) { return false; }
+        public bool ReportRoom(int player, int fact, int value, double now) { return false; }
     }
 
     public static class Ev

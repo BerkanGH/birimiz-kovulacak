@@ -77,13 +77,17 @@ internal static class Program
             int matches = 1000, seed = 5000, players = 0;
             double think = 15;
             string mix = "all", output = "Tools/LineSim/v5-sim.txt", vote = "richest", rules = "new", stakes = "";
+            bool rooms = false, thinkSet = false, outputSet = false;
+            string sweep = null;
             for (int i = 0; i < args.Length; i++)
             {
                 if (args[i] == "--help")
                 {
                     Console.WriteLine("LineSim --matches N --players all|3|4|5|6 --mix all|half|one-greedy|mixed|lobby --vote richest|blame --rules new|v52|old --stakes permutation|fixed --think seconds --seed N --output path");
+                    Console.WriteLine("LineSim --rooms [--sweep \"pSee=0.2;pSee=0.35,verify=0.5,OfferCommission=3\"] [--matches N --players all|4|5|6 --mix .. --think seconds --seed N --output path]");
                     return 0;
                 }
+                if (args[i] == "--rooms") { rooms = true; continue; }
                 string flag = args[i];
                 if (++i >= args.Length) throw new ArgumentException("Missing value for " + flag);
                 switch (flag)
@@ -92,8 +96,9 @@ internal static class Program
                     case "--seed": seed = int.Parse(args[i], Inv); break;
                     case "--players": players = args[i] == "all" ? 0 : int.Parse(args[i], Inv); break;
                     case "--mix": mix = args[i]; break;
-                    case "--think": think = double.Parse(args[i], Inv); break;
-                    case "--output": output = args[i]; break;
+                    case "--think": think = double.Parse(args[i], Inv); thinkSet = true; break;
+                    case "--output": output = args[i]; outputSet = true; break;
+                    case "--sweep": sweep = args[i]; break;
                     case "--vote": vote = args[i]; break;
                     case "--rules": rules = args[i]; break;
                     case "--stakes": stakes = args[i]; break;
@@ -101,6 +106,16 @@ internal static class Program
                 }
             }
             var mixes = new[] { "half", "one-greedy", "mixed", "lobby" };
+            if (rooms)
+            {
+                // shared rooms (docs/V6_SHARED_ROOMS.md §14): the bots' own think delay as in the game (4 s), its own report
+                if (!thinkSet) think = 4;
+                if (!outputSet) output = "Tools/LineSim/rooms-sim.txt";
+                if (matches < 1 || players != 0 && (players < 4 || players > 6) || think < 0 || think > 50 || mix != "all" && !mixes.Contains(mix))
+                    throw new ArgumentException("Invalid arguments.");
+                return RoomSim.RunAll(args, matches, seed, players, mix, think, output, sweep);
+            }
+            if (sweep != null) throw new ArgumentException("--sweep needs --rooms.");
             if (matches < 1 || players != 0 && (players < 3 || players > 6) || think < 0 || think > 50 || mix != "all" && !mixes.Contains(mix) || vote != "richest" && vote != "blame" || rules != "new" && rules != "old" && rules != "v52" || stakes != "" && stakes != "fixed" && stakes != "permutation")
                 throw new ArgumentException("Invalid arguments.");
             var style = vote == "blame" ? LineBotVoteStyle.MostBlame : LineBotVoteStyle.Richest;

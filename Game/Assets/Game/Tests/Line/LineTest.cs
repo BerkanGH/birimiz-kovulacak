@@ -119,12 +119,14 @@ namespace BirimizKovulacak.Core.Tests.Line
 
         internal void Finish() { while (!Engine.IsFinished) Next(); }
 
-        /// <summary>Runs to the TaskPlay of task <paramref name="number"/>, submits <paramref name="choice"/> for everyone and reveals.</summary>
+        /// <summary>Runs to the TaskPlay of task <paramref name="number"/>, submits <paramref name="choice"/> for everyone and reveals.
+        /// Müşteri Teklifi (shared rooms) has no choice to submit: nobody acts, every client walks out (0 prim, no files).</summary>
         internal void PlayTask(int number, Func<int, int> choice)
         {
             for (int i = 0; i < 200 && !(Engine.Phase == LinePhase.TaskPlay && View().TaskNumber == number); i++) Next();
             Assert.AreEqual(LinePhase.TaskPlay, Engine.Phase);
-            foreach (int id in Ids) Ok(id, LineVerb.SubmitTask, a: choice(id));
+            if (View().Task.Kind != TaskKind.ClientOffer)
+                foreach (int id in Ids) Ok(id, LineVerb.SubmitTask, a: choice(id));
             Until(LinePhase.TaskReveal);
         }
 

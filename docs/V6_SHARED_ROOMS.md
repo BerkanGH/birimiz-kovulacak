@@ -1,7 +1,8 @@
-# v6 taslağı: Ortak odalar, "Kasa Sayımı" ve "Nöbet Panosu" (deney dalı `experiment/shared-rooms`)
+# v6 taslağı: Ortak odalar, "Müşteri Teklifi", "Kasa Sayımı" ve "Nöbet Panosu" (deney dalı `experiment/shared-rooms`)
 
-> **Durum: DENEY (v2).** Kurallar `V5_DESIGN.md` (v5.3, `v5.3-kayit`) üzerine kurulu; bu belge **ortak odaları** ve iki
-> görevi anlatır: 2. görevde **Kasa Sayımı** (Kasa Odası), 3. görevde **Nöbet Panosu** (Ortak Salon). Her şey lobi anahtarı
+> **Durum: DENEY (v3).** Kurallar `V5_DESIGN.md` (v5.3, `v5.3-kayit`) üzerine kurulu; bu belge **ortak odaları** ve üç
+> görevi anlatır: 1. görevde **Müşteri Teklifi** (Müşteri Odası, §14), 2. görevde **Kasa Sayımı** (Kasa Odası), 3. görevde
+> **Nöbet Panosu** (Ortak Salon). Her şey lobi anahtarı
 > **`SharedRooms`** ("Ortak odalar") arkasında; bu dalda varsayılan **açık**. Kapalıyken oyun, testler ve LineSim v5.3 ile
 > birebir aynıdır. Motorun kesin kuralları: `V5_ENGINE_SPEC.md` §24.
 
@@ -291,7 +292,8 @@ Ekran görüntüleri: `Builds/mock/r2b_1920` (tavan, zemin, kasa kapısı).
   boğulmuyor.
 - Görülen hırsız / silen bunu görev açılışında (dosya listesinde) öğrenir; görev sırasında öğrenmez.
 - Pano 2 × 4 = 8 hücre (oyuncu sınırı 6, yetiyor). Dolu bir panoda silinen hücre leke sönene kadar boş sayılmaz.
-- LineSim Kasa Sayımı v2'yi ve panoyu oynamıyor (varsayılan görevler değişmedi); sayılar yalnızca botlu koşulardan.
+- LineSim'in normal modu ortak odaları oynamıyor (v5 kimliği korunuyor); `--rooms` modu üç oda görevini soyut
+  gövdelerle oynuyor (§14.3). Fizik, görüş ve yürüyüş orada olasılık ve yürüme süresi; gerçek sayılar botlu koşulardan.
 - `DurationScale 0.3` koşularında taban süreler (Kasa 60 sn, Pano 50 sn) devrede; gerçek sürede (90 / 75 sn) botlar
   oyuncaklara ve izlemeye daha çok vakit bulur.
 - Aynı odada telefonla da konuşulabiliyor (oda arkadaşını aramak engellenmedi).
@@ -300,10 +302,106 @@ Ekran görüntüleri: `Builds/mock/r2b_1920` (tavan, zemin, kasa kapısı).
 ## 13. Sonraki görevler (aynı tarifle)
 
 - **İnsan testi** (en önemlisi): 4–6 kişi, bir maç ortak odalar açık, bir maç kapalı. Bakılacaklar §11'de.
-- **Müşteri Teklifi (ikili):** iki kişi aynı masada bir teklif dosyasını sayfa sayfa hazırlar; iyi teklif ikisine prim.
-  Ayartma: sayfaları kendi adına imzalamak ya da rakip firmaya fotoğrafını çekmek. Kanıt: kim kimin kalemini gördü.
 - **Doğum Günü Zarfı (grup):** bütün ekip müdürün hediyesi için zarfa para koyar; zarf dolarsa herkes prim alır.
   Ayartma: koyuyormuş gibi yapıp koymamak ya da zarftan almak. Kanıt: sıradakinin gördüğü.
 - **Kaos olayları** (görev sırasında, odalara gelen): **Elektrik Kesildi** (ışıklar birkaç saniye söner, görme kuralı
   çalışmaz), **Müdür Geçiyor** (o an cebe atan müdüre görünür), **Sıcak Dosya** (görev bitince kimin elindeyse +1 suç).
 - Kitin eksenlerini Blender'da pişirip `Rebase`'i kaldırmak; gerçek bir "cebe koyma" animasyonu.
+
+## 14. Müşteri Teklifi (1. görev, Brief 2)
+
+`SharedRooms` açıkken 1. görev artık Müşteri Bonusu (paylaş / al) değil, **Müşteri Teklifi**: ikili (tek sayıda oyuncuda
+bir üçlü) aynı "Müşteri Odası"nda bir müşteriye fiyat verir. Hiçbir seçim ekranı yok; her şey odada elle yapılıyor.
+Motorun kesin kuralları: `V5_ENGINE_SPEC.md` §24.4.
+
+### 14.1 Kurallar
+
+- **Roller** (oda başına rastgele, giriş kartında söylenir): **Analist** (üçlüde iki Analist) ve **Satışçı**.
+- **Analist** terminalde E'yi 2 sn basılı tutup "Müşteri Dosyası"na girer: müşterinin kişi başı gerçek bütçesi `b` (canlı:
+  sabır ve kahveyle değişir) ve teklif edildiyse gizli komisyon: "Fiyat {T} veya altında olursa sana gizlice +{K} prim."
+  Dosya yalnızca Analist terminalin başında ekrana bakarken açıktır (uzaklaşınca ya da E ile kapanır; E ile yeniden açılır).
+- **Satışçı** fiyatı `P` (kişi başı prim, 1–9) müşterinin masasındaki split-flap fiyat panosundan ayarlar (E ile + / −)
+  ve anlaşma zilini çalar (bir kez; masada sözleşme yoksa zil çalmaz).
+- **Sabır:** yanında (baş hizasından ≤ 3 m) Satışçı yokken müşterinin bütçesi her 6 sn'de 1 düşer (birikir, 1'in altına
+  inmez; görevin ilk 5 sn'si mühlet). **Kahve:** kahve makinesinden alınıp masaya konan kahve bütçeyi bir kez +1 yapar.
+- **Sözleşme:** Analist açık dosyadan yazdırır (E), yazıcıdan alıp masaya koyar (E). Zil sözleşme masadayken çalışır; bu
+  Analist'i masaya getirir. Masadan geri alınan sözleşme sayılmaz.
+- **Not panosu:** Analist panoya "Bütçe: N" yazar (E dokun: rakam, E basılı: yaz). Odanın gördüğü, botların okuduğu
+  yapılandırılmış iddia budur; insanlar oda sesiyle de konuşabilir. Bütün iddialar (kim, ne zaman, o anki sabır ve kahve)
+  kaydedilir; sonuçlarda her iddianın yanında o anki gerçek bütçe durur (yalanı `verify_logs` buradan sayar).
+- **Omuz üstünden okuma:** ekranı ≤ 4 m'den, önünden, görüş konisinde ve arada eşya olmadan gören herkes açık dosyayı
+  (bütçe ve komisyon satırı) görür. Host bunu motora bildirir (`ReportRoom(SawFile)`); okuma yalnızca okuyanın görünümüne
+  girer (son okuma).
+- **Komisyonu kabul:** açık dosyada R 1,5 sn basılı. O an ekranı okuyan özel bildirim alır: "Gördün: {0} müşterinin
+  komisyonunu kabul etti." Ayrı dosya doğmaz (aşağıdaki otomatik dosya yeter).
+- **Zil:** `P ≤ o anki bütçe` → anlaşma: odadaki herkes `P` prim. `P > bütçe` → müşteri kalkıp gider: herkese 0. Zil hiç
+  çalmazsa anlaşma yok (0). Bütün odalar çalınca oyun 5 sn sonra biter.
+- **Komisyon** ödenir: kabul edildi VE anlaşma oldu VE `P ≤ T` → o Analist'e gizlice +K. Ödendiyse odanın her Satışçısı
+  sonuçta o Analist hakkında otomatik bir dosya ("müşterinin kayıtları") tutar: açılırsa Analist'e +F suç (herkese açık),
+  Müşteri Bonusu'ndaki ihanet dosyası gibi.
+- **Açılış:** odadaki herkes müşterinin gerçek bütçesini, zil anındaki bütçesini ve fiyatı görür; panodaki not kalır.
+  Komisyon gösterilmez (yalnızca alan Analist ve dosya bilir). Toplantı 1. görev için bugünkü gibi (dosyalar açılabilir).
+
+### 14.2 Sayılar (`line_config.json`, ConfigVersion 12)
+
+| Sayı | Değer | Anahtar |
+|---|---|---|
+| Kişi başı bütçe (düz dağılım) | küçük hafta 2–4, normal 2–5, büyük 3–6 | `OfferBudgetSmallMin/Max`, `Normal…`, `Big…` (gündem permütasyonunda Bonus'un yeri) |
+| Komisyon eşiği | `T = b − 2`; yalnızca `b − 2 ≥ aralığın alt sınırı` ise teklif edilir | `OfferGap` |
+| Komisyon / dosya | +4 prim / +4 suç | `OfferCommission`, `OfferFileBlame` |
+| Sabır | 6 sn'de −1 (ilk 5 sn mühlet), Satışçı ≤ 3 m | `OfferPatienceSeconds`, `OfferPatienceGrace`, `OfferNearRange` |
+| Kahve | +1, oda başına bir kez | `OfferCoffee` |
+| Tutuşlar | giriş 2 sn, kabul 1,5 sn | `OfferLoginHold`, `OfferAcceptHold` |
+| Ekran okuma | ≤ 4 m | `OfferScreenRange` |
+| Süre | 90 sn (≥ 60) | `Durations.RoomOffer`, `RoomOfferMinPlay` |
+
+Kararlar (Brief'te açık bırakılanlar):
+- Komisyonun RNG'si ayrı (`offer` tuzu): bütçe ve komisyon, maçın diğer zarlarını kaydırmıyor (v5 kimliği).
+- Üçlüde iki Analist'in ikisi de kendi dosyasına girer, ikisine de ayrı komisyon teklif edilir (aynı `T`); bot Satışçı
+  iki iddiadan **en yüksek ima edilen bütçeyi** seçer (dürüst ortak yalancıyı ele verir).
+- "Seçim" yalnızca kayıt için: Kabul eden `Take`, diğerleri `Share`; görev açılışında yalnızca kendi satırın görünür
+  (Kasa Sayımı gibi), kimin komisyon aldığı sızmaz.
+- Komisyon dosyası Müşteri Bonusu'nun dosya hattını kullanır (görev = ClientOffer, sahibi Satışçı, hedef Analist).
+
+### 14.3 LineSim `--rooms` ve ayar
+
+`dotnet run -c Release --project Tools/LineSim/LineSim.csproj -- --rooms --matches 1000` (ya da `--sweep pSee=…`):
+`SharedRooms` açık, üç oda görevi motorun fiilleri ve host çağrılarıyla, soyut gövdelerle oynanır (`Tools/LineSim/Rooms.cs`,
+her olay modeli bir `IRoomModel`: `Step` / `Acted` / `Due`; yeni bir olay = yeni bir model sınıfı + `Models()` listesine bir
+satır). Teklif: yürüme süreleri (kapı / müşteri / terminal / not / yazıcı / kahve), Satışçı terminaldeyken açık dosyayı okur
+(girişte ve sözleşme için yeniden açılışta), uzaktayken sabır düşer. Kasa: her cep her oda arkadaşınca `pSee` ile görülür.
+Pano: silme `pSee` ile görülür, silinen `pNotice` ile fark edip yeniden yazar. Sonuç: `Tools/LineSim/rooms-sim.txt`
+(pSee 0,2 / 0,35 / 0,5 × 4–6 kişi × 4 karışım, hücre başı 1000 maç, 36 000 maç).
+
+Hedefler ve sonuç (pSee 0,35; kazanma payı %, adil pay 4 kişide 25, 5'te 20, 6'da 16,7):
+
+| Hücre | Dürüst | Açgözlü (kovulma) | Karışık | Yalan tuttu | Doğrulama | Kurban kaybı |
+|---|---|---|---|---|---|---|
+| 4 kişi lobi | 5,5 | 28,9 (%69,8) | **60,1** | %53 | %52 kontrol, kontrol eden oda 1 bütçe kaybeder | 2,26 |
+| 5 kişi lobi | 16,9 | 15,3 (%76,0) | **35,7** | %25 | %54 | 2,2 |
+| 6 kişi lobi | 6,2 | 21,1 (%63,8) | **22,7** | %48 | %54 | 2,2 |
+| 4 kişi yarı | 14,8 | 35,2 (%45,6) | – | %48 | %55 | 2,21 |
+| 6 kişi yarı | 12,4 | 21,0 (%59,3) | – | %44 | %55 | 2,20 |
+| tek açgözlü 4 / 5 / 6 | 29,5 / 24,1 / 18,3 | 11,6 / 3,5 / 8,3 (%88 / 96 / 88) | – | | | |
+
+1. **Açgözlü ≤ adil pay + 3 ve en çok kovulan:** en çok kovulan her hücrede Açgözlü. Pay sınırı 5 kişide her yerde, pSee
+   0,5'te 6 kişide de tutuyor; 6 kişi yarı / lobi (21,0 / 21,1, sınır 19,7) ve 4 kişi lobi (28,9, sınır 28) pSee 0,35'te
+   1–1,5 puan aşıyor, 4 kişi yarı (35) yapısal: 4 kişide tek kovma var, iki Açgözlü'den biri kovulunca öbürü en zengin
+   kalıyor (v5'te de %34,3). v5 tabanı (oda yok): 6 kişi lobi 17,6, 6 kişi yarı 18,2.
+2. **Dürüst en iyi değil, karışık en iyi:** her lobide Karışık birinci (60 / 36 / 23), Dürüst sonuncu ya da sondan ikinci.
+3. **Yalan bazen tutuyor, doğrulama bedava değil:** gerçekçi karışımda yalan 4 ve 6 kişide %48–53 tutuyor; 5 kişide %25
+   (üçlü odada dürüst ikinci Analist'in yüksek iddiası yalanı ele veriyor: tasarım gereği). Kuşkulu iddiayı kontrol eden
+   Satışçı odası ortalama 1 bütçe puanı kaybediyor (güvenen oda 0), kontrol edilen yalan tutmuyor.
+4. **Kurban kaybı ≤ 3:** ihanete uğrayan Satışçı başına 2,2–2,4 prim (b − T = 2, artı arada kaybedilen sabır).
+5. **Kasa ve Pano sayıları değişmedi.**
+
+Sayılar başlangıç değerlerinde kaldı (önce → sonra: hepsi aynı). Neden — denenenler (pSee 0,35, hücre başı 1000 maç):
+- Dosya +6 suç (`OfferFileBlame` 4 → 6): sonuçlar birebir aynı. Botlar "en zengini kov"la oy veriyor; Açgözlü zaten aday,
+  fazla suç oyu değiştirmiyor.
+- Fark 1, komisyon 3 (`OfferGap` 2 → 1, `OfferCommission` 4 → 3): yalan %86 tutuyor (hedef %30–60 dışı), reddedildi.
+- `CountPocketMax` 3 → 2: 4 kişi lobide Açgözlü %36'ya çıktı (daha az suç → daha az kovulma), reddedildi.
+- `CashWhistleBlame` 3 → 4: fark yok.
+- Bot defteri (`LineBotLedger`) elde tutulan komisyon dosyasını da +K sayıyor (gizli gelir); sonuç değişmedi çünkü
+  dosyalar toplantıdan önce hep açılıyor.
+Kalan aşım oylama sezgisinden (en zengin aday) ve 4 kişideki tek kovmadan geliyor; Teklif'in sayılarıyla düzeltmek ancak
+başka hedefleri bozarak mümkün. İnsan testinde Açgözlü'nün 6 kişilik masada ne kadar kazandığına bakılmalı (§11).

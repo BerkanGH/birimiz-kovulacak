@@ -18,6 +18,8 @@ namespace BirimizKovulacak.Core
     ///   its holder a witness (legacy rules: the whistle; v5.0: the thief nets 0 and the whistler earns the reward); my
     ///   own group exactly; the unresolved thefts of other groups (the meeting dossier's count, less the files opened
     ///   since) spread over the colleagues who could have taken, weighted by their Client Bonus take probability;</item>
+    /// <item>Müşteri Teklifi (shared rooms): my room's price at the reveal; the other rooms the middle of the budget range
+    ///   less one; +commission on a colleague an opened file names or whom I saw accept (when the deal was under the line);</item>
     /// <item>Weekend Shift: everyone not on the public roster gets <see cref="LineConfig.ShiftSkipPay"/> when the shift was
     ///   staffed, <see cref="LineConfig.ShiftFailSkipPay"/> (v5.1: 0) when it was not;</item>
     /// <item>legacy investigations: the investigator pays the cost and, when the target was guilty, gets the refund from the
@@ -67,6 +69,12 @@ namespace BirimizKovulacak.Core
         readonly int[] ccSeen = new int[N];
         int ccRoomBonus = -1, ccMissing = -1, ccMine = 0, ccBonus = 2, ccPay = 1;
 
+        // Müşteri Teklifi (shared rooms): my room, its price and deal from my own view; the commissions I saw accepted;
+        // the opened files (public: the target was paid); this match's budget range for the other rooms
+        bool ofKnown, ofRevealed, ofDeal;
+        readonly bool[] ofRoom = new bool[N], ofOpened = new bool[N], ofSawAccept = new bool[N];
+        int ofPrice = -1, ofThreshold = -1, ofMin = -1, ofMax = -1;
+
         // Weekend Shift (public roster)
         bool wsKnown;
         readonly bool[] wsRoster = new bool[N];
@@ -101,9 +109,11 @@ namespace BirimizKovulacak.Core
             pcMissingTime = double.NaN;
             stShare = stTaker = stCash = stSkip = -1;
             ccKnown = false; ccRoomBonus = ccMissing = -1; ccMine = 0;
+            ofKnown = ofRevealed = ofDeal = false; ofPrice = ofThreshold = ofMin = ofMax = -1;
             for (int i = 0; i < N; i++)
             {
                 ccRoom[i] = ccOpened[i] = false; ccSeen[i] = 0;
+                ofRoom[i] = ofOpened[i] = ofSawAccept[i] = false;
                 seated[i] = fired[i] = cbGroup[i] = pcGroup[i] = pcCaught[i] = wsRoster[i] = invGuilty[i] = false;
                 cbChoice[i] = pcChoice[i] = pcWhistler[i] = invTarget[i] = -1;
                 desk[i] = transferNet[i] = prankSpent[i] = 0;
@@ -129,7 +139,23 @@ namespace BirimizKovulacak.Core
             if (v.Mine != null) myPrim = v.Mine.Prim;
             var st = v.Stakes;
             if (st != null && st.Scheme == LineStakes.Permutation) { stShare = st.BonusShare; stTaker = st.BonusTaker; stCash = st.CashTake; stSkip = st.ShiftSkipPay; }
+            if (st != null && st.OfferMax > 0) { ofMin = st.OfferMin; ofMax = st.OfferMax; }
             var t = v.Task;
+            if (t != null && t.Kind == TaskKind.ClientOffer && t.Offer != null)
+            {
+                // my room and the commissions I saw accepted are known before the reveal; the price and the deal at it
+                var o = t.Offer;
+                ofKnown = true;
+                foreach (int id in t.Group) if (Seat(id)) ofRoom[id] = true;
+                foreach (int id in o.SawAccept) if (Seat(id)) ofSawAccept[id] = true;
+                if (o.Threshold >= 0) ofThreshold = o.Threshold;
+                if (t.Revealed && o.RevealBudget >= 0)
+                {
+                    ofRevealed = true;
+                    ofDeal = o.Rung && o.Deal;
+                    ofPrice = o.Price;
+                }
+            }
             if (t != null && t.Revealed)
             {
                 if (t.Kind == TaskKind.ClientBonus)
@@ -189,6 +215,10 @@ namespace BirimizKovulacak.Core
                 if (pcOpen < 0 && (sawCash || m.Index == 0 && pcKnown)) pcOpen = 0;
             }
             // opened files are public at once, in every phase
+            // Müşteri Teklifi: a commission file I hold says its target was paid (the client's records), opened or not
+            if (v.Mine != null && v.Mine.Files != null)
+                foreach (var f in v.Mine.Files)
+                    if (f != null && f.Task == TaskKind.ClientOffer && f.Holder == me && Seat(f.Target)) ofOpened[f.Target] = true;
             if (v.Files != null)
                 foreach (var f in v.Files.Opened)
                 {
@@ -196,6 +226,7 @@ namespace BirimizKovulacak.Core
                     if (f.Task == TaskKind.ClientBonus) { cbOpened[f.Target] = true; cbOpener[f.Holder] = true; }
                     else if (f.Task == TaskKind.PettyCash) { pcWhistler[f.Target] = f.Holder; pcOpenedAt[f.Target] = f.Time; }
                     else if (f.Task == TaskKind.CashCount) ccOpened[f.Target] = true;
+                    else if (f.Task == TaskKind.ClientOffer) ofOpened[f.Target] = true;
                 }
             if (v.Final != null)
                 foreach (var f in v.Final.Firings)
@@ -358,6 +389,23 @@ namespace BirimizKovulacak.Core
                 }
                 int rest = ccMissing >= 0 ? ccMissing / Math.Max(1, ccPay) - known : 0;
                 if (rest > 0 && others.Count > 0) foreach (int id in others) est[id] += ccPay * (double)rest / others.Count;
+            }
+
+            // Müşteri Teklifi: my room's price when the deal was made; the other rooms the middle of this match's budget
+            // range less one (a walkout or a cautious price); the commission (+K) on a colleague an opened file names, or
+            // whom I saw accept when the deal came in at or under the line
+            if (ofKnown)
+            {
+                int k = c.OfferCommission;
+                double other = ofMax > 0 ? Math.Max(0, (ofMin + ofMax) / 2.0 - 1) : 0;
+                for (int id = 0; id < N; id++)
+                {
+                    if (!seated[id] || id == me) continue;
+                    if (ofRoom[id]) est[id] += ofRevealed ? (ofDeal ? ofPrice : 0) : other;
+                    else est[id] += other;
+                    bool paid = ofOpened[id] || ofSawAccept[id] && ofRevealed && ofDeal && (ofThreshold < 0 || ofPrice <= ofThreshold);
+                    if (paid) est[id] += k;
+                }
             }
 
             // Weekend Shift: the skippers' pay depends on whether the roster reached ceil(N/2)

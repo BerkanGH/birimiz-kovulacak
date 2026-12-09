@@ -16,8 +16,10 @@ namespace BirimizKovulacak.Core
         /// line, the count views, the SharedRooms lobby / setup option and the count config numbers; 11: shared rooms v2
         /// replaced the Kasa Sayımı stations with a room's bundle pool and its counting machine (Count Feed / Pocket with a
         /// bundle), added Nöbet Panosu (the Board verb, the EraseSeen event, the board and erase views, the erase files),
-        /// the witness source and the room task lengths).</summary>
-        public const int Version = 11;
+        /// the witness source and the room task lengths; 12: shared rooms v3 added Müşteri Teklifi (the ClientOffer task, the
+        /// Offer verb, the host's ReportRoom facts, the OfferSeen / OfferDeal / OfferPatience events, the Commission suç, the
+        /// offer views and results, the offer numbers and its stakes range).</summary>
+        public const int Version = 12;
         /// <summary>Ruleset identity for analytics and results; never pool data across different values. Yaramazlıklar is a
         /// lobby option (like recordings) and does not change it. v5.1 (2026-11-15): Client Bonus 3/3, free sharer-only
         /// investigation (+4 suç), the whistled thief keeps the cash (no whistle reward), shift cleaning (−1 suç) and the
@@ -96,6 +98,12 @@ namespace BirimizKovulacak.Core
         /// the temptation; a roommate who saw it, directly or on the safe camera's monitor (<see cref="ILineEngine.ReportSeen"/>),
         /// holds a file on the thief. Replaces Petty Cash in task slot 2 when <see cref="LineSetup.SharedRooms"/> is on.</summary>
         CashCount = 4,
+        /// <summary>"Müşteri Teklifi" (shared rooms, docs/V6_SHARED_ROOMS.md), pair/trio in a client room: the Analist (a trio
+        /// has two) reads the client's budget at the terminal and may take a secret commission for a low price; the
+        /// Satışçı sets the price and rings the deal bell (<see cref="LineVerb.Offer"/>). Price ≤ the client's budget then: a
+        /// deal (everyone gets the price), else the client walks out. A paid commission gives every Satışçı of the room a
+        /// file on that Analist. Replaces Client Bonus in task slot 1 when <see cref="LineSetup.SharedRooms"/> is on.</summary>
+        ClientOffer = 5,
     }
 
     public enum TaskFamily : byte { None = 0, Pair = 1, All = 2 }
@@ -105,9 +113,9 @@ namespace BirimizKovulacak.Core
         /// <summary>Tasks per match (three slots).</summary>
         public const int Count = 3;
         /// <summary>Highest <see cref="TaskKind"/> value.</summary>
-        public const int MaxKind = 4;
-        static readonly string[] Ids = { "", "client_bonus", "petty_cash", "weekend_shift", "cash_count" };
-        static readonly TaskFamily[] Families = { TaskFamily.None, TaskFamily.Pair, TaskFamily.Pair, TaskFamily.All, TaskFamily.Pair };
+        public const int MaxKind = 5;
+        static readonly string[] Ids = { "", "client_bonus", "petty_cash", "weekend_shift", "cash_count", "client_offer" };
+        static readonly TaskFamily[] Families = { TaskFamily.None, TaskFamily.Pair, TaskFamily.Pair, TaskFamily.All, TaskFamily.Pair, TaskFamily.Pair };
         /// <summary>Stable string id (localisation keys task.&lt;id&gt;.*, analytics task_id).</summary>
         public static string Id(TaskKind k) { int i = (int)k; return i >= 0 && i < Ids.Length ? Ids[i] : ""; }
         public static TaskFamily Family(TaskKind k) { int i = (int)k; return i >= 0 && i < Families.Length ? Families[i] : TaskFamily.None; }
@@ -141,6 +149,27 @@ namespace BirimizKovulacak.Core
     public static class LineBoard
     {
         public const int Write = 0, Wipe = 1, Erase = 2;
+    }
+
+    /// <summary>Müşteri Teklifi (<see cref="LineVerb.Offer"/> A; B = the number for Price and Claim): an Analist logs in to the
+    /// client's file at the terminal (Login, once; the host checks the terminal and the 2 s hold), takes the commission the
+    /// file offers (Accept, secret, after a held R), writes a number on the note board (Claim, 0..<see cref="LineConfig.OfferPriceMax"/>,
+    /// any number: "Bütçe: N"); a Satışçı sets the per-person price on the price board (Price, 1..<see cref="LineConfig.OfferPriceMax"/>)
+    /// and rings the deal bell (Bell, once per room; it needs a price and the contract on the desk). Roles:
+    /// <see cref="LineOfferView.Role"/>.</summary>
+    public static class LineOffer
+    {
+        public const int Login = 0, Accept = 1, Price = 2, Bell = 3, Claim = 4;
+        public const int RoleSeller = 0, RoleAnalyst = 1;
+    }
+
+    /// <summary>What the host reports of a shared room that the engine cannot see (<see cref="ILineEngine.ReportRoom"/>; Müşteri
+    /// Teklifi): Near (a Satışçı stands within the client's reach: value 1, or left it: 0), Coffee (a coffee was put on the
+    /// client's desk; once per room), Contract (the printed contract lies on the client's desk: 1, or was taken away: 0),
+    /// SawFile (value = an Analist whose open client file the player read over their shoulder).</summary>
+    public static class LineRoomFact
+    {
+        public const int Near = 0, Coffee = 1, Contract = 2, SawFile = 3;
     }
 
     /// <summary>How a witness saw it (<see cref="ILineEngine.ReportSeen(int, int, int, double)"/>): with their own eyes, or on
@@ -224,6 +253,9 @@ namespace BirimizKovulacak.Core
         /// <summary>Nöbet Panosu (shared rooms, Weekend Shift in the hall): A = <see cref="LineBoard"/> (Write / Wipe my own
         /// name; Erase: Target's name, secret). TaskPlay only, not in its last <see cref="LineConfig.BoardLockSeconds"/>.</summary>
         Board = 20,
+        /// <summary>Müşteri Teklifi (shared rooms): A = <see cref="LineOffer"/> (Login / Accept / Price / Bell / Claim), B = the
+        /// price or the claimed number. TaskPlay only.</summary>
+        Offer = 21,
     }
 
     public enum LineFailure : byte
@@ -331,6 +363,14 @@ namespace BirimizKovulacak.Core
         /// <summary>Nöbet Panosu, to the witness only: I saw Actor erase Target's name from the board (A = <see cref="LineWitness"/>).
         /// The eraser and the erased are never told. At the reveal it becomes a file on the eraser.</summary>
         EraseSeen = 27,
+        /// <summary>Müşteri Teklifi, to the witness only: I saw Actor (an Analist of my room) accept the client's commission
+        /// (A = <see cref="LineWitness"/>). The Analist is never told. No file comes of it.</summary>
+        OfferSeen = 28,
+        /// <summary>Müşteri Teklifi, to each member of the room: Actor rang the deal bell; A = the price, B = 1 the client signed /
+        /// 0 the client walked out.</summary>
+        OfferDeal = 29,
+        /// <summary>Müşteri Teklifi, to each member of the room: the client lost patience again (A = budget points lost so far).</summary>
+        OfferPatience = 30,
     }
 
     public enum BlameReason : byte
@@ -356,6 +396,9 @@ namespace BirimizKovulacak.Core
         ShiftFailSkip = 9,
         /// <summary>Nöbet Panosu (shared rooms): a witness opened the file on a colleague who erased a name from the board.</summary>
         ShiftErased = 10,
+        /// <summary>Müşteri Teklifi (shared rooms): a Satışçı opened the client's-records file on an Analist who was paid a
+        /// commission for a low price.</summary>
+        Commission = 11,
     }
 
     public enum PrimReason : byte
@@ -460,7 +503,8 @@ namespace BirimizKovulacak.Core
         /// <summary>The level of a task (ClientBonus, PettyCash, WeekendShift) in a week type (0..5); Normal for anything else.</summary>
         public static int Level(int weekType, TaskKind task)
         {
-            int i = task == TaskKind.CashCount ? 1 : (int)task - 1; // Kasa Sayımı plays in Petty Cash's slot
+            // Kasa Sayımı plays in Petty Cash's slot, Müşteri Teklifi in Client Bonus's
+            int i = task == TaskKind.CashCount ? 1 : task == TaskKind.ClientOffer ? 0 : (int)task - 1;
             return weekType >= 0 && weekType < Weeks.Length && i >= 0 && i < 3 ? Weeks[weekType][i] : Normal;
         }
     }

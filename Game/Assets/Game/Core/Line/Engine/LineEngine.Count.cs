@@ -138,6 +138,7 @@ namespace BirimizKovulacak.Core
                     for (int i = 0; i < room.Bundles; i++)
                         if (room.State[i] == LineBundle.Machine) due = Math.Min(due, room.DoneAt[i]);
             if (BoardPlay && !board.LockNoted) due = Math.Min(due, board.LockAt);
+            if (OfferPlay) due = Math.Min(due, OfferDue());
             return due;
         }
 
@@ -170,6 +171,7 @@ namespace BirimizKovulacak.Core
                 board.LockNoted = true;
                 Changed();
             }
+            OfferStep(time);
         }
 
         /// <summary>Every room sealed: the play ends <see cref="LineConfig.EarlyFinishSeconds"/> after the last seal.</summary>
@@ -199,6 +201,7 @@ namespace BirimizKovulacak.Core
             if (!HasSeat(observer) || !HasSeat(actor) || observer == actor) return false;
             if (CountPlay) return CountSeen(observer, actor, source, time);
             if (BoardPlay) return EraseSeen(observer, actor, source, time);
+            if (OfferPlay) return OfferSeen(observer, actor, source, time);
             return false;
         }
 

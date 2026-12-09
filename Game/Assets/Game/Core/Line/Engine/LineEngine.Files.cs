@@ -93,14 +93,15 @@ namespace BirimizKovulacak.Core
                     foreach (int witness in theft.Witnesses) AddFile(t.Kind, witness, theft.Thief, time);
             }
             else if (t.Kind == TaskKind.CashCount) CreateCountFiles(t, time);
+            else if (t.Kind == TaskKind.ClientOffer && offer != null) CreateOfferFiles(time);
             else if (t.Kind == TaskKind.WeekendShift && board != null) CreateBoardFiles(time);
         }
 
-        /// <summary>A task whose files exist in this match: Client Bonus and the cash tasks, and (shared rooms) the board's
-        /// erases (Weekend Shift).</summary>
+        /// <summary>A task whose files exist in this match: Client Bonus and the cash tasks, Müşteri Teklifi (its paid
+        /// commissions), and (shared rooms) the board's erases (Weekend Shift).</summary>
         private bool FileTask(TaskKind task)
         {
-            return LineTasks.HasFiles(task) || task == TaskKind.WeekendShift && setup.SharedRooms;
+            return LineTasks.HasFiles(task) || task == TaskKind.ClientOffer || task == TaskKind.WeekendShift && setup.SharedRooms;
         }
 
         private void AddFile(TaskKind task, int holder, int target, double time)
@@ -171,6 +172,7 @@ namespace BirimizKovulacak.Core
                 AddBlame(file.Target, blame, BlameReason.Whistled, time);
             }
             else if (file.Task == TaskKind.WeekendShift) AddBlame(file.Target, blame, BlameReason.ShiftErased, time);
+            else if (file.Task == TaskKind.ClientOffer) AddBlame(file.Target, blame, BlameReason.Commission, time);
             else
             {
                 var cash = TaskOf(TaskKind.PettyCash);
@@ -253,6 +255,7 @@ namespace BirimizKovulacak.Core
                 Scheme = stakes.Scheme, WeekType = stakes.WeekType, LevelBonus = stakes.LevelBonus, LevelCash = stakes.LevelCash, LevelShift = stakes.LevelShift,
                 BonusPot = stakes.BonusPot, BonusShare = stakes.BonusShare, BonusTaker = stakes.BonusTaker, BonusBoth = stakes.BonusBoth,
                 CashTake = stakes.CashTake, ShiftSkipPay = stakes.ShiftSkipPay, CountBills = stakes.CountBills,
+                OfferMin = stakes.OfferMin, OfferMax = stakes.OfferMax,
             };
         }
     }

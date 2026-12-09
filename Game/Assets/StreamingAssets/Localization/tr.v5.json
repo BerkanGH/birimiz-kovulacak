@@ -1302,5 +1302,11 @@
   "v5.office.task_where.board": "Ortak Salon'daki panoya bak: E basılı adını yazar ya da siler, R basılı başkasının adını siler.",
   "v5.office.now.board": "Nöbet Panosu: panoya bak ve {0} basılı tutarak adını yaz (ya da yazma).",
   "v5.office.now.board_on": "Adın panoda. Pano toplanana kadar gözün üstünde olsun.",
-  "v5.office.now.board_locked": "Pano toplandı: kalemler bırakıldı."
+  "v5.office.now.board_locked": "Pano toplandı: kalemler bırakıldı.",
+  "v5.verb.Offer": "Teklif",
+  "v5.blame.Commission": "komisyon dosyası açıldı",
+  "v5.task.client_offer.name": "Müşteri Teklifi",
+  "v5.task.client_offer.choice.0": "Komisyonu almadı",
+  "v5.task.client_offer.choice.1": "Komisyonu aldı",
+  "v5.task.client_offer.rules": "Müşteri odasında birlikte satın: Analist terminalde müşterinin dosyasını açar (E basılı) ve kişi başı bütçeyi görür; Satışçı fiyat panosunda kişi başı fiyatı ayarlar ve sözleşme masadayken zili çalar. Fiyat bütçeyi aşmazsa anlaşma olur: odadaki herkes fiyat kadar prim alır; aşarsa müşteri çıkıp gider ve kimse bir şey almaz. Müşterinin yanında Satışçı yokken müşteri sabırsızlanır: her {0} saniyede bütçe 1 düşer; bir kahve bütçeyi bir kez +{1} artırır. Analist'e gizli bir komisyon teklif edilebilir: fiyat bir sınırın altında kalırsa +{2} prim. Komisyon ödenirse Satışçı müşteri kayıtlarından Analist hakkında bir dosya tutar: açarsa +{3} suç."
 }

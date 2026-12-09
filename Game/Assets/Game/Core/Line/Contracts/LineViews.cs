@@ -106,10 +106,14 @@ namespace BirimizKovulacak.Core
         /// <summary>Kasa Sayımı (shared rooms; it plays at the cash slot's level): the bills of a pair room; 0 when the
         /// match has no Kasa Sayımı.</summary>
         public int CountBills;
+        /// <summary>Müşteri Teklifi (shared rooms; it plays at the bonus slot's level): the client's per-person budget range
+        /// (uniform); 0 / 0 when the match has no Müşteri Teklifi.</summary>
+        public int OfferMin;
+        public int OfferMax;
 
         public int Level(TaskKind task)
         {
-            return task == TaskKind.ClientBonus ? LevelBonus : LineTasks.IsCash(task) ? LevelCash : task == TaskKind.WeekendShift ? LevelShift : LineStakes.Normal;
+            return task == TaskKind.ClientBonus || task == TaskKind.ClientOffer ? LevelBonus : LineTasks.IsCash(task) ? LevelCash : task == TaskKind.WeekendShift ? LevelShift : LineStakes.Normal;
         }
     }
 
@@ -273,6 +277,9 @@ namespace BirimizKovulacak.Core
         public LineCountView Count;
         /// <summary>Nöbet Panosu (Weekend Shift in the shared rooms' hall): the board; null otherwise.</summary>
         public LineBoardView Board;
+        /// <summary>Müşteri Teklifi: my room's client, boards and desk, my role and what I know of the client's file; null
+        /// for the other tasks.</summary>
+        public LineOfferView Offer;
     }
 
     /// <summary>
@@ -373,6 +380,137 @@ namespace BirimizKovulacak.Core
         public int ErasesLeft;
         /// <summary>The erases I saw: mine alone.</summary>
         public List<LineEraseView> Seen = new List<LineEraseView>();
+    }
+
+    /// <summary>
+    /// Müşteri Teklifi (shared rooms), my side of it. Public in the room: the roles, the week's budget range and the rules,
+    /// the price board, the bell and the deal, the coffee and the contract on the desk, the client's patience (budget points
+    /// lost so far and how long it has been left alone), the note board's claims. Mine alone: what I know of the client's
+    /// file (an Analist after logging in; anyone else only what they read over an Analist's shoulder, <see cref="Seen"/>),
+    /// the commission I took and the accepts I saw. After the reveal the room learns the client's real budget; a commission
+    /// stays private (<see cref="CommissionPaid"/> is mine).
+    /// </summary>
+    [Serializable]
+    public sealed class LineOfferView
+    {
+        /// <summary><see cref="LineOffer.RoleSeller"/> or <see cref="LineOffer.RoleAnalyst"/>.</summary>
+        public int Role;
+        /// <summary>The room's Analists (the others in the group are its Satışçı).</summary>
+        public List<int> Analysts = new List<int>();
+        /// <summary>The client's per-person budget range this week.</summary>
+        public int RangeMin;
+        public int RangeMax;
+        /// <summary>The rules (copied for the screens and the bots): the commission, the gap below the budget it asks for, the
+        /// coffee's budget point, the price board's max, the patience step and the holds.</summary>
+        public int Commission;
+        public int Gap;
+        public int CoffeeBonus;
+        public int PriceMax;
+        public float PatienceSeconds;
+        public float LoginHold;
+        public float AcceptHold;
+        /// <summary>When the client starts to count the time it is left alone.</summary>
+        public double GraceEnd;
+        /// <summary>Analist: I logged in to the client's file.</summary>
+        public bool LoggedIn;
+        /// <summary>Analist: I took the commission.</summary>
+        public bool Accepted;
+        /// <summary>The client's base budget as I know it (-1 unknown): an Analist's after logging in, else the last file I read.</summary>
+        public int Budget = -1;
+        /// <summary>The commission line as I know it: -1 unknown, 0 none, 1 offered (with <see cref="Threshold"/>, the highest
+        /// price it pays for).</summary>
+        public int Offered = -1;
+        public int Threshold = -1;
+        /// <summary>The budget now (base, coffee, patience; never below 1) when I know the base; -1 otherwise.</summary>
+        public int LiveBudget = -1;
+        /// <summary>The client files I read over an Analist's shoulder (the latest per Analist).</summary>
+        public List<LineOfferSeenView> Seen = new List<LineOfferSeenView>();
+        /// <summary>Analists I saw accept the commission.</summary>
+        public List<int> SawAccept = new List<int>();
+        /// <summary>The price board (0 = not set yet) and who set it last.</summary>
+        public int Price;
+        public int PriceBy = -1;
+        public bool Contract;
+        public bool Coffee;
+        public int CoffeeBy = -1;
+        /// <summary>The client's patience: budget points lost so far, seconds left alone so far (after the grace), whether a
+        /// Satışçı stands near the client now.</summary>
+        public int Lost;
+        public double Away;
+        public bool Attended;
+        /// <summary>The note board, every claim in order (the last one is on the board).</summary>
+        public List<LineOfferClaimView> Claims = new List<LineOfferClaimView>();
+        /// <summary>The bell: rung (by, when) and whether the client signed.</summary>
+        public bool Rung;
+        public int RungBy = -1;
+        public double RungAt = -1;
+        public bool Deal;
+        /// <summary>After the reveal: the client's real base budget and its budget when the bell rang (or the play ended); -1 before.</summary>
+        public int RevealBudget = -1;
+        public int RevealBellBudget = -1;
+        /// <summary>After the reveal: the commission paid to me (0 none); -1 before.</summary>
+        public int CommissionPaid = -1;
+    }
+
+    /// <summary>A number on the note board: who wrote it, when, and the client's patience lost and coffee at that moment
+    /// (so a later reader can adjust it). <see cref="Truth"/>: the budget then, in the results only (-1 in a view).</summary>
+    [Serializable]
+    public sealed class LineOfferClaimView
+    {
+        public int By;
+        public int Value;
+        public int Lost;
+        public int Coffee;
+        public double Time;
+        public int Truth = -1;
+    }
+
+    /// <summary>What I read on an Analist's open client file (the latest reading): the base budget, the commission line and
+    /// whether it was accepted, the patience lost and coffee then.</summary>
+    [Serializable]
+    public sealed class LineOfferSeenView
+    {
+        public int Analyst;
+        public int Budget;
+        /// <summary>-1 no commission offered.</summary>
+        public int Threshold = -1;
+        public bool Accepted;
+        public int Lost;
+        public int Coffee;
+        public double Time;
+    }
+
+    /// <summary>Results: one Müşteri Teklifi room in full.</summary>
+    [Serializable]
+    public sealed class LineOfferResult
+    {
+        /// <summary>The group index of the task.</summary>
+        public int Room;
+        public List<int> Analysts = new List<int>();
+        public List<int> Sellers = new List<int>();
+        public int RangeMin;
+        public int RangeMax;
+        public int Budget;
+        /// <summary>-1 no commission offered.</summary>
+        public int Threshold = -1;
+        /// <summary>Budget points lost to patience by the bell (or the end).</summary>
+        public int Lost;
+        public int Coffee;
+        public int CoffeeBy = -1;
+        public bool Contract;
+        public int Price;
+        public bool Rung;
+        public int RungBy = -1;
+        public double RungAt = -1;
+        public bool Deal;
+        /// <summary>The budget when the bell rang (-1 no bell).</summary>
+        public int BellBudget = -1;
+        public List<int> Accepted = new List<int>();
+        public List<int> Paid = new List<int>();
+        public List<LineOfferClaimView> Claims = new List<LineOfferClaimView>();
+        /// <summary>Who read an Analist's open file over their shoulder; who saw an accept.</summary>
+        public List<int> Readers = new List<int>();
+        public List<int> AcceptWitnesses = new List<int>();
     }
 
     /// <summary>One erase from the board: who, whose name, when; for a witness also how it was seen.</summary>
@@ -589,6 +727,8 @@ namespace BirimizKovulacak.Core
         public List<LineEraseView> Erases = new List<LineEraseView>();
         /// <summary>Shared rooms: the match was played with <see cref="LineSetup.SharedRooms"/>.</summary>
         public bool SharedRooms;
+        /// <summary>Shared rooms: every Müşteri Teklifi room in full; empty without one.</summary>
+        public List<LineOfferResult> Offers = new List<LineOfferResult>();
     }
 
     [Serializable]

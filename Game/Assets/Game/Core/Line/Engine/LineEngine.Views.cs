@@ -86,15 +86,17 @@ namespace BirimizKovulacak.Core
             };
             if (t.Kind == TaskKind.CashCount && count != null) v.Count = CountView(player);
             if (t.Kind == TaskKind.WeekendShift && board != null) v.Board = BoardView(player);
+            if (t.Kind == TaskKind.ClientOffer && offer != null) v.Offer = OfferView(player);
             if (!t.Resolved) return v;
             foreach (int id in t.GroupFor(player))
                 v.Choices.Add(new LineChoiceView { TaskNumber = t.Number, Task = t.Kind, Player = id, Choice = t.Choice[id], Payout = id == player ? t.Payout[id] : -1 });
             v.MyPayout = t.Payout[player];
             if (t.Kind == TaskKind.ClientBonus) v.Takers = t.Takers;
             v.Roster.AddRange(t.Roster);
-            if (t.Kind == TaskKind.CashCount)
+            if (t.Kind == TaskKind.CashCount || t.Kind == TaskKind.ClientOffer)
             {
-                // the room's outcome is private: my own line only (never what a roommate pocketed)
+                // the room's outcome is private: my own line only (never what a roommate pocketed / whether an Analist was
+                // paid a commission)
                 v.Choices.RemoveAll(ch => ch.Player != player);
             }
             return v;
