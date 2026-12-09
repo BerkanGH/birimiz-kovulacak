@@ -82,12 +82,16 @@ namespace BirimizKovulacak.Game
             _input.Now = lc.Now;
             _input.Dt = Time.deltaTime;
             bool turned = st != null && st.CameraTurned;
-            bool watched = false;
+            bool watched = false, mateCarrying = false, mateAtVault = false;
             foreach (int id in v.Task.Group)
             {
                 RoomPose p;
                 if (id == me || !RoomSync.TryGet(id, out p)) continue;
-                if (room.Witness(p, _body.Pose.Pos, turned, lc.Config) >= 0) watched = true;
+                // direct sight (the monitor is the camera's business: see HostRooms.Watched)
+                if (room.Sees(p.Pos, p.Yaw, p.Pitch, _body.Pose.Pos, lc.Config)) watched = true;
+                var oc = st != null ? st.CarriedBy(id) : null;
+                if (oc != null && oc.Kind == RoomItem.KindBundle && !RoomAgent.AtMachine(room, p)) mateCarrying = true;
+                if (room.InVaultAlcove(p.Pos)) mateAtVault = true;
             }
             _input.Watched = watched;
             _input.OnCamera = room.CameraSees(_body.Pose.Pos, turned);
@@ -100,6 +104,8 @@ namespace BirimizKovulacak.Game
             _sense.Watched = watched;
             _sense.OnCamera = _input.OnCamera;
             _sense.VaultOpen = st != null && st.VaultOpen;
+            _sense.RoommateCarrying = mateCarrying;
+            _sense.RoommateAtVault = mateAtVault;
             _bot.SetRoomSense(_sense);
             RoomsPresenter.BotPose = _body.Pose;
         }

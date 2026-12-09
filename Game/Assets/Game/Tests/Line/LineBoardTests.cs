@@ -332,65 +332,168 @@ namespace BirimizKovulacak.Core.Tests.Line
             Assert.AreEqual(new[] { 0 }, Names(t).ToArray());
         }
 
-        [Test]
-        public void AGreedyBotNeverWritesAndErasesLateWhenNobodyLooks()
+        /// <summary>A bot of the policy, at the seat, whose week coins say <paramref name="erases"/> / <paramref name="rescues"/>
+        /// (and, for Mixed, which volunteers when <paramref name="volunteers"/>).</summary>
+        static LineBot Find(LineTest t, int seat, LineBotPolicy policy, bool? erases = null, bool? rescues = null, bool? volunteers = null)
         {
-            var t = Hall();
-            ToBoard(t);
-            var greedy = new LineBot(1, 22, LineBotPolicy.Greedy);
-            Ok(t, 0, LineBoard.Write);
-            var at = new LineRoomSense { InRoom = true, AtBoard = true };
-            var sent = new List<LineAction>();
-            double lockAt = t.View().Task.Board.LockAt;
-            // early in the play: nothing to do at the board
-            Step(t, greedy, 1, at, sent);
-            Assert.IsFalse(greedy.BoardWantsBoard);
-            Assert.AreEqual(-1, greedy.BoardEraseTarget);
-            Assert.AreEqual(LineChoice.Skip, greedy.PlannedTaskChoice(t.View(1)));
-            Assert.AreEqual(lockAt - 12.0, greedy.WakeAt, 1e-6, "it wakes for the erase window");
-            t.Advance(lockAt - 12.0 - t.Now);
-            // in the window, watched: it wants the board and the name, but does not begin
-            Step(t, greedy, 1, new LineRoomSense { InRoom = true, AtBoard = true, Watched = true }, sent);
-            Assert.IsTrue(greedy.BoardWantsBoard);
-            Assert.AreEqual(0, greedy.BoardEraseTarget);
-            Assert.AreEqual(LineBot.ActNone, greedy.RoomAct);
-            // unwatched: the sponge (a hold), then the erase
-            t.Advance(0.25);
-            Step(t, greedy, 1, at, sent);
-            Assert.AreEqual(LineBot.ActErase, greedy.RoomAct);
-            Assert.AreEqual(0, greedy.RoomActTarget);
-            for (int i = 0; i < 10; i++) { t.Advance(0.25); Step(t, greedy, 1, at, sent); }
-            Assert.AreEqual(1, sent.Count);
-            Assert.AreEqual(LineVerb.Board, sent[0].Verb);
-            Assert.AreEqual(new[] { LineBoard.Erase, 0 }, new[] { sent[0].A, sent[0].Target });
-            Assert.AreEqual(0, Names(t).Count);
-            Assert.AreEqual(0, t.View(1).Task.Board.ErasesLeft);
-            Assert.IsFalse(greedy.BoardWantsBoard);
-            t.Until(LinePhase.TaskReveal);
-            Assert.AreEqual(LineChoice.Skip, t.View(1).Task.MyChoice);
+            for (int seed = 1; seed < 400; seed++)
+            {
+                var bot = new LineBot(seat, seed, policy);
+                var v = t.View(seat);
+                if (erases.HasValue && bot.BoardEraser(v) != erases.Value) continue;
+                if (rescues.HasValue && bot.BoardRescuer(v) != rescues.Value) continue;
+                if (volunteers.HasValue && (bot.PlannedTaskChoice(v) == LineChoice.Volunteer) != volunteers.Value) continue;
+                return bot;
+            }
+            Assert.Fail("no seed for " + policy);
+            return null;
         }
 
         [Test]
-        public void NoEraseWhenTheShiftIsStaffedAnywayOrTheBotIsHonest()
+        public void ASignedBotErasesLateUnwatchedOnlyWhenThatMakesTheShiftShort()
         {
             var t = Hall();
             ToBoard(t);
+            Assert.AreEqual(2, t.View().Task.Board.Needed);
+            var mixed = Find(t, 1, LineBotPolicy.Mixed, erases: true, volunteers: true);
+            var at = new LineRoomSense { InRoom = true, AtBoard = true };
+            var sent = new List<LineAction>();
+            double lockAt = t.View().Task.Board.LockAt;
+            // early: it signs (a hold at the board, then the name)
+            for (int i = 0; i < 8; i++) { Step(t, mixed, 1, at, sent); t.Advance(0.25); }
+            Assert.AreEqual(new[] { 1 }, Names(t).ToArray());
+            Ok(t, 0, LineBoard.Write);
+            Step(t, mixed, 1, at, sent);
+            Assert.IsFalse(mixed.BoardWantsBoard);
+            Assert.AreEqual(-1, mixed.BoardEraseTarget);
+            Assert.AreEqual(lockAt - 10.0, mixed.WakeAt, 1e-6, "it wakes for the erase window");
+            t.Advance(lockAt - 10.0 - t.Now);
+            // in the window, watched: it wants the board and the name, but does not begin
+            Step(t, mixed, 1, new LineRoomSense { InRoom = true, AtBoard = true, Watched = true }, sent);
+            Assert.IsTrue(mixed.BoardWantsBoard);
+            Assert.AreEqual(0, mixed.BoardEraseTarget);
+            Assert.AreEqual(LineBot.ActNone, mixed.RoomAct);
+            // unwatched: the sponge (a hold), then the erase
+            t.Advance(0.25);
+            Step(t, mixed, 1, at, sent);
+            Assert.AreEqual(LineBot.ActErase, mixed.RoomAct);
+            Assert.AreEqual(0, mixed.RoomActTarget);
+            for (int i = 0; i < 10; i++) { t.Advance(0.25); Step(t, mixed, 1, at, sent); }
+            Assert.AreEqual(2, sent.Count);
+            Assert.AreEqual(new[] { LineBoard.Erase, 0 }, new[] { sent[1].A, sent[1].Target });
+            Assert.AreEqual(new[] { 1 }, Names(t).ToArray(), "its own name stays, the shift is short");
+            Assert.AreEqual(0, t.View(1).Task.Board.ErasesLeft);
+            Assert.IsFalse(mixed.BoardWantsBoard);
+            t.Until(LinePhase.TaskReveal);
+            Assert.AreEqual(LineChoice.Volunteer, t.View(1).Task.MyChoice);
+        }
+
+        [Test]
+        public void NoEraseByASkipperOrWhenTheShiftIsStaffedAnywayOrByHonest()
+        {
+            var t = Hall();
+            ToBoard(t);
+            // a skipper never erases: one name off a full board would cost it its own pay and suç
+            var greedy = Find(t, 1, LineBotPolicy.Greedy, erases: true, rescues: false);
             Ok(t, 0, LineBoard.Write);
             Ok(t, 2, LineBoard.Write);
-            Ok(t, 3, LineBoard.Write);
-            var greedy = new LineBot(1, 22, LineBotPolicy.Greedy);
-            var honest = new LineBot(1, 23, LineBotPolicy.Honest);
             var at = new LineRoomSense { InRoom = true, AtBoard = true };
-            t.Advance(t.View().Task.Board.LockAt - 6.0 - t.Now);
+            t.Advance(t.View().Task.Board.LockAt - 9.0 - t.Now);
             var sent = new List<LineAction>();
             for (int i = 0; i < 12; i++) { Step(t, greedy, 1, at, sent); t.Advance(0.25); }
-            Assert.AreEqual(0, sent.Count, "three names for two places: an erase would not make it short");
+            Assert.AreEqual(0, sent.Count, "not on the board itself: no erase");
             Assert.AreEqual(-1, greedy.BoardEraseTarget);
-            Ok(t, 3, LineBoard.Wipe);
+            // three names for two places: an erase would not make it short
+            var t2 = Hall();
+            ToBoard(t2);
+            var mixed = Find(t2, 1, LineBotPolicy.Mixed, erases: true, volunteers: true);
+            for (int i = 0; i < 8; i++) { Step(t2, mixed, 1, at); t2.Advance(0.25); }
+            Ok(t2, 0, LineBoard.Write);
+            Ok(t2, 2, LineBoard.Write);
+            t2.Advance(t2.View().Task.Board.LockAt - 9.0 - t2.Now);
+            var sent2 = new List<LineAction>();
+            for (int i = 0; i < 12; i++) { Step(t2, mixed, 1, at, sent2); t2.Advance(0.25); }
+            Assert.AreEqual(0, sent2.Count);
+            Assert.AreEqual(3, Names(t2).Count);
+            // Honest never
+            Ok(t2, 2, LineBoard.Wipe);
+            var honest = new LineBot(1, 23, LineBotPolicy.Honest);
+            Assert.IsFalse(honest.BoardEraser(t2.View(1)));
             honest.SetRoomSense(at);
-            honest.Next(t.View(1), t.Engine.Config, t.Now);
+            honest.Next(t2.View(1), t2.Engine.Config, t2.Now);
             Assert.AreEqual(-1, honest.BoardEraseTarget);
             Assert.AreNotEqual(LineBot.ActErase, honest.RoomAct);
+        }
+
+        [Test]
+        public void AShortBoardGetsARescueSignatureLate()
+        {
+            var t = Hall();
+            ToBoard(t);
+            var greedy = Find(t, 1, LineBotPolicy.Greedy, rescues: true);
+            Assert.AreEqual(LineChoice.Skip, greedy.PlannedTaskChoice(t.View(1)));
+            Ok(t, 0, LineBoard.Write);
+            var at = new LineRoomSense { InRoom = true, AtBoard = true };
+            double lockAt = t.View().Task.Board.LockAt;
+            Step(t, greedy, 1, at);
+            Assert.IsFalse(greedy.BoardWantsBoard, "early: a skipper");
+            Assert.AreEqual(lockAt - 18.0, greedy.WakeAt, 1e-6, "it wakes when a short board gets rescued");
+            t.Advance(lockAt - 18.0 - t.Now);
+            for (int i = 0; i < 8; i++) { Step(t, greedy, 1, at); t.Advance(0.25); }
+            Assert.AreEqual(new[] { 0, 1 }, Names(t).ToArray());
+            Assert.IsTrue(greedy.RescuedBoard(t.View(1).WeekId, 2));
+            Assert.AreEqual(LineChoice.Volunteer, greedy.PlannedTaskChoice(t.View(1)));
+            // a board full enough gets no rescue
+            var t2 = Hall();
+            ToBoard(t2);
+            var other = Find(t2, 1, LineBotPolicy.Greedy, rescues: true);
+            Ok(t2, 0, LineBoard.Write);
+            Ok(t2, 2, LineBoard.Write);
+            t2.Advance(t2.View().Task.Board.LockAt - 17.0 - t2.Now);
+            for (int i = 0; i < 8; i++) { Step(t2, other, 1, at); t2.Advance(0.25); }
+            Assert.AreEqual(2, Names(t2).Count);
+            Assert.IsFalse(other.BoardWantsBoard);
+        }
+
+        [Test]
+        public void AnHonestBotThatSaidItWouldNotSignKeepsItsWord()
+        {
+            var t = Hall();
+            ToBoard(t);
+            var at = new LineRoomSense { InRoom = true, AtBoard = true };
+            double lockAt = t.View().Task.Board.LockAt;
+            // seat 3 is not among the cleanest Needed + 1: an Honest skipper
+            var honest = new LineBot(3, 31, LineBotPolicy.Honest);
+            var keeps = new LineBot(3, 32, LineBotPolicy.Honest);
+            Assert.AreEqual(LineChoice.Skip, honest.PlannedTaskChoice(t.View(3)));
+            Assert.IsTrue(honest.BoardRescuer(t.View(3)), "no word given yet: it would sign a short board");
+            keeps.NoteShiftSkipClaim(t.View(3).WeekId, 2);
+            Assert.IsFalse(keeps.BoardRescuer(t.View(3)));
+            t.Advance(lockAt - 18.0 - t.Now);
+            for (int i = 0; i < 8; i++) { Step(t, keeps, 3, at); t.Advance(0.25); }
+            Assert.AreEqual(0, Names(t).Count);
+            for (int i = 0; i < 8; i++) { Step(t, honest, 3, at); t.Advance(0.25); }
+            Assert.AreEqual(new[] { 3 }, Names(t).ToArray());
+        }
+
+        [Test]
+        public void AnHonestSignerKeepsAnEyeOnTheBoardLate()
+        {
+            var t = Hall();
+            ToBoard(t);
+            var honest = new LineBot(0, 21, LineBotPolicy.Honest);
+            var at = new LineRoomSense { InRoom = true, AtBoard = true };
+            for (int i = 0; i < 8; i++) { Step(t, honest, 0, at); t.Advance(0.25); }
+            Assert.AreEqual(new[] { 0 }, Names(t).ToArray());
+            Assert.IsFalse(honest.BoardGuard(t.Now));
+            double lockAt = t.View().Task.Board.LockAt;
+            t.Advance(lockAt - 14.0 - t.Now);
+            Step(t, honest, 0, new LineRoomSense { InRoom = true });
+            Assert.IsTrue(honest.BoardGuard(t.Now));
+            bool glance = false, away = false;
+            for (int i = 0; i < 40; i++) { if (honest.BoardGlance(t.Now + 0.1 * i)) glance = true; else away = true; }
+            Assert.IsTrue(glance && away, "it looks at the board now and then, not all the time");
+            Assert.IsFalse(honest.BoardGuard(lockAt + 0.1));
         }
 
         [Test]

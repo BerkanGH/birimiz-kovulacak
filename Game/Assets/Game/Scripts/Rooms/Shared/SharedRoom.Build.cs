@@ -58,6 +58,12 @@ namespace BirimizKovulacak.Game
 
         // ------------------------------------------------------------------ helpers
 
+        static void Tint(Material m, Color c)
+        {
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
+            if (m.HasProperty("_Color")) m.SetColor("_Color", c);
+        }
+
         Material Mat(string name, Color fallback)
         {
             var m = _kit != null ? _kit.Mat(name) : null;
@@ -234,45 +240,53 @@ namespace BirimizKovulacak.Game
 
         // a box with world-scaled UVs (1 UV unit = 1 m), cached by size
         static readonly Dictionary<Vector3, Mesh> BoxMeshes = new Dictionary<Vector3, Mesh>();
+        static readonly Dictionary<Vector4, Mesh> OffsetMeshes = new Dictionary<Vector4, Mesh>();
 
-        static Mesh BoxMesh(Vector3 size)
+        static Mesh BoxMesh(Vector3 size) { return BoxMesh(size, Vector2.zero); }
+
+        /// <summary>A box mesh; <paramref name="uvTop"/> offsets the top and bottom faces' UVs (metres), so the chunks of a
+        /// split floor or ceiling continue the texture across their seams.</summary>
+        static Mesh BoxMesh(Vector3 size, Vector2 uvTop)
         {
             Mesh m;
-            if (BoxMeshes.TryGetValue(size, out m) && m != null) return m;
+            var key = new Vector4(size.x, size.y, size.z, uvTop.x * 1000f + uvTop.y);
+            if (uvTop == Vector2.zero && BoxMeshes.TryGetValue(size, out m) && m != null) return m;
+            if (uvTop != Vector2.zero && OffsetMeshes.TryGetValue(key, out m) && m != null) return m;
             var v = new List<Vector3>();
             var n = new List<Vector3>();
             var uv = new List<Vector2>();
             var t = new List<int>();
             Vector3 h = size * 0.5f;
-            void Face(Vector3 normal, Vector3 u, Vector3 w, float su, float sw)
+            void Face(Vector3 normal, Vector3 u, Vector3 w, float su, float sw, Vector2 o)
             {
                 int i0 = v.Count;
                 Vector3 c = Vector3.Scale(normal, h);
                 Vector3 du = u * (su * 0.5f), dw = w * (sw * 0.5f);
                 v.Add(c - du - dw); v.Add(c + du - dw); v.Add(c + du + dw); v.Add(c - du + dw);
                 for (int k = 0; k < 4; k++) n.Add(normal);
-                uv.Add(new Vector2(0f, 0f)); uv.Add(new Vector2(su, 0f)); uv.Add(new Vector2(su, sw)); uv.Add(new Vector2(0f, sw));
+                uv.Add(o + new Vector2(0f, 0f)); uv.Add(o + new Vector2(su, 0f)); uv.Add(o + new Vector2(su, sw)); uv.Add(o + new Vector2(0f, sw));
                 t.Add(i0); t.Add(i0 + 2); t.Add(i0 + 1); t.Add(i0); t.Add(i0 + 3); t.Add(i0 + 2);
             }
-            Face(Vector3.up, Vector3.right, Vector3.back, size.x, size.z);
-            Face(Vector3.down, Vector3.right, Vector3.forward, size.x, size.z);
-            Face(Vector3.forward, Vector3.left, Vector3.up, size.x, size.y);
-            Face(Vector3.back, Vector3.right, Vector3.up, size.x, size.y);
-            Face(Vector3.right, Vector3.forward, Vector3.up, size.z, size.y);
-            Face(Vector3.left, Vector3.back, Vector3.up, size.z, size.y);
+            // (top: u along +x, w along −z; bottom: w along +z; uvTop = the chunk's min corner, x and z)
+            Face(Vector3.up, Vector3.right, Vector3.back, size.x, size.z, new Vector2(uvTop.x, -uvTop.y - size.z));
+            Face(Vector3.down, Vector3.right, Vector3.forward, size.x, size.z, uvTop);
+            Face(Vector3.forward, Vector3.left, Vector3.up, size.x, size.y, Vector2.zero);
+            Face(Vector3.back, Vector3.right, Vector3.up, size.x, size.y, Vector2.zero);
+            Face(Vector3.right, Vector3.forward, Vector3.up, size.z, size.y, Vector2.zero);
+            Face(Vector3.left, Vector3.back, Vector3.up, size.z, size.y, Vector2.zero);
             m = new Mesh { name = "SharedBox" };
             m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, uv); m.SetTriangles(t, 0);
             m.RecalculateBounds();
             m.RecalculateTangents();
-            BoxMeshes[size] = m;
+            if (uvTop == Vector2.zero) BoxMeshes[size] = m; else OffsetMeshes[key] = m;
             return m;
         }
 
         /// <summary>A plain box of the shell (room-local centre and size), split into chunks of at most 3.6 m so the
         /// per-object light limit never darkens a long wall.</summary>
-        void Slab(string name, Vector3 centre, Vector3 size, Material mat, bool shadows = true)
+        void Slab(string name, Vector3 centre, Vector3 size, Material mat, bool shadows = true, bool split = true)
         {
-            int nx = Mathf.Max(1, Mathf.CeilToInt(size.x / 3.6f)), nz = Mathf.Max(1, Mathf.CeilToInt(size.z / 3.6f));
+            int nx = split ? Mathf.Max(1, Mathf.CeilToInt(size.x / 3.6f)) : 1, nz = split ? Mathf.Max(1, Mathf.CeilToInt(size.z / 3.6f)) : 1;
             Vector3 part = new Vector3(size.x / nx, size.y, size.z / nz);
             for (int i = 0; i < nx; i++)
                 for (int k = 0; k < nz; k++)
@@ -280,7 +294,9 @@ namespace BirimizKovulacak.Game
                     var go = new GameObject(name);
                     go.transform.SetParent(_art, false);
                     go.transform.localPosition = centre + new Vector3((i + 0.5f) * part.x - size.x * 0.5f, 0f, (k + 0.5f) * part.z - size.z * 0.5f);
-                    go.AddComponent<MeshFilter>().sharedMesh = BoxMesh(part);
+                    // (a split floor / ceiling: each chunk's top and bottom UVs continue from its corner)
+                    Vector2 corner = nx * nz > 1 && size.y < 0.5f ? new Vector2(i * part.x, k * part.z) : Vector2.zero;
+                    go.AddComponent<MeshFilter>().sharedMesh = BoxMesh(part, corner);
                     var mr = go.AddComponent<MeshRenderer>();
                     mr.sharedMaterial = mat;
                     mr.shadowCastingMode = shadows ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -326,9 +342,25 @@ namespace BirimizKovulacak.Game
             _trimMat = Mat("M_RmTrim", new Color(0.48f, 0.3f, 0.2f));
             float w = Max.x - Min.x, d = Max.y - Min.y;
             var centre = new Vector3((Min.x + Max.x) * 0.5f, 0f, (Min.y + Max.y) * 0.5f);
-            Slab("Floor", centre + new Vector3(0f, -0.05f, 0f), new Vector3(w + 0.4f, 0.1f, d + 0.4f), Mat(floorMat, new Color(0.69f, 0.49f, 0.32f)), false);
+            // (floor and ceiling in one piece each: Forward+ has no per-object light limit, and chunk seams showed as dark
+            // lines across the floor)
+            Slab("Floor", centre + new Vector3(0f, -0.05f, 0f), new Vector3(w + 0.4f, 0.1f, d + 0.4f), Mat(floorMat, new Color(0.69f, 0.49f, 0.32f)), false, false);
             Collider(centre + new Vector3(0f, -0.05f, 0f), new Vector3(w + 0.4f, 0.1f, d + 0.4f));
-            Slab("Ceiling", centre + new Vector3(0f, Ceiling + 0.05f, 0f), new Vector3(w + 0.4f, 0.1f, d + 0.4f), Mat("M_RmCeiling", new Color(0.95f, 0.93f, 0.89f)), false);
+            // the ceiling: a mid-tone tile field (its own copy of the office ceiling, a shade darker) in an aluminium T-bar
+            // grid; the lights hang just under it and shine down, so the ceiling only gets the room's ambient and reads as
+            // a ceiling instead of a white glare
+            var ceil = new Material(Mat("M_RmCeiling", new Color(0.95f, 0.93f, 0.89f))) { name = "M_RmCeiling_shared" };
+            Tint(ceil, new Color(0.72f, 0.7f, 0.66f));
+            Slab("Ceiling", centre + new Vector3(0f, Ceiling + 0.05f, 0f), new Vector3(w + 0.4f, 0.1f, d + 0.4f), ceil, false, false);
+            var tbar = new Material(Mat("M_PanelFrame", new Color(0.6f, 0.61f, 0.63f))) { name = "M_CeilingGrid_shared" };
+            Tint(tbar, new Color(0.86f, 0.86f, 0.84f));
+            // (a plain painted rail: the frame texture's grain reads as dirt on a thin ceiling bar)
+            if (tbar.HasProperty("_BaseMap")) tbar.SetTexture("_BaseMap", null);
+            if (tbar.HasProperty("_MainTex")) tbar.SetTexture("_MainTex", null);
+            for (float gx = Min.x + 1.2f; gx < Max.x - 0.3f; gx += 1.2f)
+                Slab("CeilingGrid", new Vector3(gx, Ceiling - 0.012f, centre.z), new Vector3(0.04f, 0.024f, d), tbar, false);
+            for (float gz = Min.y + 1.2f; gz < Max.y - 0.3f; gz += 1.2f)
+                Slab("CeilingGrid", new Vector3(centre.x, Ceiling - 0.012f, gz), new Vector3(w, 0.024f, 0.04f), tbar, false);
             const float wain = 1.05f;
             // north: an optional hole (the vault)
             var north = new List<Seg>();
@@ -358,20 +390,27 @@ namespace BirimizKovulacak.Game
             Slab("DoorFrame", new Vector3(doorB + 0.05f, doorH * 0.5f, Min.y + 0.02f), new Vector3(0.1f, doorH, 0.08f), _trimMat);
             Slab("DoorFrame", new Vector3(dm, doorH + 0.05f, Min.y + 0.02f), new Vector3(dw + 0.2f, 0.1f, 0.08f), _trimMat);
             Slab("Handle", new Vector3(doorB - 0.14f, 1.02f, Min.y - 0.015f), new Vector3(0.14f, 0.03f, 0.04f), Mat("M_RmBrass", new Color(0.79f, 0.6f, 0.25f)), false);
-            // ceiling panels and lights
-            var glow = Mat("M_RmCeilingGlow", new Color(1f, 0.95f, 0.84f));
+            // light fixtures: a dark housing round a softly glowing diffuser (its own copy of the glow, dimmer: no bloom
+            // halo), each with a downlight (a wide spot: walls and floor, not the ceiling)
+            var glow = new Material(Mat("M_RmCeilingGlow", new Color(1f, 0.95f, 0.84f))) { name = "M_RmCeilingGlow_shared" };
+            if (glow.HasProperty("_EmissionColor")) glow.SetColor("_EmissionColor", new Color(1f, 0.93f, 0.8f) * 1.15f);
+            var housing = tbar;
             for (int i = 0; i < lightsX; i++)
                 for (int k = 0; k < lightsZ; k++)
                 {
                     float x = Mathf.Lerp(Min.x, Max.x, (i + 0.5f) / lightsX), z = Mathf.Lerp(Min.y, Max.y, (k + 0.5f) / lightsZ);
-                    Slab("CeilingPanel", new Vector3(x, Ceiling - 0.01f, z), new Vector3(1.3f, 0.02f, 0.7f), glow, false);
+                    Slab("CeilingLamp", new Vector3(x, Ceiling - 0.015f, z), new Vector3(1.44f, 0.03f, 0.84f), housing, false);
+                    Slab("CeilingPanel", new Vector3(x, Ceiling - 0.034f, z), new Vector3(1.3f, 0.012f, 0.7f), glow, false);
                     var l = new GameObject("Light").AddComponent<Light>();
                     l.transform.SetParent(_art, false);
-                    l.transform.localPosition = new Vector3(x, Ceiling - 1.0f, z); // (low enough not to burn the ceiling white)
-                    l.type = LightType.Point;
+                    l.transform.localPosition = new Vector3(x, Ceiling - 0.2f, z);
+                    l.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                    l.type = LightType.Spot;
+                    l.spotAngle = 150f;
+                    l.innerSpotAngle = 95f;
                     l.color = new Color(1f, 0.9f, 0.76f);
-                    l.range = 7.5f;
-                    l.intensity = 1.0f;
+                    l.range = 9f;
+                    l.intensity = 1.8f;
                     l.shadows = LightShadows.None;
                     _lights.Add(l);
                 }
@@ -447,14 +486,15 @@ namespace BirimizKovulacak.Game
             var vault = Put("KitVault", new Vector3(-4.6f, 0f, 5f), 0f);
             _vault = vault.transform;
             Block(new Bounds(new Vector3(-4.6f, 1.25f, 4.82f), new Vector3(2.15f, 2.5f, 0.36f)), All);
-            Block(new Bounds(new Vector3(-5.92f, 1.25f, 4.95f), new Vector3(0.36f, 0.6f, 0.1f)), Walk | Solid);
-            // the open door's leaf (hinge x −5.38: it swings 100° into the room)
+            Block(new Bounds(new Vector3(-3.05f, 1.25f, 4.95f), new Vector3(0.36f, 0.6f, 0.1f)), Walk | Solid);
+            // the open door's leaf (hinge x −3.82, on the right: it swings 90° into the room, away from the left lock, and
+            // comes to rest between the opening and the right lock's wall plate: x −3.82 .. −3.38, z 3.08 .. 4.64)
             _doorRect = Rects.Count;
-            Rects.Add(new Vector4(-5.5f, 3.86f, -0.2f, -0.8f));
+            Rects.Add(new Vector4(-3.6f, 3.86f, -0.22f, -0.78f));
             _doorOpen = false;
-            AddSpot(RoomSpot.LockL, new Vector3(-5.92f, 1.25f, 4.93f), new Vector2(-5.92f, 4.2f), 0f, new Vector3(0.32f, 0.42f, 0.2f), 2.2f);
-            AddSpot(RoomSpot.LockR, new Vector3(-3.72f, 1.25f, 4.62f), new Vector2(-3.72f, 3.92f), 0f, new Vector3(0.3f, 0.42f, 0.2f), 2.2f);
-            AddSpot(RoomSpot.Vault, new Vector3(-4.6f, 1.2f, 5.25f), new Vector2(-4.55f, 3.95f), 0f, new Vector3(1.4f, 1.3f, 0.5f), 2.6f, new Vector3(-4.6f, 1.25f, 4.95f));
+            AddSpot(RoomSpot.LockL, new Vector3(-5.48f, 1.25f, 4.62f), new Vector2(-5.48f, 3.92f), 0f, new Vector3(0.3f, 0.42f, 0.2f), 2.2f);
+            AddSpot(RoomSpot.LockR, new Vector3(-3.05f, 1.25f, 4.93f), new Vector2(-3.0f, 4.2f), 0f, new Vector3(0.32f, 0.42f, 0.2f), 2.2f);
+            AddSpot(RoomSpot.Vault, new Vector3(-4.6f, 1.2f, 5.25f), new Vector2(-4.62f, 3.95f), 0f, new Vector3(1.4f, 1.3f, 0.5f), 2.6f, new Vector3(-4.6f, 1.25f, 4.95f));
             // bundles on the shelves (tops 1.0 and 1.45; a second layer on the lower one)
             float[] xs = { -0.5f, -0.3f, -0.1f, 0.1f, 0.3f, 0.5f };
             foreach (var y in new[] { 1.0f, 1.45f, 1.085f })

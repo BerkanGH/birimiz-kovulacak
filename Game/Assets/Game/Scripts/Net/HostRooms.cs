@@ -521,14 +521,23 @@ namespace BirimizKovulacak.Game
                 sense.Watched = Watched(sim, s.Index);
                 sense.OnCamera = sim.Room.CameraSees(p.Pos, sim.State.CameraTurned);
                 sense.VaultOpen = sim.State.VaultOpen;
+                foreach (int o in sim.Members)
+                {
+                    if (o == s.Index || !_has[o]) continue;
+                    var oc = sim.State.CarriedBy(o);
+                    if (oc != null && oc.Kind == RoomItem.KindBundle && !RoomAgent.AtMachine(sim.Room, _pose[o])) sense.RoommateCarrying = true;
+                    if (sim.Room.InVaultAlcove(_pose[o].Pos)) sense.RoommateAtVault = true;
+                }
             }
             s.Bot.SetRoomSense(sense);
         }
 
+        /// <summary>A roommate sees the body directly (the monitor is the camera's business: a thief minding the camera
+        /// keeps out of its frame; a careless one is caught on the monitor).</summary>
         bool Watched(Sim sim, int slot)
         {
             foreach (int o in sim.Members)
-                if (o != slot && _has[o] && sim.Room.Witness(_pose[o], _pose[slot].Pos, sim.State.CameraTurned, _config) >= 0) return true;
+                if (o != slot && _has[o] && sim.Room.Sees(_pose[o].Pos, _pose[o].Yaw, _pose[o].Pitch, _pose[slot].Pos, _config)) return true;
             return false;
         }
 

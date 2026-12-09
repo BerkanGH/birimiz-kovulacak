@@ -66,6 +66,10 @@ namespace BirimizKovulacak.Core
         public bool OnCamera;
         /// <summary>Kasa Sayımı: the vault is open.</summary>
         public bool VaultOpen;
+        /// <summary>Kasa Sayımı: a roommate carries a bundle away from the machine (a pocket could happen now).</summary>
+        public bool RoommateCarrying;
+        /// <summary>Kasa Sayımı: a roommate stands in the vault alcove (out of direct sight, in the safe camera's frame).</summary>
+        public bool RoommateAtVault;
     }
 
     /// <summary>
@@ -730,7 +734,8 @@ namespace BirimizKovulacak.Core
         {
             if (v == null || v.Task == null) return 0;
             if (v.Phase != LinePhase.TaskPlay) return v.Task.MyChoice;
-            if (Seen(v) && decidedAt == v.PhaseStartTime && decidedChoice >= 0) return decidedChoice;
+            if (Seen(v) && decidedAt == v.PhaseStartTime && decidedChoice >= 0)
+                return v.Task.Board != null && RescuedBoard(v.WeekId, v.Task.Number) ? LineChoice.Volunteer : decidedChoice;
             if (v.Task.Submitted) return v.Task.MyChoice;
             var r = rng.Copy();
             if (!Seen(v) && ThinkSeconds > 0) r.Unit(); // the think delay is drawn first when the bot meets the phase
@@ -836,7 +841,9 @@ namespace BirimizKovulacak.Core
         private int awaitVerb = -1, awaitTarget = -1;
         private double awaitUntil;
         private bool wasWatched, saidSealed, boardWants, wasOnBoard, saidWrite;
-        private int eraseTarget = -1;
+        private int eraseTarget = -1, skipClaimKey = -1, rescuedKey = -1;
+        private bool rescue;
+        private double guardFrom = -1, guardTo = -1, glanceOffset;
         /// <summary>Kasa Sayımı: bundles whose pocket the engine refused (somebody was there first).</summary>
         private readonly HashSet<int> pocketRefused = new HashSet<int>();
 
@@ -876,6 +883,7 @@ namespace BirimizKovulacak.Core
             {
                 c.InRoom = s.InRoom; c.Carrying = s.Carrying; c.AtMachine = s.AtMachine; c.AtBoard = s.AtBoard;
                 c.Watched = s.Watched; c.OnCamera = s.OnCamera; c.VaultOpen = s.VaultOpen;
+                c.RoommateCarrying = s.RoommateCarrying; c.RoommateAtVault = s.RoommateAtVault;
             }
             sense = c;
         }
@@ -883,6 +891,7 @@ namespace BirimizKovulacak.Core
         private void ResetRoom()
         {
             roomKey = int.MinValue; pocketPlan = pocketsDone = 0; eraseTarget = -1; pocketRefused.Clear();
+            rescue = false; guardFrom = guardTo = -1;
             ClearRoomAct();
             watchUntil = monitorUntil = double.NegativeInfinity; say = -1; sayUntil = 0;
             wasWatched = saidSealed = boardWants = wasOnBoard = saidWrite = false;
@@ -985,31 +994,33 @@ namespace BirimizKovulacak.Core
                 else { wakeWanted = actStart + hold; return null; }
             }
             act = ActNone;
-            // Honest: now and then a look round at the roommates, and a walk to the monitor while there is time for it
+            // Honest: a look round when a roommate carries a bundle away from the machine (a pocket could happen now), and a
+            // walk to the monitor when a roommate is in the vault alcove (out of sight, in the camera's frame); only while
+            // the room's work still leaves time for it
             if (policy == LineBotPolicy.Honest)
             {
-                int pool = 0;
-                foreach (var x in cv.Bundles) if (x != null && x.State == LineBundle.Pool) pool++;
-                double timeLeft = v.PhaseEndTime - now;
-                bool spare = timeLeft > pool * Math.Max(0.5, cv.MachineSeconds) * 0.6 + 8.0;
                 if (now < watchUntil) { wakeWanted = watchUntil; return null; }
-                if (spare && now >= nextWatch)
-                {
-                    double u = Coin(v.WeekId, "watchlen", cv.MyFed, seat);
-                    watchUntil = now + 1.6 + 1.4 * u;
-                    nextWatch = watchUntil + 3.5 + 3.5 * Coin(v.WeekId, "watchgap", cv.MyFed, seat);
-                    Say(u < 0.5 ? SayCheck : SayCounting, now);
-                    wakeWanted = watchUntil;
-                    return null;
-                }
                 if (now < monitorUntil) { wakeWanted = Math.Min(monitorUntil, now + 0.25); return null; }
-                if (spare && carrying < 0 && now >= nextMonitor)
+                bool spare = CountSpare(v, cv, now);
+                // a roommate in the vault alcove (out of direct sight, in the camera's frame), or now and then one carrying a
+                // bundle: the monitor shows them while they do not see anybody looking
+                bool monitor = sense.RoommateAtVault || sense.RoommateCarrying && Coin(v.WeekId, "monitorpick", cv.MyFed * 8 + cv.Fed, seat) < 0.4;
+                if (spare && monitor && carrying < 0 && now >= nextMonitor)
                 {
                     double u = Coin(v.WeekId, "monitorlen", cv.MyFed, seat);
-                    monitorUntil = now + 3.0 + 2.0 * u;
-                    nextMonitor = monitorUntil + 9.0 + 7.0 * Coin(v.WeekId, "monitorgap", cv.MyFed, seat);
+                    monitorUntil = now + 5.0 + 3.0 * u;
+                    nextMonitor = monitorUntil + 6.0 + 6.0 * Coin(v.WeekId, "monitorgap", cv.MyFed, seat);
                     Say(SayMonitor, now);
                     wakeWanted = Math.Min(monitorUntil, now + 0.25);
+                    return null;
+                }
+                if (spare && sense.RoommateCarrying && carrying < 0 && now >= nextWatch)
+                {
+                    double u = Coin(v.WeekId, "watchlen", cv.MyFed * 8 + pocketsDone, seat);
+                    watchUntil = now + 1.4 + 1.0 * u;
+                    nextWatch = watchUntil + 5.0 + 4.0 * Coin(v.WeekId, "watchgap", cv.MyFed, seat);
+                    Say(u < 0.5 ? SayCheck : SayCounting, now);
+                    wakeWanted = watchUntil;
                     return null;
                 }
             }
@@ -1017,7 +1028,7 @@ namespace BirimizKovulacak.Core
             // a pocket: a bundle it has not touched yet, pockets left in its plan, nobody (and no camera) looking
             int mineInBundle = 0;
             foreach (int p in cv.MyPockets) if (p == carrying) mineInBundle++;
-            if (pocketsDone < pocketPlan && mineInBundle == 0 && mineInBundle < cv.PocketPerBundle && !pocketRefused.Contains(carrying) && !sense.Watched && !sense.OnCamera)
+            if (pocketsDone < pocketPlan && mineInBundle == 0 && mineInBundle < cv.PocketPerBundle && !pocketRefused.Contains(carrying) && !sense.Watched && !(sense.OnCamera && CountCameraWary(v)))
             {
                 act = ActPocket; actTarget = carrying; actStart = now;
                 wakeWanted = now + hold;
@@ -1035,16 +1046,75 @@ namespace BirimizKovulacak.Core
             return Action(v, LineVerb.Count, a: LineCount.Feed, b: carrying);
         }
 
-        /// <summary>Whether this bot erases a name from the board when it can: Greedy always, Mixed on a seeded coin, Honest never.</summary>
+        /// <summary>The room's work leaves time for a look round or a walk to the monitor: the bundles still in the pool at
+        /// about <see cref="CountBundleSeconds"/> each, shared by the roommates, plus a margin.</summary>
+        private bool CountSpare(LineView v, LineCountView cv, double now)
+        {
+            int pool = 0;
+            foreach (var x in cv.Bundles) if (x != null && x.State == LineBundle.Pool) pool++;
+            int members = Math.Max(1, v.Task.Group.Count);
+            double need = pool * Math.Max(CountBundleSeconds, cv.MachineSeconds * members) / members + Math.Max(2.0, cv.MachineSeconds) + 6.0;
+            return v.PhaseEndTime - now > need;
+        }
+
+        /// <summary>A bot's round trip for one bundle (vault → machine → vault) in the vault room, seconds.</summary>
+        public const double CountBundleSeconds = 11.0;
+
+        /// <summary>Kasa Sayımı: whether this thief minds the safe camera (Greedy always; a Mixed one on a seeded coin, so a
+        /// careless one may pocket in the camera's frame and be seen on the monitor).</summary>
+        public bool CountCameraWary(LineView v)
+        {
+            if (policy != LineBotPolicy.Mixed) return true;
+            return v == null || Coin(v.WeekId, "camwary", 0, seat) < 0.5;
+        }
+
+        /// <summary>Whether this bot would erase a rival's name when the erase makes the shift short (a seeded coin per week):
+        /// Greedy 50%, Mixed 25%, Honest never.</summary>
         private bool Eraser(LineView v)
         {
             if (policy == LineBotPolicy.Honest) return false;
-            if (policy == LineBotPolicy.Greedy) return true;
-            return Coin(v.WeekId, "erase", 0, seat) < 0.5;
+            return Coin(v.WeekId, "erase", 0, seat) < (policy == LineBotPolicy.Greedy ? EraseChanceGreedy : EraseChanceMixed);
         }
 
-        /// <summary>One Nöbet Panosu step: its name onto the board (again if it was erased) when it volunteers; an erase late
-        /// in the play when nobody looks (Greedy, Mixed on a coin).</summary>
+        public const double EraseChanceGreedy = 0.5, EraseChanceMixed = 0.25;
+
+        /// <summary>Previews (tests, LineSim): this bot's erase coin and late-rescue decision for the board in the view.</summary>
+        public bool BoardEraser(LineView v) { return Eraser(v); }
+        public bool BoardRescuer(LineView v) { return Rescuer(v); }
+        /// <summary>Nöbet Panosu: seconds before the lock when a short board gets rescued, an Honest signer starts keeping an
+        /// eye on the board, an erase may start (each at most a share of the play).</summary>
+        public const double BoardRescueSeconds = 18.0, BoardGuardSeconds = 15.0, BoardEraseSeconds = 10.0;
+
+        /// <summary>Whether this bot signs a board that is still short late in the play (a short shift costs every
+        /// skipper its pay and suç, a signer gets the clean-up: signing is the better side for anyone). Honest unless it
+        /// already said it would not sign; Greedy and Mixed on a seeded coin.</summary>
+        private bool Rescuer(LineView v)
+        {
+            if (policy == LineBotPolicy.Honest) return skipClaimKey != v.WeekId * 8 + v.Task.Number;
+            return Coin(v.WeekId, "rescue", v.Task.Number, seat) < (policy == LineBotPolicy.Greedy ? 0.6 : 0.75);
+        }
+
+        /// <summary>The talker said aloud that this bot will not sign the board this task (an Honest bot keeps its word: no
+        /// late rescue signature).</summary>
+        public void NoteShiftSkipClaim(int weekId, int taskNumber) { skipClaimKey = weekId * 8 + taskNumber; }
+
+        /// <summary>This bot signed the board of that task late because it stayed short (a rescue).</summary>
+        public bool RescuedBoard(int weekId, int taskNumber) { return rescuedKey == weekId * 8 + taskNumber; }
+
+        /// <summary>Nöbet Panosu, late in the play: an Honest volunteer whose name is on the board stays near it and keeps
+        /// an eye on it (<see cref="BoardGlance"/>: now and then it looks at the board).</summary>
+        public bool BoardGuard(double now) { return guardFrom > 0 && now >= guardFrom && now < guardTo; }
+        public bool BoardGlance(double now)
+        {
+            if (!BoardGuard(now)) return false;
+            double cycle = 3.6, phaseIn = (now - guardFrom + glanceOffset) % cycle;
+            return phaseIn < 1.5;
+        }
+
+        /// <summary>One Nöbet Panosu step: its name onto the board (again if it was erased) when it volunteers, or late
+        /// when the board is still short (<see cref="Rescuer"/>); an Honest signer keeps an eye on the board late in the
+        /// play (<see cref="BoardGuard"/>); an erase only when it pays (<see cref="Eraser"/>): its own name is on the board,
+        /// the board holds exactly as many names as needed, nobody looks, late in the play.</summary>
         private LineAction BoardStep(LineView v, LineConfig config, double now)
         {
             var bv = v.Task.Board;
@@ -1061,7 +1131,7 @@ namespace BirimizKovulacak.Core
             bool onBoard = bv.Names.Contains(seat);
             if (wasOnBoard && !onBoard && awaitVerb < 0) Say(SayNameGone, now);
             wasOnBoard = onBoard;
-            if (bv.Locked || now >= bv.LockAt) { act = ActNone; boardWants = false; eraseTarget = -1; return null; }
+            if (bv.Locked || now >= bv.LockAt) { act = ActNone; boardWants = false; eraseTarget = -1; guardTo = -1; return null; }
             // the view is the truth: after a verb, wait until it shows (or a refusal is clear)
             if (awaitVerb >= 0 && now < awaitUntil)
             {
@@ -1069,12 +1139,30 @@ namespace BirimizKovulacak.Core
                 if (!shown) { wakeWanted = Math.Min(awaitUntil, now + 0.25); return null; }
             }
             awaitVerb = -1;
-            // what it wants at the board: its own name (again), or a rival's off it late in the play
-            bool write = volunteer && !onBoard;
-            int target = -1;
             double play = Math.Max(1.0, v.PhaseEndTime - v.PhaseStartTime);
-            double from = bv.LockAt - Math.Min(12.0, 0.3 * play), to = bv.LockAt - 1.0;
-            if (!write && Eraser(v) && bv.ErasesLeft > 0 && bv.Names.Count <= bv.Needed)
+            // late in the play a short board gets a signature from whoever decides to rescue it (while it is still short)
+            double late = bv.LockAt - Math.Min(BoardRescueSeconds, 0.4 * play);
+            bool shortBoard = bv.Names.Count < bv.Needed;
+            if (!rescue && !volunteer && !onBoard && shortBoard)
+            {
+                if (now >= late - 1e-9) rescue = Rescuer(v);
+                else wakeWanted = Math.Min(wakeWanted, late);
+            }
+            // (an Honest bot that has said meanwhile it will not sign keeps its word)
+            if (rescue && policy == LineBotPolicy.Honest && !Rescuer(v)) rescue = false;
+            bool write = !onBoard && (volunteer || rescue && shortBoard);
+            // an Honest signer keeps an eye on its name late in the play
+            if (policy == LineBotPolicy.Honest && (volunteer || rescue) && guardFrom < 0)
+            {
+                guardFrom = bv.LockAt - Math.Min(BoardGuardSeconds, 0.35 * play);
+                guardTo = bv.LockAt;
+                glanceOffset = 3.6 * Coin(v.WeekId, "glance", 0, seat);
+            }
+            // the erase that pays: my name is on the board and it holds exactly as many as needed, so one name off makes the
+            // shift short (every skipper loses its pay and gets suç; the victim's signature is gone) while mine stays
+            int target = -1;
+            double from = bv.LockAt - Math.Min(BoardEraseSeconds, 0.25 * play), to = bv.LockAt - 1.0;
+            if (!write && onBoard && bv.ErasesLeft > 0 && bv.Names.Count == bv.Needed && Eraser(v))
             {
                 if (now >= from - 1e-9 && now <= to)
                 {
@@ -1096,6 +1184,7 @@ namespace BirimizKovulacak.Core
                 {
                     act = ActNone;
                     awaitVerb = LineBoard.Write; awaitTarget = seat; awaitUntil = now + 1.5;
+                    if (!volunteer) rescuedKey = v.WeekId * 8 + v.Task.Number;
                     return Action(v, LineVerb.Board, a: LineBoard.Write);
                 }
                 else { wakeWanted = actStart + Math.Max(0.1, bv.WriteHold); return null; }

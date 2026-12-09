@@ -219,6 +219,9 @@ namespace BirimizKovulacak.Game
             return Clear(e, MonitorPos + MonitorNormal * 0.12f);
         }
 
+        /// <summary>Kasa: the point is in the vault alcove (behind the partition, in the safe camera's frame).</summary>
+        public bool InVaultAlcove(Vector2 p) { return Kind == KindVault && p.x < -2.75f && p.y > 1.0f; }
+
         /// <summary>The observer sees the actor now: directly, or (Kasa) on the monitor while the camera has the actor in frame.
         /// Returns the way (<see cref="LineWitness"/>) or -1.</summary>
         public int Witness(RoomPose observer, Vector2 actor, bool cameraTurned, LineConfig c)

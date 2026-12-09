@@ -360,6 +360,9 @@ namespace BirimizKovulacak.Core
             lines++;
             if (!l.Truthful) lies++;
             if (l.Claim != BotClaimKind.None) claims.Add(l);
+            // the shift board: an Honest bot that said it will not sign keeps its word (no late rescue signature)
+            if (bot != null && l.Claim == BotClaimKind.Choice && l.ClaimValue == LineChoice.Skip && l.Key.StartsWith("bot.shift", StringComparison.Ordinal))
+                bot.NoteShiftSkipClaim(week, l.ClaimTask);
             Log(string.Format(CultureInfo.InvariantCulture, "line seat={0} policy={1} key={2} to={3} truthful={4} claim={5}:{6}:{7} via={8} t={9:0.0}",
                 Seat, Policy, l, l.Listener, Yes(l.Truthful), l.Claim, l.ClaimTask, l.ClaimValue, l.Shout ? "shout" : l.Text ? (l.Listener < 0 ? "chat" : "text") : "phone", now));
         }
@@ -1938,6 +1941,9 @@ namespace BirimizKovulacak.Core
                     if (!known) continue;
                     checks++;
                     bool ok = actual == l.Truthful;
+                    // the shift board: "I'll sign" said as a lie, then signed late after all because the board stayed short
+                    if (!ok && actual && l.Claim == BotClaimKind.Choice && l.ClaimValue == LineChoice.Volunteer && bot != null
+                        && l.Key.StartsWith("bot.shift", StringComparison.Ordinal) && bot.RescuedBoard(v.WeekId, l.ClaimTask)) ok = true;
                     if (!ok) mismatches++;
                     Log(string.Format(CultureInfo.InvariantCulture, "check seat={0} policy={1} key={2} claim={3} truthful={4} actual={5} ok={6}",
                         Seat, Policy, l.Key, l.Claim, Yes(l.Truthful), Yes(actual), Yes(ok)));

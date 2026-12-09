@@ -18,7 +18,7 @@ namespace BirimizKovulacak.Core.Tests
             Assert.AreEqual(11, c.ConfigVersion);
             // shared rooms (docs/V6_SHARED_ROOMS.md): Kasa Sayımı numbers, off unless the lobby asks for it
             Assert.IsFalse(new LineSetup().SharedRooms);
-            Assert.AreEqual(new[] { 6, 8, 10, 2, 1, 3 }, new[] { c.CountBillsSmall, c.CountBillsNormal, c.CountBillsBig, c.CountBonus, c.CountPocketPay, c.CountPocketMax });
+            Assert.AreEqual(new[] { 5, 7, 9, 2, 1, 3 }, new[] { c.CountBillsSmall, c.CountBillsNormal, c.CountBillsBig, c.CountBonus, c.CountPocketPay, c.CountPocketMax });
             Assert.AreEqual(new[] { 1.5f, 2f, 35f, 12f, 4f }, new[] { c.CountPocketHold, c.CountMachineSeconds, c.RoomSightHalfAngle, c.RoomSightRange, c.RoomMonitorRange });
             Assert.AreEqual(3, c.FileBlame(TaskKind.CashCount));
             // shared rooms v2 (protocol 11): the bundle pool and the machine, the board of the hall

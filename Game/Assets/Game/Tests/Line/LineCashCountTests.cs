@@ -109,8 +109,8 @@ namespace BirimizKovulacak.Core.Tests.Line
             Assert.AreEqual(90.0, on.Engine.PhaseEndTime - v.PhaseStartTime, 1e-6);
             Assert.AreEqual(v.Task.PlayEndTime, on.Engine.PhaseEndTime, 1e-6);
             var cv = v.Task.Count;
-            Assert.AreEqual(8, cv.RoomBundles);
-            Assert.AreEqual(8, cv.Bundles.Count);
+            Assert.AreEqual(7, cv.RoomBundles);
+            Assert.AreEqual(7, cv.Bundles.Count);
             Assert.IsTrue(cv.Bundles.Select((b, i) => b.Id == i && b.State == LineBundle.Pool && b.FedBy == -1).All(x => x));
             Assert.AreEqual(new[] { 0, 0, 0, 0 }, new[] { cv.Counted, cv.Fed, cv.MyFed, cv.Pocketed });
             Assert.IsFalse(cv.Sealed);
@@ -140,8 +140,8 @@ namespace BirimizKovulacak.Core.Tests.Line
             ToCount(t);
             var trio = t.Ids.First(id => t.Group(id).Count == 3);
             var pair = t.Ids.First(id => t.Group(id).Count == 2);
-            Assert.AreEqual(12, t.View(trio).Task.Count.RoomBundles);
-            Assert.AreEqual(8, t.View(pair).Task.Count.RoomBundles);
+            Assert.AreEqual(10, t.View(trio).Task.Count.RoomBundles);
+            Assert.AreEqual(7, t.View(pair).Task.Count.RoomBundles);
         }
 
         [Test]
@@ -158,7 +158,7 @@ namespace BirimizKovulacak.Core.Tests.Line
             Refused(t, LineFailure.LimitReached, a, LineCount.Feed, 2);
             // fed already, out of range, an unknown verb
             Refused(t, LineFailure.AlreadyUsed, b, LineCount.Feed, 0);
-            Refused(t, LineFailure.BadParam, a, LineCount.Feed, 8);
+            Refused(t, LineFailure.BadParam, a, LineCount.Feed, 7);
             Refused(t, LineFailure.BadParam, a, LineCount.Feed, -1);
             Refused(t, LineFailure.BadParam, a, 7, 2);
             var cv = t.View(b).Task.Count;
@@ -204,7 +204,7 @@ namespace BirimizKovulacak.Core.Tests.Line
             CountRoom(t, a);
             var cv = t.View(b).Task.Count;
             Assert.IsTrue(cv.Sealed);
-            Assert.AreEqual(8, cv.Counted);
+            Assert.AreEqual(7, cv.Counted);
             Assert.Greater(cv.SealedAt, 0);
             Assert.AreEqual(cv.Bundles.Max(x => x.DoneAt), cv.SealedAt, 1e-9);
             // nothing more goes in or out of a sealed room
@@ -269,9 +269,9 @@ namespace BirimizKovulacak.Core.Tests.Line
             ToCount(t);
             double end = t.Engine.PhaseEndTime;
             int a = 0;
-            t.Advance(end - t.Now - 80.0);
-            for (int i = 0; i < 8; i++) Feed(t, a, i);
-            Assert.AreEqual(end, t.View(a).Task.Count.Bundles[7].DoneAt, 1e-9);
+            t.Advance(end - t.Now - 70.0);
+            for (int i = 0; i < 7; i++) Feed(t, a, i);
+            Assert.AreEqual(end, t.View(a).Task.Count.Bundles[6].DoneAt, 1e-9);
             t.Until(LinePhase.TaskReveal);
             Assert.AreEqual(2, t.View(a).Task.Count.RoomBonus);
         }
@@ -435,7 +435,7 @@ namespace BirimizKovulacak.Core.Tests.Line
                 int seed = LineTest.SeedFor(week);
                 var t = new LineTest(4, seed, LineTest.Agenda, s => s.SharedRooms = true);
                 var st = t.View().Stakes;
-                int want = st.LevelCash == LineStakes.Small ? 6 : st.LevelCash == LineStakes.Big ? 10 : 8;
+                int want = st.LevelCash == LineStakes.Small ? 5 : st.LevelCash == LineStakes.Big ? 9 : 7;
                 Assert.AreEqual(want, st.CountBills);
                 Assert.AreEqual(st.LevelCash, st.Level(TaskKind.CashCount));
                 ToCount(t);
@@ -460,10 +460,10 @@ namespace BirimizKovulacak.Core.Tests.Line
             Assert.IsTrue(r.SharedRooms);
             Assert.AreEqual(4, r.Counts.Count);
             var me = r.Counts.Single(s => s.Player == 0);
-            Assert.AreEqual(new[] { 8, 8, 1 }, new[] { me.Tray, me.Counted, me.Pocketed });
+            Assert.AreEqual(new[] { 7, 7, 1 }, new[] { me.Tray, me.Counted, me.Pocketed });
             Assert.IsTrue(me.Sealed);
             var mate = r.Counts.Single(s => s.Player != 0 && s.Room == me.Room);
-            Assert.AreEqual(new[] { 8, 0, 0 }, new[] { mate.Tray, mate.Counted, mate.Pocketed });
+            Assert.AreEqual(new[] { 7, 0, 0 }, new[] { mate.Tray, mate.Counted, mate.Pocketed });
             Assert.IsTrue(mate.Sealed);
             Assert.IsTrue(r.Counts.Where(s => s.Room != me.Room).All(s => !s.Sealed && s.Counted == 0));
             Assert.IsTrue(r.Choices.Any(ch => ch.Task == TaskKind.CashCount && ch.Player == 0 && ch.Choice == LineChoice.Take));
@@ -519,7 +519,7 @@ namespace BirimizKovulacak.Core.Tests.Line
             }
             var seen = LineCodec.DecodeView(LineCodec.EncodeView(t.View(w))).Task.Count.Seen.Single();
             Assert.AreEqual(new[] { 0, 1, 1 }, new[] { seen.Thief, seen.Times, seen.Monitor });
-            Assert.AreEqual(8, LineCodec.DecodeView(LineCodec.EncodeView(t.View(0))).Stakes.CountBills);
+            Assert.AreEqual(7, LineCodec.DecodeView(LineCodec.EncodeView(t.View(0))).Stakes.CountBills);
             var lobby = LineCodec.DecodeLobby(LineCodec.EncodeLobby(new LineLobbyView { SharedRooms = true }));
             Assert.IsTrue(lobby.SharedRooms);
             var a = LineCodec.DecodeAction(LineCodec.EncodeAction(new LineAction(1, 2, LineVerb.Count, -1, LineCount.Pocket, 7)));
@@ -579,7 +579,7 @@ namespace BirimizKovulacak.Core.Tests.Line
             Assert.AreEqual(3, r.MyPockets.Distinct().Count(), "one bill per bundle");
             Assert.IsTrue(r.Sealed);
             Assert.AreEqual(0, t.View(mate).Task.Count.Pocketed, "Honest never pockets");
-            Assert.AreEqual(8, r.MyFed + t.View(mate).Task.Count.MyFed);
+            Assert.AreEqual(7, r.MyFed + t.View(mate).Task.Count.MyFed);
             Assert.AreEqual(2, r.RoomBonus);
         }
 
@@ -659,6 +659,30 @@ namespace BirimizKovulacak.Core.Tests.Line
         }
 
         [Test]
+        public void ACarelessMixedThiefPocketsInTheCamerasFrame()
+        {
+            var t = Rooms();
+            ToCount(t);
+            var v = t.View(0);
+            LineBot careless = null, wary = null;
+            for (int seed = 1; seed < 200 && (careless == null || wary == null); seed++)
+            {
+                var b = new LineBot(0, seed, LineBotPolicy.Mixed);
+                if (b.CountCameraWary(v)) wary = wary ?? b; else careless = careless ?? b;
+            }
+            Assert.IsNotNull(careless);
+            Assert.IsNotNull(wary);
+            Assert.IsTrue(new LineBot(0, 1, LineBotPolicy.Greedy).CountCameraWary(v));
+            var filmed = new LineRoomSense { InRoom = true, Carrying = 4, OnCamera = true };
+            careless.SetRoomSense(filmed);
+            Assert.IsNull(careless.Next(v, t.Engine.Config, t.Now));
+            Assert.AreEqual(LineBot.ActPocket, careless.RoomAct, "it minds the eyes in the room, not the camera");
+            wary.SetRoomSense(filmed);
+            Assert.IsNull(wary.Next(v, t.Engine.Config, t.Now));
+            Assert.AreEqual(LineBot.ActNone, wary.RoomAct);
+        }
+
+        [Test]
         public void AnHonestBotLooksRoundAndChecksTheMonitor()
         {
             var t = Rooms();
@@ -666,9 +690,13 @@ namespace BirimizKovulacak.Core.Tests.Line
             var honest = new LineBot(0, 12, LineBotPolicy.Honest);
             bool watched = false, monitor = false;
             var said = new HashSet<int>();
+            bool idle = false;
             for (int step = 0; step < 240 && t.Engine.Phase == LinePhase.TaskPlay; step++)
             {
-                honest.SetRoomSense(new LineRoomSense { InRoom = true });
+                // nobody near a pocket (the first seconds): nothing to look at; then a roommate carrying, then one at the vault
+                bool carrying = step >= 20 && step % 40 < 20, atVault = step >= 20 && step % 40 >= 20;
+                honest.SetRoomSense(new LineRoomSense { InRoom = true, RoommateCarrying = carrying, RoommateAtVault = atVault });
+                if (step < 20) idle |= honest.CountWatching(t.Now) || honest.CountMonitorCheck(t.Now);
                 Assert.IsNull(honest.Next(t.View(0), t.Engine.Config, t.Now));
                 watched |= honest.CountWatching(t.Now);
                 monitor |= honest.CountMonitorCheck(t.Now);
@@ -677,6 +705,7 @@ namespace BirimizKovulacak.Core.Tests.Line
                 Assert.IsFalse(honest.CountWantsPocket);
                 t.Advance(0.25);
             }
+            Assert.IsFalse(idle, "no look round and no monitor while nobody could pocket");
             Assert.IsTrue(watched);
             Assert.IsTrue(monitor);
             Assert.IsTrue(said.All(x => x >= 0 && x < LineBot.SayLines));

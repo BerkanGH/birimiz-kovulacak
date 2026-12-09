@@ -230,10 +230,11 @@ namespace BirimizKovulacak.Game
         {
             if (s == null) s = _empty;
             // the vault door (1.6 s), its wheel and dial, the lock lamps
-            float want = s.VaultOpen ? 100f : 0f;
+            // (hinged on the right: it opens to −90°, away from the left lock)
+            float want = s.VaultOpen ? -90f : 0f;
             _doorAngle = Mathf.MoveTowards(_doorAngle, want, 65f * dt);
             if (_door != null) _door.localRotation = Quaternion.Euler(0f, _doorAngle, 0f);
-            bool turning = s.VaultOpen && _doorAngle < 99f || s.LockProgress > 0.02f;
+            bool turning = s.VaultOpen && _doorAngle > -89f || s.LockProgress > 0.02f;
             _wheelSpin += (turning ? 260f : 0f) * dt;
             if (_wheel != null) _wheel.localRotation = Quaternion.Euler(0f, 0f, _wheelSpin);
             if (_dial != null) _dial.localRotation = Quaternion.Euler(0f, 0f, -_wheelSpin * 1.7f);

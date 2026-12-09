@@ -456,17 +456,18 @@ def rivet(x, y, z, r=0.028, h=0.018, mat=BRASS):
 def kit_vault():
     """Wall vault: steel frame (2.1 x 2.5 x 0.35) with a round opening (dia 1.45 at z 1.25) into a lit chamber behind
     the wall plane (x -0.8..0.8, y 0..1.0, z 0.44..2.06) with three shelves (tops at 0.55 / 1.0 / 1.45); round door
-    hinged on the viewer's left; raised KASA letters. Two key-switch locks with lamps: LockR/LampR on the frame,
-    LockL/LampL on their own steel wall plate left of the frame (x -1.32), clear of the swinging door."""
+    hinged on the viewer's right (it swings away from the left lock); raised KASA letters. Two key-switch locks with
+    lamps: LockL/LampL on the frame, LockR/LampR on their own steel wall plate right of the frame (x 1.55), clear of the
+    door (it opens 90 degrees and comes to rest between the opening and that plate)."""
     W, H, D = 2.1, 2.5, 0.35
     CZ, HR = 1.25, 0.725
     FY = -D
-    HX, HY = -0.78, -0.36  # hinge axis = Door pivot
+    HX, HY = 0.78, -0.36  # hinge axis = Door pivot (viewer's right)
     K.part("Door", (HX, HY, CZ))
     K.part("Wheel", (0.0, -0.68, CZ), "Door")
-    K.part("Dial", (0.36, -0.68, 1.61), "Door")
-    LX, PF = -1.32, -0.05  # left lock plate: centre x, front face (the plate sits on the wall plane, y 0..PF)
-    LOCKS = (("LockL", "LampL", LX, PF), ("LockR", "LampR", 0.88, FY))  # name, lamp, x, mounting face y
+    K.part("Dial", (-0.36, -0.68, 1.61), "Door")
+    LX, PF = 1.55, -0.05  # right lock plate: centre x, front face (the plate sits on the wall plane, y 0..PF)
+    LOCKS = (("LockL", "LampL", -0.88, FY), ("LockR", "LampR", LX, PF))  # name, lamp, x, mounting face y
     for nm, lamp, px, fy_ in LOCKS:
         K.part(nm, (px, fy_ - 0.015, CZ))
         K.part(lamp, (px, fy_ - 0.02, 1.53))
@@ -487,18 +488,18 @@ def kit_vault():
     for z0, z1 in ((0.54, 0.655), (1.845, 1.96)):
         zc = (z0 + z1) / 2
         cyl(0.05, z1 - z0, STEEL_D, (HX, HY, zc), seg=12)
-        box((0.17, 0.05, z1 - z0), STEEL_D, (HX - 0.07, FY - 0.02, zc), bevel=0.012, seg=1)
+        box((0.17, 0.05, z1 - z0), STEEL_D, (HX + 0.07, FY - 0.02, zc), bevel=0.012, seg=1)
     dome(0.05, 0.025, CHROME, (HX, HY, 1.96), seg=12, rings=2)
     # lamp bezels
     for _, _, px, fy_ in LOCKS:
         cyl_y(0.066, fy_ + 0.002, fy_ - 0.012, BLACK, px, 1.53, seg=12)
         tor(0.064, 0.011, CHROME, (px, fy_ - 0.012, 1.53), rot=(R(90), 0, 0), mseg=12, nseg=3)
-    # left lock plate on the wall (flush, y 0..PF) with rivets and a conduit into the frame side
+    # right lock plate on the wall (flush, y 0..PF) with rivets and a conduit into the frame side
     box((0.32, -PF, 0.72), STEEL, (LX, PF / 2, 1.35), bevel=0.018, seg=1)
     for rx_ in (LX - 0.125, LX + 0.125):
         for rz in (1.045, 1.655):
             box((0.028, 0.012, 0.028), BRASS, (rx_, PF - 0.004, rz))  # square bolt heads
-    cyl_x(0.02, LX + 0.155, -W / 2 + 0.01, STEEL_D, -0.028, 1.68, seg=6)
+    cyl_x(0.02, W / 2 - 0.01, LX - 0.155, STEEL_D, -0.028, 1.68, seg=6)
 
     # --- chamber behind the wall plane: steel walls, warm ceiling lights, deposit boxes, shelves, treasure
     x0, x1, y0, y1, z0, z1 = -0.8, 0.8, 0.0, 1.0, 0.44, 2.06
@@ -523,7 +524,7 @@ def kit_vault():
     _sack(-0.42, 0.66, 1.45, 1.0)
     _sack(0.5, 0.64, 0.55, 0.85)
 
-    # --- door (hinged on the viewer's left; the hinge barrels sit on the pivot axis)
+    # --- door (hinged on the viewer's right; the hinge barrels sit on the pivot axis)
     with K.on("Door"):
         # tapered plug (front radius 0.715): the hinge-side rim clears the frame face up to ~105 degrees of opening
         cyl_y(0.775, -0.36, -0.64, STEEL_D, 0.0, CZ, seg=32, bevel=0.05, bseg=1, r_top=0.715)
@@ -541,12 +542,12 @@ def kit_vault():
         for z0, z1 in ((0.66, 0.90), (1.62, 1.84)):
             zc = (z0 + z1) / 2
             cyl(0.05, z1 - z0 - 0.01, STEEL_D, (HX, HY, zc), seg=12)
-            box((0.30, 0.07, 0.12), STEEL_D, (-0.51, -0.655, zc), bevel=0.02, seg=1)
+            box((0.30, 0.07, 0.12), STEEL_D, (0.51, -0.655, zc), bevel=0.02, seg=1)
             s0, s1 = 0.035, 0.42
             sm = (s0 + s1) / 2
-            box((s1 - s0, 0.08, 0.11), STEEL_D, (HX + sm * 0.7071, HY - sm * 0.7071, zc), bevel=0.02, seg=1,
-                rot=(0, 0, R(-45)))
-        prism([(-0.024, 0.0), (0.024, 0.0), (0.0, -0.038)], -0.678, -0.69, CHERRY, axis="Y", loc=(0.36, 0, 1.765))
+            box((s1 - s0, 0.08, 0.11), STEEL_D, (HX - sm * 0.7071, HY - sm * 0.7071, zc), bevel=0.02, seg=1,
+                rot=(0, 0, R(45)))
+        prism([(-0.024, 0.0), (0.024, 0.0), (0.0, -0.038)], -0.678, -0.69, CHERRY, axis="Y", loc=(-0.36, 0, 1.765))
         with K.on("Wheel"):
             cyl_y(0.085, -0.68, -0.79, BRASS, 0.0, CZ, seg=16)
             dome(0.065, 0.045, BRASS, (0, -0.79, CZ), rot=(R(90), 0, 0), seg=16, rings=3)
@@ -556,7 +557,7 @@ def kit_vault():
             for a in (0, 90, 180, 270):
                 sph(0.048, BRASS, (0.395 * math.cos(R(a)), -0.80, CZ + 0.395 * math.sin(R(a))), seg=8, rings=4)
         with K.on("Dial"):
-            dx, dz = 0.36, 1.61
+            dx, dz = -0.36, 1.61
             cyl_y(0.12, -0.68, -0.70, STEEL_D, dx, dz, seg=20)
             cyl_y(0.105, -0.70, -0.73, BLACK, dx, dz, seg=20)
             for i in range(8):
@@ -1691,7 +1692,7 @@ def render_previews(kits, pv_only=None):
             parts = {o.get("kit_name"): o for o in objs}
             target = centre.copy()
             if pose == "open":
-                parts["Door"].rotation_euler = (0, 0, R(-100))  # = Unity local Y +100
+                parts["Door"].rotation_euler = (0, 0, R(90))  # = Unity local Y -90
             if pose == "turn":
                 parts["Head"].rotation_euler = (0, 0, R(35))
             if pose == "spin":
@@ -1749,7 +1750,7 @@ def render_overview(by, pv, floor):
         kt.root.rotation_euler = (0, 0, rz)
     for o in hierarchy(by["KitVault"].root):
         if o.get("kit_name") == "Door":
-            o.rotation_euler = (0, 0, R(-62))
+            o.rotation_euler = (0, 0, R(62))
     ball = by["KitPaperBall"]
     for (bx, by_) in ((1.6, -1.2), (2.5, -0.9), (1.9, -2.6)):
         extra += _pv_instance(ball, pv, (bx, by_, 0.065))

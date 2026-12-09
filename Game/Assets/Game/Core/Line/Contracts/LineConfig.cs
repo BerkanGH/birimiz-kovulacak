@@ -183,9 +183,9 @@ namespace BirimizKovulacak.Core
         // "Nöbet Panosu" plays Weekend Shift on the hall's board
         /// <summary>Bundles ("deste") in a pair room's vault per level of the cash slot; a trio room has half as many again.
         /// One pocketed bill = <see cref="CountPocketPay"/> prim.</summary>
-        public int CountBillsSmall = 6;
-        public int CountBillsNormal = 8;
-        public int CountBillsBig = 10;
+        public int CountBillsSmall = 5;
+        public int CountBillsNormal = 7;
+        public int CountBillsBig = 9;
         /// <summary>Prim of every member of a room whose every bundle went through the counting machine before the timer.</summary>
         public int CountBonus = 2;
         /// <summary>Prim of one pocketed bill (private, paid at the reveal).</summary>

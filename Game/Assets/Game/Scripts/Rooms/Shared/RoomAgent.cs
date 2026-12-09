@@ -49,6 +49,11 @@ namespace BirimizKovulacak.Game
 
         public void Reset() { _key = int.MinValue; _path.Clear(); }
 
+        /// <summary>Walking speed with a bundle in the hands (the same factor as a player's, RoomsPresenter.WalkShared).</summary>
+        public const float CarrySlow = 0.9f;
+        /// <summary>Longest wait (s) for an unwatched moment with a bundle in the hands before a thief carries it on.</summary>
+        public const float QuietWait = 4f;
+
         double Coin(int salt) { return new System.Random(_key * 7919 + salt * 104729 + 17).NextDouble(); }
 
         void Say(int line, float seconds = 2.6f) { _say = line; _sayUntil = _clock + seconds; }
@@ -88,7 +93,7 @@ namespace BirimizKovulacak.Game
                 _goal = new Vector2(float.NaN, float.NaN);
                 _camDone = _distractDone = _saidVault = _saidCamera = _pickedOnce = false;
                 _lockWait = -1f;
-                _camPlan = bot.Policy == LineBotPolicy.Greedy ? Coin(1) < 0.6 : bot.Policy == LineBotPolicy.Mixed && Coin(1) < 0.3;
+                _camPlan = bot.Policy == LineBotPolicy.Greedy ? Coin(1) < 0.6 : bot.Policy == LineBotPolicy.Mixed && bot.CountCameraWary(v) && Coin(1) < 0.3;
                 _distractPlan = bot.Policy != LineBotPolicy.Honest && Coin(2) < 0.45;
                 _fixCamera = bot.Policy == LineBotPolicy.Honest && Coin(3) < 0.6;
                 _activity = -1;
@@ -105,7 +110,7 @@ namespace BirimizKovulacak.Game
             bool play = v.Phase == LinePhase.TaskPlay;
             if (room.Kind == SharedRoom.KindVault) Kasa(c, st, carried, play, ref goal, ref face, ref watch);
             else Hall(c, st, carried, play, ref goal, ref face);
-            if (carried != null && carried.Kind == RoomItem.KindBundle) speed = 1.45f;
+            if (carried != null && carried.Kind == RoomItem.KindBundle) speed = 1.75f * CarrySlow;
             // a fresh noise: a short look (the feet stop)
             if (_clock < _lookUntil && _act == RoomActs.None) { face = _lookAt; goal = null; }
             Move(c, goal, face, speed, watch);
@@ -246,10 +251,10 @@ namespace BirimizKovulacak.Game
                 return;
             }
             // carrying a bundle: a quiet corner first when a pocket is planned and someone (or the camera) looks
-            if (wantsPocket && (c.Watched || c.OnCamera))
+            if (wantsPocket && (c.Watched || c.OnCamera && bot.CountCameraWary(c.View)))
             {
                 if (_waitSince < 0f) _waitSince = _clock;
-                if (_clock - _waitSince < 7f)
+                if (_clock - _waitSince < QuietWait)
                 {
                     Vector2 corner = QuietCorner(c, st);
                     goal = corner;
@@ -366,6 +371,17 @@ namespace BirimizKovulacak.Game
             if (!play)
             {
                 if (_clock < _actUntil) _act = RoomActs.Cheer;
+                return;
+            }
+            // an Honest signer late in the play: a few steps from the board, glancing at it now and then
+            if (bv != null && !bv.Locked && bot.BoardGuard(c.Now) && carried == null)
+            {
+                var s = room.Spot(RoomSpot.Board);
+                var near = room.BoardStands.Count > 0 ? room.BoardStands[_myIndex % room.BoardStands.Count] : s.Stand;
+                var stand = room.Resolve(near + new Vector2(0.6f * ((_myIndex % 3) - 1), -2.4f));
+                goal = stand;
+                if (Near(stand, 0.5f))
+                    face = bot.BoardGlance(c.Now) ? new Vector3(stand.x, 1.5f, s.Point.z) : new Vector3(stand.x + 3f * ((_myIndex % 2) * 2 - 1), 1.4f, stand.y - 4f);
                 return;
             }
             if (carried != null && carried.Kind != RoomItem.KindBundle && _activity != 0) { ThrowAt(c, room.HoopRim); return; }

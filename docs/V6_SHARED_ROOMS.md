@@ -58,17 +58,19 @@ büyük saksılar. Oyuncaklar: kâğıt sepeti + **pota** (sayaçlı), yazıcı 
 
 **İş.**
 1. **Kasayı aç:** iki kişi iki kilide bakıp aynı anda **E basılı** tutar; ~1 sn ortak dönüşte kasa açılır (kapı 1,6 sn'de
-   ağır ağır açılır, konfeti; kapı sol kilidin önüne doğru açılır, oradaki kişi kapının çevresinden dolaşır). Üçlü odada
+   ağır ağır açılır, konfeti). v2b: kapının menteşesi sağda, kapı sağ duvara doğru 90° açılır; sağ kilit kapının dönüş
+   alanının dışına taşındı, sol kilitteki kişinin önü boş kalır. Üçlü odada
    herhangi ikisi (üçüncü bot kasanın önünde bekler, bir kilit 6 sn boş kalırsa onu tutar). Odada tek kişi kaldıysa tek
    kilit 3 sn'de açar.
-2. **Desteleri taşı:** rafta bir desteye bak, **E**: deste elinde (%18 yavaş yürürsün). Fırlatılabilir, bırakılabilir.
+2. **Desteleri taşı:** rafta bir desteye bak, **E**: deste elinde (%10 yavaş yürürsün; v2: %18). Fırlatılabilir, bırakılabilir.
 3. **Makineye koy:** makineye bak, **E**: deste huniye; makine her desteyi **2 sn**'de sayar, **en çok 3** deste kuyrukta.
    Ekranda "k/N"; her deste "ding".
 4. **Mühür:** makine odanın **bütün** destelerini sayınca kasa mühürlenir (fanfar, konfeti, "N/N OK"): odadaki herkes
    **+2 prim** (`CountBonus`). Sayılmamış deste kalırsa o odada kimse bonus almaz. Bütün odalar mühürlenince görev 3 sn
    sonra biter.
 
-Deste sayısı haftanın gündeminden: ikili oda **6 / 8 / 10** (küçük / orta / büyük), üçlü oda 1,5 katı.
+Deste sayısı haftanın gündeminden: ikili oda **5 / 7 / 9** (küçük / orta / büyük; v2: 6 / 8 / 10), üçlü oda 1,5 katı
+(7 / 10 / 13).
 
 **Ayartma: cebe koymak.**
 - Elinde bir deste varken **R'yi 1,5 sn basılı tut**: desteden bir banknot cebine (+1 prim, açılışta ödenir). Deste yine
@@ -136,16 +138,27 @@ Host'ta, bir tutuş sürdükçe her oda arkadaşı için (`SharedRoom.Witness`):
 ## 8. Botlar
 
 Bot kararlarını motordaki `LineBot` verir (oda algısı: odada mı, ne taşıyor, makinede / panoda mı, izleniyor mu, kamerada
-mı, kasa açık mı); bedeni Unity'deki `RoomAgent` yürütür (0,25 m'lik ızgarada A* yol, birbirinden 0,55 m uzak durma,
-takılınca kımıldama; 1,75 m/sn, deste elindeyken 1,45 m/sn, insanlar 2 m/sn).
+mı, kasa açık mı, oda arkadaşı deste taşıyor mu / kasanın girintisinde mi); bedeni Unity'deki `RoomAgent` yürütür (0,25 m'lik
+ızgarada A* yol, birbirinden 0,55 m uzak durma, takılınca kımıldama; 1,75 m/sn, deste elindeyken 1,58 m/sn, insanlar 2 m/sn).
+"İzleniyor" yalnızca doğrudan bakış (v2b; monitör kameranın işi: kamera kadrajındaki hırsızı monitörün başındaki görür).
 
 - **Kasa:** en düşük koltuk sol kilide, sonraki sağa gider ("Öbür kilidi biri tutsun!"); üçlü odada üçüncüsü bekler. Kasa açılınca en yakın desteyi
-  alır, makineye götürür (kuyrukta yan yana). **Dürüst** asla cebe koymaz, ara sıra dönüp bakar, vakit varken monitöre
-  gider, duvara çevrilmiş kamerayı geri çevirir ("Kamerayı kim çevirdi bunu?"). **Açgözlü** (en çok 3) ve **Karışık** (yazı
+  alır, makineye götürür (kuyrukta yan yana). **Dürüst** asla cebe koymaz, duvara çevrilmiş kamerayı geri çevirir
+  ("Kamerayı kim çevirdi bunu?"). v2b: boş durup sürekli etrafa bakmaz; yalnızca oda arkadaşı makineden uzakta deste
+  taşırken dönüp bakar (1,4–2,4 sn, sonra 5–9 sn ara) ve oda arkadaşı kasanın girintisindeyken (ya da deste taşırken %40)
+  monitöre gider (5–8 sn, sonra 6–12 sn ara); ikisini de yalnızca odanın işi buna vakit bırakıyorsa yapar (havuzdaki
+  desteler × 11 sn / kişi + 8 sn'den çok süre varsa: `LineBot.CountSpare`). **Açgözlü** (en çok 3) ve **Karışık** (yazı
   tura, 1–2) cebe koymak isterken önce kamerayı çevirebilir (Açgözlü %60, Karışık %30) ya da zili çalabilir (%45); taşırken
-  biri ya da kamera görüyorsa 7 sn'ye kadar sessiz bir köşeye gider; kimse görmüyorken durur ve R'yi tutar.
-- **Salon:** gönüllü olan bot panoya yürür ve adını yazar (silinirse yeniden yazar). Açgözlü (Karışık yazı turayla), pano
-  kilitlenmeden önceki son anlarda isimler ≤ gereken iken bir rakibin adını, izlenmiyorken siler. Dürüst asla silmez.
+  biri görüyorsa (Açgözlü ve "dikkatli" Karışık: kamera da görüyorsa) 4 sn'ye kadar sessiz bir köşeye gider (v2: 7 sn);
+  kimse görmüyorken durur ve R'yi tutar. v2b: Karışık botların yarısı (haftalık yazı tura) kameraya aldırmaz: kadrajda da
+  cebe koyar, monitörün başındaki Dürüst onu görür.
+- **Salon (v2b):** gönüllü olan bot panoya yürür ve adını yazar (silinirse yeniden yazar). Pano kilide 18 sn kala (oyunun
+  en çok %40'ı) hâlâ eksikse **kurtarma imzası** gelir: Dürüst ("Ben yazmam" demediyse) her zaman, Açgözlü %60, Karışık
+  %75 (haftalık yazı tura) panoya yürüyüp adını yazar (eksik nöbet herkese pahalı: tutmayana 0 prim + 2 suç, tutana −1
+  suç). Panoda adı olan Dürüst, son 15 sn panonun yakınında durup arada bir panoya bakar (silineni görür, adı silinirse
+  yeniden yazar). **Silme** artık seyrek ve hesaplı: yalnızca kendi adı panoda olan, panoda tam gereken kadar isim varken
+  (bir isim eksilince nöbet eksik kalır, kendi adı kalır), son 10 sn'de (kilitten 1 sn öncesine kadar), kimse bakmıyorken
+  ve haftalık yazı turası tutarsa (Açgözlü %50, Karışık %25) bir rakibin adını siler. Dürüst asla silmez.
 - **Oyuncaklar:** işi yokken (ya da kasa mühürlüyken) potaya atar (balistik atış), su içer, sandalye döndürür, zile basar,
   kahve yapar ("Önce kahve."), otomattan alır, langırt çevirir. Sesleri duyunca dönüp bakar.
 - **Oda cümleleri** (16 tane, TR + EN, `v5.room.say.*`): "Sayıyorum, sayıyorum…", "Üçlük geliyor!", "Hafta sonu kim
@@ -197,6 +210,51 @@ takılınca kımıldama; 1,75 m/sn, deste elindeyken 1,45 m/sn, insanlar 2 m/sn)
   alındı); tavan lambaları tavanı beyaza boyuyordu; panoda silinen isim listeyi kaydırıyordu (isimler hücresinde kalıyor);
   beyaz tahta parlıyordu (mat).
 
+### v2b: v2 doğrulamasından sonra düzeltilenler (Brief 2, Aşama 0)
+
+v2'yi oynanmış sayıp kendimiz ayarladık. Bulgular ve çözümler:
+
+- **Tavanlar patlıyordu** (ekranın üst üçte biri beyaz): tavan malzemesi koyulaştırıldı (0,72 / 0,70 / 0,66), 1,2 m'lik
+  asma tavan ızgarası (ince açık gri raylar, dokusuz), her lambanın yerinde bir armatür (gövde + parlak panel; parlaklık
+  1,15) ve aşağı bakan geniş spot ışıklar (150°, gölgesiz). Zemin ve tavan tek parça (karo dikişleri koyu çizgi
+  bırakıyordu).
+- **Kasa kapısı sol kilidin önüne açılıyordu:** menteşe sağa alındı, kapı sağa 90° açılıyor; sağ kilit ve botların sağ
+  kilit noktası kapının dönüş alanının dışına (`build_shared_kit.py`, `SharedRoom.Build.BuildVault`).
+- **Kasa odaları zor mühürleniyordu** (r2: 0/2, 0/2, 1/3): deste sayısı 6 / 8 / 10 → **5 / 7 / 9** (üçlü 7 / 10 / 13),
+  taşıma yavaşlığı × 0,82 → **× 0,9**; Dürüst bot artık boş durup bakmıyor (yalnızca arkadaşı makineden uzakta deste
+  taşırken, iş vakit bırakıyorsa); hırsız sessiz köşede en çok 4 sn bekliyor (7 sn idi). Sayma makinesi (2 sn, kuyruk 3),
+  kasa açılışı ve 60 sn taban aynı kaldı: hırsızsız bir oda bot hızında 60 sn'de rahat mühürlüyor (5–9 deste × ~10 sn
+  gidiş-dönüş / 2 kişi + kilit ~8 sn), gerçek sürede (90 sn) daha da rahat; cebe koymak ise hâlâ zaman yiyor (köşe,
+  tutuş, izleyen arkadaş).
+- **Pano çok sık eksik kalıyordu** (r2_p5: kilitte 1 isim, 3 lazım): silme seyrek ve hesaplı (§8: yalnızca panoda adı
+  olan, isimler tam gereken kadarken, son 10 sn, haftalık yazı tura), eksik pano son 18 sn'de kurtarma imzası alıyor,
+  Dürüst imzacı son 15 sn panoya göz kulak oluyor ve silinen adını yeniden yazıyor.
+  *Brief'ten sapma:* "Açgözlü nöbeti eksik bırakmak için siler" kuralı yalnızca **adı panoda olan** silen için anlamlı:
+  adı panoda olmayan (tutmayan) biri silip nöbeti eksik bırakırsa kendi primini kaybedip +2 suç alır (eksik nöbette
+  tutmayana 0 prim + 2 suç). Bu yüzden botlar yalnızca kendi adları panodayken siler.
+- **Monitörden tanıklık hiç olmuyordu:** "izleniyor" monitörü de sayıyordu ve hırsızlar kamerada hiç cebe koymuyordu.
+  Artık "izleniyor" yalnızca doğrudan bakış; Karışık hırsızların yarısı kameraya aldırmıyor; Dürüst arkadaşı kasanın
+  girintisindeyken (ya da deste taşırken %40) monitöre gidiyor (5–8 sn).
+
+Önce / sonra (aynı tohumlar, `-Bots -DurationScale 0.3 -VoiceTest speech -CallTest -BotPolicy rotate`; `verify_logs.py`
+üçünde de PASS):
+
+| Koşu | r2 (v2) | r2b (v2b) |
+|---|---|---|
+| p4 kasa | 0/2 oda mühür (16 destenin 13'ü sayıldı) | **2/2** (14/14); 5 cep, 1 doğrudan tanık |
+| p4 pano | 2 lazım, 2 silme, kilitte 1 isim: eksik | 2 lazım, 3 isim, silme yok: tuttu |
+| p5 kasa | 0/2 (25'in 16'sı) | **1/2** (22'nin 21'i; üçlü odada Açgözlü + Karışık 4 kez cebe koydu, Dürüst onları izledi; 13. deste yetişmedi); 7 cep, 4 doğrudan tanık |
+| p5 pano | 3 lazım, 2 silme, kilitte 1 isim: eksik | 3 lazım, 4 yazma, 1 silme (görüldü, dosya açıldı), kilitte 3 isim: tuttu |
+| p6 kasa | 1/3 (24/24 makinede) | **2/3** (21/21 makinede; üçüncü odada Açgözlü 3 kez cebe koydu, üçü de görüldü, son deste süre bitmeden 1 sn önce makineye girdi); 9 cep, 4 doğrudan görme |
+| p6 pano | 3 lazım, 4 isim: tuttu | 3 lazım, 3 isim: tuttu |
+| Monitör tanığı | 0 | 0 |
+
+`r2b_p4` 4/4, `r2b_p5` 5/5, `r2b_p6` 6/6 süreç aynı sonuç hash'i (13915102823241561356, 2317809504600791255,
+520450280837767431). Mühürlenemeyen iki oda da cebe koyan + izleyen odalardı (cebin bedeli zaman: istenen bu). r2b'den
+sonra iki ayar daha: Dürüstün "vakit var mı" hesabı deste başına 8 → 11 sn (+6 sn pay; izlemeyi daha erken bırakır) ve
+monitöre gidiş taşırken de olabilir, daha uzun sürer (monitör tanığı r2b'de yine çıkmadı; r3 koşularına bakın).
+Ekran görüntüleri: `Builds/mock/r2b_1920` (tavan, zemin, kasa kapısı).
+
 ## 11. İnsan testinden sonra ayarlanacaklar
 
 | Sayı | Şimdi | Nerede | Neye bakılacak |
@@ -213,11 +271,12 @@ takılınca kımıldama; 1,75 m/sn, deste elindeyken 1,45 m/sn, insanlar 2 m/sn)
 | Kilit | iki kişi 1 sn, tek kişi 3 sn | `HostRooms.Vault` | Kasayı açmak eğlenceli mi, engel mi? |
 | Kamera çevirme | 2 sn | `HostRooms.Vault` | Çok ucuz mu (her açgözlü çeviriyor mu)? |
 | Ses tepkisi | Dürüst %80 / Karışık %60 / Açgözlü %40, 1,2 sn | `RoomAgent.Hear` | Zil gerçekten dikkat dağıtıyor mu? |
-| Taşıma hızı | deste elindeyken × 0,82 | `RoomsPresenter.WalkShared` | Taşımak "ağır" mı, sıkıcı mı? |
+| Taşıma hızı | deste elindeyken × 0,9 (v2: × 0,82) | `RoomAgent.CarrySlow` | Taşımak "ağır" mı, sıkıcı mı? |
 | Top hakkı | sepetten 1,5 sn'de bir, 6 top döner | `HostRooms.TakeBall` | |
 | İsim etiketi | baş kemiğinin 0,8 m üstü; 3 m'den yakında küçülür, 1 m'de söner | `SharedRoom.TagOverHead`, `Near` | Kalabalıkta okunuyor mu? |
-| Deste sayısı | ikili oda 6 / 8 / 10, üçlü × 1,5 | `CountBillsSmall / Normal / Big` | Büyük haftada 10 deste 90 sn'ye sığıyor mu? (botlar 60 sn'de 10'un 7–8'ini sayabildi) |
-| Silme kuralı (bot) | isimler ≤ gereken iken son 12 sn | `LineBot` | Açgözlü botlar dürüstlerin adını silince pano çoğu kez boş kalıyor: insanlar da böyle mi oynuyor? |
+| Deste sayısı | ikili oda 5 / 7 / 9, üçlü × 1,5 (v2: 6 / 8 / 10) | `CountBillsSmall / Normal / Big` | Büyük haftada 9 deste 90 sn'ye rahat sığıyor mu, cebe koyan oda yetişemiyor mu? (r2b: hırsızsız odalar 60 sn'de mühürledi) |
+| Silme kuralı (bot) | panoda adı olan, isimler = gereken iken, son 10 sn, Açgözlü %50 / Karışık %25 | `LineBot.Eraser`, `BoardEraseSeconds` | İnsanlar silmeyi ne sıklıkla deniyor? Kurtarma imzası (son 18 sn) gerçekçi mi? |
+| Dürüst izleme | taşıyan arkadaşa bakış; girintide / taşırken monitör 5–8 sn | `LineBot.CountStep`, `CountBundleSeconds` 11 | Monitörden tanıklık oyunda olabiliyor mu, insanlar monitöre gidiyor mu? |
 
 ## 12. Bilinen eksikler
 
